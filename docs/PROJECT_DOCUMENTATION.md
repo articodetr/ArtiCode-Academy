@@ -6492,7 +6492,7 @@ sequenceDiagram
 | الغرض | نظرة عامة للوحة التحكم بأقسام بحسب مفاتيح المستدعي (D-R67) |
 | المصادقة / الصلاحيات | Bearer مطلوب / **أيّ** مفاتيح التقارير الثلاثة: بلا مفتاح عند الحارس، والمتحكم يرفض من لا يحمل أياً منها `403 permission_denied { missing: ["reports.attendance.view", "reports.academic.view", "reports.financial.view"] }` (`reportsMissing()` — نمط «فواتيري») |
 | المعاملات | لا شيء (معامل غير معروف `400`) |
-| الاستجابة | `200 ReportsOverviewDto { asOf (اليوم بمنطقة الأكاديمية), timeZone, generatedAt, general, attendance, academic, financial }`: `general { activeStudents (الطلاب المتمايزون بتسجيل نشط), openClasses, runningClasses, lessonsToday (غير الملغاة التي تبدأ اليوم) }` لكل حامل مفتاح؛ `attendance { period (آخر 30 يوماً), records, attendanceRate }` = مجموع API-156 للفترة نفسها، بـ `reports.attendance.view` وإلا `null`؛ `academic { period, finalGrades, averagePercent, passRate, awaitingReview }` = مجموع API-158 وعدد آخر المحاولات المنتظرة على كل الواجبات غير المسودة (بلا فترة)، بـ `reports.academic.view` وإلا `null`؛ `financial { period (أول الشهر حتى اليوم), collected: [{ currency, payments, amount }] (مجموع API-161), outstanding: [{ currency, balance, overdue, studentsOverdue }] (مجموع API-162 «الآن») }` بـ `reports.financial.view` وإلا `null` **KI-151 (CH-0364):** `activeStudents` يعدّ التسجيلات `active` و`completed`، فلا يظهر `4 / 0` في فصل مكتمل. |
+| الاستجابة | `200 ReportsOverviewDto { asOf (اليوم بمنطقة الأكاديمية), timeZone, generatedAt, general, attendance, academic, financial }`: `general { activeStudents (الطلاب المتمايزون بتسجيل نشط), openClasses, runningClasses, lessonsToday (غير الملغاة التي تبدأ اليوم) }` لكل حامل مفتاح؛ `attendance { period (آخر 30 يوماً), records, attendanceRate }` = مجموع API-156 للفترة نفسها، بـ `reports.attendance.view` وإلا `null`؛ `academic { period, finalGrades, averagePercent, passRate, awaitingReview }` = مجموع API-158 وعدد آخر المحاولات المنتظرة على كل الواجبات غير المسودة (بلا فترة)، بـ `reports.academic.view` وإلا `null`؛ `financial { period (أول الشهر حتى اليوم), collected: [{ currency, payments, amount }] (مجموع API-161), outstanding: [{ currency, balance, overdue, studentsOverdue }] (مجموع API-162 «الآن») }` بـ `reports.financial.view` وإلا `null` |
 | الأثر | قراءة فقط؛ لا حدث |
 | سلوك الأخطاء | `401`؛ `403 permission_denied` |
 | المتحكم/الخدمة | `OverviewController.get()` → `OverviewService.overview()` (`backend/src/reports/{overview.controller,overview.service,overview.dto}.ts`)؛ الأقسام من خدمات التقارير المفصّلة نفسها (`AttendanceReportsService.classes()`، `AcademicReportsService.classes()`، `FinancialReportsService.collections()`/`receivables()`) فلا يختلف رقم في اللوحة عن تقريره |
@@ -7563,6 +7563,7 @@ npm install <package>
 | TEST-324 | `backend/test/class-roster-totals.e2e-spec.ts` (1) + `frontend/src/dashboard/admin/AdminDashboardHome.test.tsx` (1) | الفصل المكتمل يعدّ طلابه المكتملين دون المنسحب؛ بطاقة الخادم للمدير فقط | CH-0364 |
 | TEST-325 | `backend/test/teacher-users-scope.e2e-spec.ts` (3) + `frontend/src/pages/MyAssignmentsPage.test.tsx` | نطاق المعلم في القراءة، وحالة «انتهى الموعد» | CH-0365 |
 | TEST-326 | `backend/test/review-fixes.e2e-spec.ts` (5) + حالة التفصيل في `teacher-users-scope.e2e-spec.ts` | الاسترداد، إعادة تأكيد الدرجة خلف شهادة، حذف مكوّن محتسب، وإلغاء الحصص المستقبلية | CH-0366 |
+| TEST-327 | `backend/test/review-fixes.e2e-spec.ts` (KI-159) | تغيير البريد يبطل الدعوة ورابط إعادة الضبط، وتغيير كلمة المرور يبطل رابط إعادة الضبط، وتغيير حقل آخر لا يمسهما | CH-0367 |
 
 ### 13.3 أوامر الاختبار
 
@@ -8693,6 +8694,7 @@ node deploy/tests/platform-compose.test.mjs      # TEST-211 (وفحوص account 
 | KI-156 | **درجة نهائية عالقة بحالة «قديمة»** لأن إعادة التثبيت بلا فرق لا تحدّث وقتها، وتمنع الشهادة. | MOD-09 (`gradebook.service.ts`) | عالية | TEST-326 | تحديث `finalized_at` عند تأكيد النتيجة نفسها | FIXED (CH-0366) |
 | KI-157 | **حذف اختبار محتسب يترك درجة نهائية خاطئة بلا تحذير.** | MOD-09 (`gradebook.service.ts`) | عالية | TEST-326 | «قديمة» حين يغيب مكوّن محتسب | FIXED (CH-0366) |
 | KI-158 | **حصص مستقبلية لفصل مكتمل تحجز القاعات والمعلمين** ولا يمكن إلغاؤها. | MOD-05 / MOD-06 (`classes.service.ts`) | متوسطة | TEST-326 | إلغاؤها عند إكمال الفصل | FIXED (CH-0366) |
+| KI-159 | **روابط الحساب المفتوحة لا تتبع تغيير البريد أو كلمة المرور.** | MOD-01 / MOD-03 (`users.service.ts`، `auth.service.ts`) | عالية | TEST-327 | إبطالها في معاملة التغيير | FIXED (CH-0367) |
 
 > **KI-121 وKI-122** أخذهما PR #200 للمطوّر الثالث `mo-geabel` (CH-0269 — إصلاحات عرض، مدموج) من كتلة المالك KI-110..KI-129، فبدأت إصلاحات CH-0307 من KI-123.
 
@@ -15660,8 +15662,6 @@ node deploy/tests/platform-compose.test.mjs      # TEST-211 (وفحوص account 
 | تغييرات كاسرة | لا شيء |
 | المنفّذ | Claude Code — جلسة جلال (articodeacademy-4d)، بتنسيق مع الجلستين c0 و75 |
 
----
-
 ### PORTAL-04-REG-GOOGLE (معرّف مؤقت — بانتظار حجز كتلة معرّفات) — التسجيل الذاتي للطالب في الخادم، وتسجيل الدخول بحساب Google، والمواد الدراسية للدورات وتبسيط صفحات الدورة
 
 | البند | التفاصيل |
@@ -16173,7 +16173,7 @@ node deploy/tests/platform-compose.test.mjs      # TEST-211 (وفحوص account 
 
 | البند | التفاصيل |
 |---|---|
-| التاريخ والوقت | 2026-11-23 22:55 (UTC+03:00؛ قراءة ساعة الجهاز) |
+| التاريخ والوقت | 2026-11-23 23:06 (UTC+03:00؛ وقت الالتزام) |
 | النوع | FIXED |
 | الوحدة | MOD-08 / MOD-09 / لوحة التحكم |
 | الوصف | **KI-151:** كان إجمالي «سلّم / الإجمالي» في الواجبات والاختبارات يعدّ التسجيلات `active` فقط، فيظهر `4 / 0` في كل فصل مكتمل. السبب المؤكد: `status: 'active'` في `activeStudents`. التصحيح: يعدّ `active` و`completed` (`SUBMISSION_ROSTER_ENROLLMENT_STATUSES`)، ويبقى المنسحب خارج الإجمالي. **KI-152:** كانت `ServerStatusCard` تعرض اسم الخدمة والإصدار والبيئة ومدة التشغيل وسرعة قاعدة البيانات لكل من يفتح لوحة المعلم أو الإدارة. التصحيح: تظهر لحامل `academy.settings.manage` فقط. |
@@ -16188,20 +16188,20 @@ node deploy/tests/platform-compose.test.mjs      # TEST-211 (وفحوص account 
 | المنفّذ | Claude Code (Opus 5.5) — جلسة Geabel (`mo-geabel`) |
 
 ---
-### CH-0365 — بقية ملاحظات مراجعة #19: الحصص، الموعد المنتهي، نطاق المعلم، والصفحة القديمة
+### CH-0365 — بقية ملاحظات مراجعة #19: الموعد المنتهي، نطاق المعلم، والصفحة القديمة
 
 | البند | التفاصيل |
 |---|---|
-| التاريخ والوقت | 2026-11-23 23:40 (UTC+03:00؛ قراءة ساعة الجهاز) |
+| التاريخ والوقت | 2026-11-23 23:35 (UTC+03:00؛ وقت الالتزام) |
 | النوع | FIXED / MODIFIED / REMOVED / SECURITY |
 | الوحدة | MOD-03 / MOD-06 / MOD-08 / MOD-20 / التنقل |
-| الوصف | (1) «دروسي» صارت «حصصي» (`My sessions`)، فلا تختلط جلسات الفصل بدروس محتوى الدورة. (2) KI-154: الواجب المفتوح بعد موعده بلا تسليم متأخر يظهر «انتهى الموعد» بدل «مفتوح»، من `submitBlocker` في الخادم. (3) KI-153: المعلم بلا `users.read_contact` وبلا `classes.manage` يقرأ في API-012/013 وAPI-029/030 نفسه وطلاب فصوله ومعلميها وأولياء أولئك الطلاب فقط؛ وغيرهم غائب من القائمة و`404`. (4) حُذفت `MySchoolPage` ومكوّناتها الثلاثة التي لا يصل إليها مسار منذ J-F61، وبقيت الملفات المساعدة المستعملة. ورسالة بيانات الاتصال لم تعد تعرض اسم صلاحية خام. |
-| السبب | طلب Geabel في الجلسة (2026-11-23) إصلاح الملاحظات دون تغيير التصميم، فبقيت قائمة الطالب كما هي. **نطاق المعلم (KI-153) يغيّر سلوك المنتج وينتظر تأكيد المالك في مراجعة PR**، لأنه يعدّل قراراً موثقاً سابقاً بأن المعلم يقرأ قائمة المستخدمين بالإسقاط المختصر. |
-| الملفات | `backend/src/users/users.{policy,service,controller}.ts`، `backend/src/guardians/guardians.{service,controller}.ts`، `backend/test/teacher-users-scope.e2e-spec.ts`؛ `frontend/src/pages/MyAssignmentsPage.tsx` واختباره، i18n، `frontend/src/search/search.data.ts`؛ حذف `frontend/src/pages/MySchoolPage{,.test}.tsx` و`frontend/src/mySchool/MySchool{Assessments,Certificates,CourseCard}.tsx` |
+| الوصف | (1) KI-154: الواجب المفتوح بعد موعده بلا تسليم متأخر يظهر «انتهى الموعد» بدل «مفتوح»، من `submitBlocker` في الخادم. (2) KI-153: المعلم بلا `users.read_contact` وبلا `classes.manage` يقرأ في API-012/013 وAPI-029/030 نفسه وطلاب فصوله ومعلميها وأولياء أولئك الطلاب فقط؛ وغيرهم غائب من القائمة و`404`. (3) حُذفت `MySchoolPage` ومكوّناتها الثلاثة التي لا يصل إليها مسار منذ J-F61، وبقيت الملفات المساعدة المستعملة. ورسالة بيانات الاتصال لم تعد تعرض اسم صلاحية خام. |
+| السبب | طلب Geabel في الجلسة (2026-11-23) إصلاح الملاحظات دون تغيير التصميم، فبقيت قائمة الطالب كما هي. ولم تُعتمد تسمية «حصصي» لأن J-F64 (CH-0240) جعل «دروسي» صفحة دروس الدورة ونقل مواعيد الحصص إلى تبويب. **نطاق المعلم (KI-153) يغيّر سلوك المنتج وينتظر تأكيد المالك في مراجعة PR**، لأنه يعدّل قراراً موثقاً سابقاً بأن المعلم يقرأ قائمة المستخدمين بالإسقاط المختصر. |
+| الملفات | `backend/src/users/users.{policy,service,controller}.ts`، `backend/src/guardians/guardians.{service,controller}.ts`، `backend/test/teacher-users-scope.e2e-spec.ts`؛ `frontend/src/pages/MyAssignmentsPage.tsx` واختباره، i18n (رسالة بيانات الاتصال)؛ حذف `frontend/src/pages/MySchoolPage{,.test}.tsx` و`frontend/src/mySchool/MySchool{Assessments,Certificates,CourseCard}.tsx`؛ وبعد إعادة البناء على #245 (2026-11-26) حُذف معه `frontend/src/mySchool/MySchoolCourseCard.test.tsx` الذي أضافه #245 للمكوّن المحذوف — صفحة «مدرستي» القديمة غير موصولة بأي مسار في `main` |
 | أثر قاعدة البيانات | لا شيء |
 | أثر API | API-012/013 وAPI-029/030 أضيق للمعلم فقط (نفس الشكل)؛ لا تغيير لغيره |
 | أثر الصلاحيات | لا مفتاح جديد؛ قيد بالملكية على الدور `teacher` |
-| الاختبارات | `tsc` و`lint` بلا أخطاء؛ وحدات الخادم **761/761**؛ e2e الأكاديمية على قاعدة مؤقتة: 827 ناجحاً و2 todo، وفشل واحد متوقَّع في TEST-228 كان يقرأ مستخدماً خارج فصول المعلم، فصار يقرأ بدور `users.read` مخصص ونجح عند إعادة تشغيله مع TEST-325؛ الواجهة **2866/2866 في 344 ملفاً**. بعد إزالة تغيير القائمة: `tsc` و`lint` واختبارات التخطيط. فحص متصفح حقيقي للقراءة فقط: «انتهى الموعد»، «حصصي»، المعلم يرى 17 شخصاً من فصوله بلا مدير، والمدير يرى الجميع وبطاقة الخادم. حزم المنصة لم تُشغَّل محلياً. |
+| الاختبارات | `tsc` و`lint` بلا أخطاء؛ وحدات الخادم **761/761**؛ e2e الأكاديمية على قاعدة مؤقتة: 827 ناجحاً و2 todo، وفشل واحد متوقَّع في TEST-228 كان يقرأ مستخدماً خارج فصول المعلم، فصار يقرأ بدور `users.read` مخصص ونجح عند إعادة تشغيله مع TEST-325؛ الواجهة **2866/2866 في 344 ملفاً**. بعد إزالة تغيير القائمة: `tsc` و`lint` واختبارات التخطيط. فحص متصفح حقيقي للقراءة فقط: «انتهى الموعد»، المعلم يرى 17 شخصاً من فصوله بلا مدير، والمدير يرى الجميع وبطاقة الخادم. حزم المنصة لم تُشغَّل محلياً. |
 | النتيجة | KI-153 وKI-154 `FIXED` في الكود، ونطاق المعلم بانتظار تأكيد المالك |
 | تغييرات كاسرة | المعلم لم يعد يرى مستخدمين خارج فصوله |
 | المنفّذ | Claude Code (Opus 5.5) — جلسة Geabel (`mo-geabel`) |
@@ -16223,6 +16223,25 @@ node deploy/tests/platform-compose.test.mjs      # TEST-211 (وفحوص account 
 | الاختبارات | `tsc` و`lint` بلا أخطاء؛ وحدات الخادم **761/761**؛ e2e الأكاديمية على قاعدة مؤقتة نظيفة **833 ناجحاً و2 todo في 114 ملفاً**، منها TEST-326. لا تغيير في الواجهة. حزم المنصة لم تُشغَّل محلياً. |
 | النتيجة | KI-155..KI-158 `FIXED` |
 | تغييرات كاسرة | لا شيء في الشكل؛ الحصص المستقبلية لفصل مكتمل تُلغى |
+| المنفّذ | Claude Code (Opus 5.5) — جلسة Geabel (`mo-geabel`) |
+
+---
+### CH-0367 — إبطال روابط الحساب المفتوحة عند تغيير البريد أو كلمة المرور (KI-159)
+
+| البند | التفاصيل |
+|---|---|
+| التاريخ والوقت | 2026-11-24 00:42 (UTC+03:00؛ وقت الالتزام) |
+| النوع | SECURITY / FIXED |
+| الوحدة | MOD-01 / MOD-03 |
+| الوصف | تغيير البريد في API-018 يبطل رموز `invitation` و`password_reset` المفتوحة للحساب في المعاملة نفسها، ويسجّل `retiredLinks` في `users.updated` عند وجودها. وتغيير كلمة المرور في `POST /api/auth/password` يبطل رموز `password_reset` المفتوحة. تغيير حقل آخر لا يمس الروابط. |
+| السبب | مراجعة Geabel (2026-11-24) |
+| الملفات | `backend/src/users/users.service.ts`، `backend/src/auth/auth.service.ts`، `backend/test/review-fixes.e2e-spec.ts` |
+| أثر قاعدة البيانات | لا ترحيل |
+| أثر API | الرابط المُبطَل يردّ بأخطاء الرمز المستعمل القائمة (`invitation_consumed`، `reset_invalid`)؛ والمدير يصدر رابطاً جديداً |
+| أثر الصلاحيات | لا شيء |
+| الاختبارات | `lint` بلا أخطاء؛ وحدات الخادم **761/761**؛ e2e الأكاديمية على قاعدة مؤقتة نظيفة **834 ناجحاً و2 todo في 114 ملفاً**، منها TEST-327. حزم المنصة لم تُشغَّل محلياً. |
+| النتيجة | KI-159 `FIXED` |
+| تغييرات كاسرة | لا شيء |
 | المنفّذ | Claude Code (Opus 5.5) — جلسة Geabel (`mo-geabel`) |
 
 ---
