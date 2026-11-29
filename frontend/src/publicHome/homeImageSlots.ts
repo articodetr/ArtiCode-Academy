@@ -20,7 +20,7 @@ export interface HomeImageSlot {
   /** The frame on /home, in CSS pixels at its largest — also the recommended minimum size of an upload. */
   width: number
   height: number
-  /** `contain`: the whole picture inside the frame (the hero's cut-out person); `cover`: the frame filled, edges may be hidden. */
+  /** `contain`: the whole picture inside the frame (the hero's Quran and books); `cover`: the frame filled, edges may be hidden. */
   fit: 'contain' | 'cover'
   /** True for the hero: a picture with a transparent background (PNG or WebP) is expected. */
   transparent: boolean
