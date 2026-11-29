@@ -52,6 +52,15 @@ J-F20 the owner's non-blocking notes on #48 after its merge (CH-0139, TEST-097 �
 - **Contract first and acceptance:** open a draft PR early with the DTOs and the 10.2 contract (`PLANNED` until merged — RULE 13). A backend module is accepted when every acceptance criterion has a passing test (unit + e2e), it has been tried from Swagger (`/api/docs` — by the owner, or by the collaborator while wiring its screen) and the owner records the acceptance in its plan; the browser journey of a new module stays UNVERIFIED until its screen is merged; each stage gate is an e2e journey test. Every PR description lists the ids used, the doc sections touched, migrations / lockfile / env / seed changes, the §5b.2 task it completes, and what the other developer must do.
 - **First setup of the collaborator's machine:** roadmap §5b.5.
 
+## Project map and the `project-map` CLI (ADR-049 — `PROPOSED`, pending the manager's decisions PD-10/PD-11; master doc 14.16)
+
+`docs/TASKS.md` stays the single source of tasks and statuses; `docs/project-map/product-map.json` adds only the functional target tree, links node → modules/paths/tasks, documented team assignments, pending decisions (PD-xx) and proposed tasks (PM-xxx). It stores **no status** — colours and progress are computed from evidence by the ArtiCode Project Center (a separate system with its own repository and database). The CLI is one generated file with no dependencies: `node tools/project-map/project-map.mjs <command>` (`help` lists them). Every Claude Code session follows the manager's workflow (2026-11-29):
+
+- **Before:** fetch and fast-forward `main`; `project-map status` and `project-map next`; `project-map task <ID>` for its scope, references (roadmap §, FS, D-R with excerpts) and acceptance criteria; confirm dependencies are `تم` and nobody else works on it (`start` checks open PRs and, when `PROJECT_CENTER_URL`/`PROJECT_CENTER_TOKEN` are set, the Center's claims); create the task branch; `project-map start <ID> --branch <b>` (add `--mark` to set its TASKS.md cell to `جارٍ` in the task PR — ADR-079).
+- **During:** stay inside the task; nothing outside its scope without approval; never undo another developer's work; update tests and docs (RULE 18); record problems and needed decisions.
+- **After:** run the tests; `project-map report <ID> --summary "…" --tests "<cmd>:<passed>/<failed>[/<skipped>]" --files-from-git --pr <n> [--remaining "…"] [--result]`; commit and open the PR under "Branches and PRs". A report never changes a status: the map turns green only after the merge AND recorded acceptance. Run `project-map check` before a PR that touches `product-map.json` or `TASKS.md`.
+- **Never** take management decisions, start a `PM-*` (proposed) task, or merge a PR without the explicit authority of the developer of the session (a standing order of that developer counts).
+
 ## Commands
 
 ```bash
