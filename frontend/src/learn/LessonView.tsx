@@ -1,6 +1,8 @@
 // One lesson in the course player (MOD-20): its heading (level, kind, length,
-// «اختياري»), its content by kind, how it completes, what it carries beside
-// (description, resources, assignments, exams), and the way on — «السابق» /
+// «اختياري»), its content by kind, where the learner stands in it (completed or
+// the watched share — no «تحديد كمكتمل» button since AHMED-TT-1: a lesson
+// completes by itself), what it carries beside (description, resources,
+// assignments, exams — kept by the decision of 2026-11-29), and the way on — «السابق» /
 // «التالي» in learning order across the levels (API-231 `neighbors` — none
 // skipped; a step toward a lesson of a level not open yet is disabled,
 // D-R145), and back to the curriculum. The author's preview renders it with
@@ -82,7 +84,7 @@ export function LessonView({ item, onComplete, onPlayback, onNavigate, onBackToC
         <LessonContent item={item} onPlayback={(result) => onPlayback(item.id, result)} trackPlayback={!preview} onComplete={preview ? undefined : onComplete} />
       </section>
 
-      <CompletionPanel item={item} onComplete={onComplete} preview={preview} />
+      <CompletionPanel item={item} />
 
       <LessonSections item={item} examZone={examZone} />
 

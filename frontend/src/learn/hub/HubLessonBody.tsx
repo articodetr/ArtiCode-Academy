@@ -1,7 +1,8 @@
 // The opened lesson inside the popup of «دوراتي» and «دروسي» (J-F69 — Jallal's reference of the lesson popup): a card
 // of what the lesson is — «المادة» (the course), «المستوى», «المعلم» (the class's lead teacher), «نوع المحاضرة» and
 // «الموعد» (its class session, else «موعد غير محدد») —, the content in its frame (a video in the dark frame with
-// «المشاهدة المحتسبة» under it — YouTubeLesson), how it completes (CompletionPanel), a box per exam of the lesson —
+// «المشاهدة المحتسبة» under it — YouTubeLesson), where the learner stands in it (CompletionPanel — no «تحديد كمكتمل»
+// button since AHMED-TT-1: the lesson completes by itself), a box per exam of the lesson —
 // «تم الاجتياز: …» in green once the learner's result passes it (API-121, the rule of «اختبارات الدورة»), else where it
 // stands with «ابدأ الاختبار» when the server lets them take it now — and what the lesson carries beside (description,
 // resources, assignments — LessonSections; its exams are the boxes above). The way to the previous and the next lesson
@@ -81,7 +82,7 @@ export function HubLessonBody({ item, course, exams, classId, onComplete, onPlay
         <LessonContent item={item} onPlayback={(result) => onPlayback(item.id, result)} onComplete={onComplete} />
       </section>
 
-      <CompletionPanel item={item} onComplete={onComplete} />
+      <CompletionPanel item={item} />
 
       <LessonExamStatus exams={exams} classId={classId} studentId={course.student.id} own={course.relation === 'self'} onClosed={onExamClosed} />
 

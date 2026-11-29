@@ -82,7 +82,7 @@ export const learn: typeof arLearn = {
     mediaError: 'This content cannot be played right now. Try again later.',
     imageError: 'The image cannot be shown right now.',
     speed: 'Playback speed',
-    embedNote: 'Watching this video is not measured: after watching it, press “Mark as complete”.',
+    embedNote: 'Watching this video is not measured, so the lesson does not complete from it by itself.',
     watch: {
       label: 'Watched share',
       notStarted: 'Play the video to see how much you have watched.',
