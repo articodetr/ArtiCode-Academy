@@ -86,7 +86,7 @@ export const learn = {
     mediaError: 'تعذّر تشغيل هذا المحتوى حالياً. حاول لاحقاً.',
     imageError: 'تعذّر عرض الصورة حالياً.',
     speed: 'سرعة التشغيل',
-    embedNote: 'لا تُقاس مشاهدة هذا الفيديو: بعد مشاهدته اضغط «تحديد كمكتمل».',
+    embedNote: 'لا تُقاس مشاهدة هذا الفيديو، فلا يكتمل الدرس منه تلقائياً.',
     // J-F64: how much of a YouTube lesson the learner has watched (kept on this device; completion is the server's).
     watch: {
       label: 'نسبة المشاهدة',
