@@ -44,3 +44,6 @@ Thumbs.db
 *.njsproj
 *.sln
 *.sw?
+
+# project-map CLI: local task reports written by `project-map report` without a Center (ADR-049)
+.project-map/
