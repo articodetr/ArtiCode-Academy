@@ -251,7 +251,7 @@
   font-weight: 600;
 }
 
-/* The picture as in the reference: a pale disc, the student rising out of it, small cards around. */
+/* A pale disc behind the Quran and study books, with small cards around it. */
 .public-home__hero-visual {
   position: relative;
   width: 100%;
@@ -267,7 +267,7 @@
   background: radial-gradient(circle at 34% 28%, #e9f6f8 0%, #d7eef2 62%, #cce9ee 100%);
 }
 
-/* Open at the top (her head leaves the disc) and rounded like the disc at the bottom. */
+/* Open at the top and rounded like the disc at the bottom. */
 .public-home__hero-figure {
   position: absolute;
   inset: 0 3% 0;

@@ -14,8 +14,8 @@
 // second button beside «استعرض البرامج».
 // Under the search, four small facts: the server's figures once they are read,
 // plain words before and without them — never a number of its own. The picture
-// follows the reference: a pale disc, the student rising out of it (a stock photo
-// with its background removed) and three small cards that state what the
+// uses a pale disc, a transparent Quran-and-study-books illustration,
+// and three small cards that state what the
 // platform offers.
 import {
   AppstoreOutlined,

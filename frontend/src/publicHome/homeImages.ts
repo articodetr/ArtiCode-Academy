@@ -1,11 +1,11 @@
-// The photographs of the public home page, served from the app itself (the CSP
-// and the visitor's privacy: no third-party request). They are general stock
-// pictures of people learning — never presented as this academy's students,
-// teachers or classes. Sources (free licences; no attribution required):
-// - hero-student: https://www.pexels.com/photo/3756679/ (Pexels License; cropped, background removed)
-// - about-learners: https://images.unsplash.com/photo-1522202176988-66273c2fd55f (Unsplash License)
-// - promo-training: https://images.unsplash.com/photo-1552664730-d307ca884978 (Unsplash License)
-// - why-classroom: https://images.unsplash.com/photo-1571260899304-425eee4c7efc (Unsplash License)
+// Islamic education imagery, generated with the built-in image_gen tool (2026-11-28).
+// Served locally: no third-party image requests. Illustrative scenes without people,
+// never presented as photographs of the academy's actual facilities or courses.
+// Prompts: a Quran on a wooden rehal with study books (transparent hero); an Islamic
+// studies desk with books and a notebook (about); a laptop lesson with a Quran and
+// headphones (promo); an empty Quran classroom with study desks (why).
+// All scenes: photorealistic, teal accents, no people, readable text, logos or watermarks.
+// Existing filenames and slot keys remain compatible with saved academy settings.
 import aboutLearners from './images/about-learners.webp'
 import heroStudent from './images/hero-student.webp'
 import promoTraining from './images/promo-training.webp'
