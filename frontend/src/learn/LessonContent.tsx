@@ -156,7 +156,8 @@ function VideoView({
           loading="lazy"
         />
       </div>
-      {item.completionMode === 'manual' ? <p className="learn-muted learn-media__note">{t('learn.lesson.embedNote')}</p> : null}
+      {/* Vimeo alone: a learner's YouTube video is measured (YouTubeLesson), though not in the author's preview. */}
+      {content.provider === 'vimeo' ? <p className="learn-muted learn-media__note">{t('learn.lesson.embedNote')}</p> : null}
     </div>
   )
 }

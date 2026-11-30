@@ -248,7 +248,7 @@ export class CurriculumItemDto {
   @ApiProperty({ type: Boolean })
   isPublished: boolean;
 
-  @ApiProperty({ enum: COMPLETION_MODES, description: 'manual = the learner’s button; playback = enough of the media played; attendance = a live lesson attended (D-R134)' })
+  @ApiProperty({ enum: COMPLETION_MODES, description: 'manual = API-234 (the learner’s button, or the page’s tracking of a YouTube video); playback = enough of the media played; attendance = a live lesson attended (D-R134)' })
   completionMode: CompletionMode;
 
   @ApiProperty({ type: 'integer', nullable: true, description: 'The media length when known, else the estimate in seconds' })

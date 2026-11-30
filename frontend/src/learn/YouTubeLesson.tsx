@@ -42,7 +42,7 @@ export function YouTubeLesson({ item, videoId, watchUrl, title, onComplete }: Yo
   const onReached = useCallback(() => onComplete(itemId), [onComplete, itemId])
   const watch = useYouTubeProgress({ frameRef, userId, itemId, completionPercent: item.completionPercent, completed, onReached })
   const percent = watch.percent ?? 0
-  // A completed lesson reads as full on the bar, however it was completed (the learner may have pressed the button);
+  // A completed lesson reads as full on the bar, however it was completed (on another device, or by the button it had until CH-0392);
   // the line keeps the part this device measured.
   const shownPercent = completed ? 100 : percent
   const watched = formatClockDuration(watch.watchedSeconds, { padMinutes: true })

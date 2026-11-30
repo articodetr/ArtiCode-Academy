@@ -3495,7 +3495,7 @@ export const en: Translation = {
     // MOD-20 (D-R134): when a lesson of an uploaded video or audio counts as completed in «My School».
     learning: {
       title: 'Learning in “My courses”',
-      intro: 'A lesson of an uploaded video or audio file is completed once the student has played this share of its length; YouTube and Vimeo lessons, texts and files are completed by the student.',
+      intro: 'A video lesson (a file or a YouTube video) or an audio lesson is completed automatically once the student has played this share of its length; watching a Vimeo video is not measured. Text, PDF, image and file lessons are completed by the student with “Complete lesson”.',
       videoCompletionPercent: 'Share played to complete a lesson',
       videoCompletionHint: 'A whole number from {{min}} to {{max}}. Leave it empty to use {{default}}%.',
       invalid: 'Enter a whole number from {{min}} to {{max}}, or leave it empty.',

@@ -1212,8 +1212,9 @@ a.hub-certgaps__open {
   border-radius: 14px;
 }
 
-/* How the lesson completes, as the boxes of the reference: «تم …» in green, the button and the rule as they are. */
-.hub-lesson .learn-completion {
+/* How the lesson completes, as the boxes of the reference: «تم …» in green, «إكمال الدرس» as it is. Both classes of the
+   panel, so that the phone rule of `.hub-player .learn-card` below never indents it from the content's edge. */
+.hub-lesson .learn-card.learn-completion {
   padding: 0;
   background: none;
   border: 0;

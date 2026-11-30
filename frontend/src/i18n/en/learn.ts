@@ -168,7 +168,7 @@ export const learn: typeof arLearn = {
     courses: 'Courses',
   },
   completion: {
-    markComplete: 'Mark as complete',
+    complete: 'Complete lesson',
     completed: 'Completed',
     completedOn: 'Completed on {{date}}',
     playbackRule: 'The lesson completes after you watch {{percent}}% of it',
@@ -227,5 +227,6 @@ export const learn: typeof arLearn = {
     rate_limited: 'Too many requests in a short time. Wait a moment and try again.',
     network: 'The server could not be reached. Check the connection and try again.',
     level_not_open: 'This lesson belongs to a level that is not open yet.',
+    unavailable: 'This lesson is no longer available to you.',
   },
 }

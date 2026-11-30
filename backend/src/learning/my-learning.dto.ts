@@ -86,7 +86,7 @@ export class MyLearningItemProgressDto {
   @ApiProperty({ type: String, format: 'date-time', nullable: true, description: 'ISO 8601; for a live lesson completed by attendance, the start of the earliest attended session' })
   completedAt: string | null;
 
-  @ApiProperty({ enum: COMPLETION_SOURCES, nullable: true, description: '`manual` (the button), `playback` (enough of the medium played) or `attendance` (computed for a live lesson, never stored); null until completed' })
+  @ApiProperty({ enum: COMPLETION_SOURCES, nullable: true, description: '`manual` (API-234: the button, or the page’s tracking of a YouTube video), `playback` (enough of the medium played) or `attendance` (computed for a live lesson, never stored); null until completed' })
   completionSource: CompletionSource | null;
 
   @ApiProperty({ type: 'integer', nullable: true, description: 'Resume point of a played medium, in seconds; null before any playback save' })

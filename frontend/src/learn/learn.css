@@ -866,6 +866,11 @@ a.learn-csession__lesson {
   gap: 10px;
 }
 
+/* It takes the focus from «إكمال الدرس» by script only; it is not a control, so it draws no ring. */
+.learn-completion__done:focus {
+  outline: none;
+}
+
 .learn-completion__check {
   color: #2e7d32;
   font-size: 22px;

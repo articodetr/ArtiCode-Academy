@@ -3,10 +3,10 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { useLocation } from 'react-router'
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { LearningItem, LearningWorkspace, MyLearningCourse, WorkspaceItemExam } from '../api/learning'
+import type { CompletionResult, LearningItem, LearningWorkspace, MyLearningCourse, WorkspaceItemExam } from '../api/learning'
 import type { MyExamItem } from '../api/myExams'
 import { ar } from '../i18n/ar'
-import { TITLES, makeItem, makeWorkspace, withSecondLevelClosed } from '../learn/learn.fixtures'
+import { TITLES, makeCounts, makeItem, makeProgress, makeWorkspace, withSecondLevelClosed } from '../learn/learn.fixtures'
 import { resetWatchedMemory } from '../learn/watched.store'
 import { makeLearningCourse } from '../mySchool/mySchool.fixtures'
 import { makeAcademy } from '../test/academy'
@@ -16,6 +16,7 @@ import { makeMyExam, makePublishedMyExam } from '../test/myExams'
 import type { MyLessonItem } from '../api/myLessons'
 import { makeMyLesson, makeMyLessonList } from '../test/myLessons'
 import { makeAuth, makeUser, renderWithProviders } from '../test/render'
+import { formatDateTime } from '../users/users.format'
 import { MyClassesPage } from './MyClassesPage'
 import { MyLessonsPage } from './MyLessonsPage'
 
@@ -23,8 +24,19 @@ const hub = ar.myLessons.hub
 const COURSE = makeLearningCourse({ course: { ...makeLearningCourse().course, id: 'c1', name: { ar: 'أساسيات البرمجة' } } })
 const CLASS = makeMyClassItem({ enrollmentId: COURSE.enrollmentId })
 
-function serve(options: { courses?: MyLearningCourse[]; workspace?: LearningWorkspace; items?: Record<string, LearningItem>; exams?: MyExamItem[]; classLessons?: MyLessonItem[] } = {}) {
-  const { courses = [COURSE], workspace = makeWorkspace(), items = { i2: makeItem('i2'), i3: makeItem('i3') }, exams = [], classLessons = [] } = options
+function serve(
+  options: {
+    courses?: MyLearningCourse[]
+    workspace?: LearningWorkspace
+    items?: Record<string, LearningItem>
+    exams?: MyExamItem[]
+    classLessons?: MyLessonItem[]
+    /** TEST-365: what a completion answers, and what the workspace reads after it. */
+    complete?: { answer: CompletionResult; workspace: LearningWorkspace }
+  } = {},
+) {
+  const { courses = [COURSE], workspace = makeWorkspace(), items = { i2: makeItem('i2'), i3: makeItem('i3') }, exams = [], classLessons = [], complete } = options
+  let completed = false
   const paths: string[] = []
   const lessonQueries: URLSearchParams[] = []
   mockFetch((url, init) => {
@@ -32,7 +44,11 @@ function serve(options: { courses?: MyLearningCourse[]; workspace?: LearningWork
     paths.push(`${init?.method ?? 'GET'} ${pathname}`)
     if (pathname === '/api/academy') return jsonResponse(200, makeAcademy())
     if (pathname === '/api/me/learning') return jsonResponse(200, { items: courses })
-    if (pathname === '/api/me/learning/courses/c1') return jsonResponse(200, workspace)
+    if (pathname === '/api/me/learning/courses/c1') return jsonResponse(200, completed && complete ? complete.workspace : workspace)
+    if (complete && /^\/api\/me\/learning\/items\/[^/]+\/complete$/.test(pathname)) {
+      completed = true
+      return jsonResponse(200, complete.answer)
+    }
     const visit = /^\/api\/me\/learning\/items\/([^/]+)\/visit$/.exec(pathname)
     if (visit) return jsonResponse(200, { progress: items[visit[1]!]!.progress })
     const item = /^\/api\/me\/learning\/items\/([^/]+)$/.exec(pathname)
@@ -314,6 +330,90 @@ function ownExam(item: MyExamItem): MyExamItem {
 function lessonExamOf(item: MyExamItem, done: boolean): WorkspaceItemExam {
   return { id: item.id, title: item.title, delivery: 'manual', status: item.status === 'published' ? 'published' : 'scheduled', scheduledAt: item.scheduledAt, closesAt: null, done }
 }
+
+describe('«إكمال الدرس» in the lesson popup of «دوراتي» and «دروسي» (TEST-365)', () => {
+  const DONE_AT = '2026-11-19T09:00:00.000Z'
+  const COURSE_DONE = 'أتممت جميع دروس الدورة المطلوبة'
+  const popup = () => screen.findByRole('region', { name: hub.player.label })
+
+  /** Completing the PDF i3: what the server answers and reads after it — the whole course when `courseDone`. */
+  function completionOf(courseDone = false) {
+    const workspace = makeWorkspace()
+    const second = workspace.sections[1]!
+    second.items[0] = { ...second.items[0]!, state: 'completed', completedAt: DONE_AT }
+    second.progress = makeCounts({ total: 2, required: 1, completed: 1, completedRequired: 1, percent: 100, isComplete: true })
+    workspace.progress = courseDone
+      ? makeCounts({ total: 4, required: 3, completed: 3, completedRequired: 3, percent: 100, isComplete: true, completedAt: DONE_AT })
+      : makeCounts({ total: 4, required: 3, completed: 2, completedRequired: 2, percent: 66 })
+    const answer: CompletionResult = {
+      progress: makeProgress({ state: 'completed', completedAt: DONE_AT, completionSource: 'manual' }),
+      section: second.progress,
+      course: workspace.progress,
+      completedNow: true,
+      certificate: null,
+    }
+    return { answer, workspace }
+  }
+
+  const tick = (title: string) => row(title).querySelector('.hub-row__number .anticon-check-circle')
+
+  async function completeInPopup(paths: string[]) {
+    const player = await popup()
+    const button = (await within(player).findByText('إكمال الدرس')).closest('button')!
+    await waitFor(() => expect(paths).toContain('POST /api/me/learning/items/i3/visit'))
+    expect(tick(TITLES.i3)).toBeNull()
+    expect(within(row(TITLES.i3)).queryByText(hub.row.completed)).not.toBeInTheDocument()
+
+    fireEvent.click(button)
+    expect(await within(player).findByText('مكتمل', { selector: 'strong' })).toBeInTheDocument()
+    expect(within(player).getByText(`أُكمل في ${formatDateTime(DONE_AT, 'ar')}`)).toBeInTheDocument()
+    expect(within(player).queryByText('إكمال الدرس')).not.toBeInTheDocument()
+    // The lesson's row in the list behind the popup: the green tick, and the word a screen reader hears. «دروسي» hands
+    // each course's workspace to its list in an effect, so the row follows one render after the popup.
+    await waitFor(() => expect(tick(TITLES.i3)).not.toBeNull())
+    expect(within(row(TITLES.i3)).getByText(hub.row.completed)).toBeInTheDocument()
+    expect(paths.filter((path) => path === 'POST /api/me/learning/items/i3/complete')).toHaveLength(1)
+  }
+
+  it('«دوراتي»: completes a PDF once, ticks its row and moves the course’s card', async () => {
+    const { paths } = serve({ complete: completionOf() })
+    renderClasses('/my-classes?course=c1&lesson=i3')
+    const card = await screen.findByTestId(`class-card-${CLASS.enrollmentId}`)
+    const percent = () => card.querySelector('[role="progressbar"]')
+    await waitFor(() => expect(percent()).toHaveAttribute('aria-valuenow', '33'))
+
+    await completeInPopup(paths)
+    await waitFor(() => expect(percent()).toHaveAttribute('aria-valuenow', '66'))
+    expect(screen.queryByText(COURSE_DONE)).not.toBeInTheDocument()
+  })
+
+  it('«دوراتي»: confirms the course once its last required lesson is completed', async () => {
+    const { paths } = serve({ complete: completionOf(true) })
+    renderClasses('/my-classes?course=c1&lesson=i3')
+    await completeInPopup(paths)
+    expect(await screen.findByText(COURSE_DONE)).toBeInTheDocument()
+  })
+
+  it('«دروسي»: completes a PDF once, ticks its row and counts it in the summary', async () => {
+    const { paths } = serve({ complete: completionOf() })
+    renderLessons(['student'], '/my-lessons?course=c1&lesson=i3')
+    await screen.findByText(TITLES.i3, { selector: '.hub-row__title, .hub-row__title *' })
+    const completedStat = () => screen.getByText(hub.stats.completed).closest('.hub-stat')!.querySelector('.hub-stat__value')
+    await waitFor(() => expect(completedStat()).toHaveTextContent('1'))
+
+    await completeInPopup(paths)
+    await waitFor(() => expect(completedStat()).toHaveTextContent('2'))
+  })
+
+  it('has no button for a video: it completes by its watched share', async () => {
+    const { paths } = serve({ complete: completionOf() })
+    renderClasses('/my-classes?course=c1&lesson=i2')
+    const player = await popup()
+    await waitFor(() => expect(player.querySelector('iframe')).not.toBeNull())
+    expect(within(player).queryByText('إكمال الدرس')).not.toBeInTheDocument()
+    expect(paths.some((path) => path.endsWith('/complete'))).toBe(false)
+  })
+})
 
 describe('the lesson popup as in Jallal’s reference (J-F69)', () => {
   const popup = () => screen.findByRole('region', { name: hub.player.label })

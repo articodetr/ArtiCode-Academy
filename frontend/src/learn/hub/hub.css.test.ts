@@ -79,4 +79,15 @@ describe('«دروسي» — TabseetCourse Cairo typography and styles (J-F66)',
       expect(declarationsOf(baseCss, anchor).get('scroll-margin-block-start')).toBe('var(--ac-sticky-offset, 88px)')
     }
   })
+
+  it('keeps «إكمال الدرس» on the edge of the lesson’s content on a phone: the reset of its card outranks the later phone rule (TEST-365)', async () => {
+    const css = await readCss('./hub.css')
+    // `.hub-player .learn-card` (two classes) comes later and pads every card of the popup on a phone…
+    const phoneRule = css.indexOf('.hub-player .learn-card {')
+    expect(declarationsOf(css, '.hub-player .learn-card').get('padding-inline')).toBe('10px')
+    // …so the rule that takes the panel out of its card needs three: the old `.hub-lesson .learn-completion` tied and lost.
+    expect(declarationsOf(css, '.hub-lesson .learn-card.learn-completion').get('padding')).toBe('0')
+    expect(css.indexOf('.hub-lesson .learn-card.learn-completion {')).toBeLessThan(phoneRule)
+    expect(declarationsOf(css, '.hub-lesson .learn-completion').has('padding')).toBe(false)
+  })
 })

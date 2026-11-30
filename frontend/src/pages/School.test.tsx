@@ -5,13 +5,19 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { ar } from '../i18n/ar'
+import { TITLES, makeCounts, makeItem, makeProgress, makeWorkspace } from '../learn/learn.fixtures'
+import { makeLearningCourse } from '../mySchool/mySchool.fixtures'
+import { makeAcademy } from '../test/academy'
 import { jsonResponse, mockFetch } from '../test/http'
+import { makeMyLessonList } from '../test/myLessons'
 import { makeAuth, makeUser, renderWithProviders } from '../test/render'
 import {
   GRADE_ID,
   LINK_ID,
   OTHER_SECTION_ID,
   SCHOOL_ADMIN_PERMISSIONS,
+  SCHOOL_CLASS_ID,
+  SCHOOL_COURSE_ID,
   SCHOOL_SUBJECT_ID,
   SECTION_ID,
   makeGrade,
@@ -506,6 +512,49 @@ describe('«مدرستي» of a student (TEST-363)', () => {
     mockApi({ 'GET /api/me/school': makeMySchool({ section: { ...makeMySchool().section!, isActive: false }, subjects: [] }) })
     renderWithProviders(<MySchoolPage />, { auth: student, route: '/my-school' })
     expect(await screen.findByText(s.mySchool.inactive)).toBeInTheDocument()
+  })
+
+  it('completes a PDF of a subject with «إكمال الدرس»: its row is ticked, the subject’s percent moves, and no course is declared complete (TEST-365)', async () => {
+    const DONE_AT = '2026-11-30T09:00:00.000Z'
+    const enrolled = makeLearningCourse()
+    const base = makeWorkspace({ isSchoolSubject: true, course: { ...makeWorkspace().course, id: SCHOOL_COURSE_ID } })
+    // The PDF is the last required lesson left, so the answer says every one is completed.
+    const done = makeCounts({ total: 4, required: 3, completed: 3, completedRequired: 3, percent: 100, isComplete: true, completedAt: DONE_AT })
+    const second = { ...base.sections[1]!, items: base.sections[1]!.items.map((item, index) => (index === 0 ? { ...item, state: 'completed' as const, completedAt: DONE_AT } : item)) }
+    const after = { ...base, sections: [base.sections[0]!, second], progress: done }
+    let completed = false
+    const { writes } = mockApi({
+      'GET /api/academy': makeAcademy(),
+      'GET /api/me/school': makeMySchool(),
+      'GET /api/me/learning': { items: [{ ...enrolled, class: { ...enrolled.class, id: SCHOOL_CLASS_ID }, course: { ...enrolled.course, id: SCHOOL_COURSE_ID } }] },
+      'GET /api/me/lessons': makeMyLessonList([]),
+      'GET /api/me/exams': { items: [], nextCursor: null },
+      [`GET /api/me/learning/courses/${SCHOOL_COURSE_ID}`]: () => (completed ? after : base),
+      'GET /api/me/learning/items/i3': makeItem('i3', { courseId: SCHOOL_COURSE_ID }),
+      'POST /api/me/learning/items/i3/visit': { progress: makeProgress({ state: 'in_progress' }) },
+      'POST /api/me/learning/items/i3/complete': () => {
+        completed = true
+        return { progress: makeProgress({ state: 'completed', completedAt: DONE_AT, completionSource: 'manual' }), section: second.progress, course: done, completedNow: true, certificate: null }
+      },
+    })
+    renderWithProviders(<MySchoolSubjectPage />, { auth: student, route: `/my-school/${LINK_ID}?lesson=i3`, path: '/my-school/:subjectId' })
+
+    const percent = await screen.findByTestId('my-school-subject-progress')
+    const player = await screen.findByRole('region', { name: ar.myLessons.hub.player.label })
+    const complete = (await within(player).findByText('إكمال الدرس')).closest('button')!
+    await waitFor(() => expect(percent).toHaveTextContent('33٪'))
+    const row = screen.getByText(TITLES.i3, { selector: '.hub-row__title, .hub-row__title *' }).closest('li')!
+    expect(row.querySelector('.hub-row__number .anticon-check-circle')).toBeNull()
+
+    fireEvent.click(complete)
+    expect(await within(player).findByText('مكتمل', { selector: 'strong' })).toBeInTheDocument()
+    await waitFor(() => expect(percent).toHaveTextContent('100٪'))
+    expect(row.querySelector('.hub-row__number .anticon-check-circle')).not.toBeNull()
+    expect(within(row).getByText(ar.myLessons.hub.row.completed)).toBeInTheDocument()
+    expect(within(player).queryByText('إكمال الدرس')).not.toBeInTheDocument()
+    expect(writes().filter((call) => call.path.endsWith('/complete'))).toHaveLength(1)
+    // MOD-21: the lessons of a subject go on all year.
+    expect(screen.queryByText('أتممت جميع دروس الدورة المطلوبة')).not.toBeInTheDocument()
   })
 
   it('does not open a subject of another section', async () => {
