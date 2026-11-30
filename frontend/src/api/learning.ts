@@ -5,6 +5,7 @@
 // with an own active or completed enrollment (D-R132), and is the only
 // authority on progress (D-R133): nothing here is computed or stored locally.
 import { apiRequest } from './client'
+import type { SchoolScope } from './school'
 import type { LocalizedLabel } from './users'
 
 export const LEARNING_ITEM_KINDS = ['text', 'video', 'audio', 'pdf', 'image', 'file', 'live'] as const
@@ -199,6 +200,8 @@ export interface WorkspaceSession {
 
 export interface LearningWorkspace {
   course: { id: string; code: string; name: LocalizedLabel; coverImageUrl: string | null }
+  /** MOD-21: a subject of the caller's school section; its page is «مدرستي». */
+  isSchoolSubject?: boolean
   enrollment: { id: string; status: 'active' | 'completed'; class: { id: string; code: string; name: LocalizedLabel } }
   /** The academy's share of a measured medium that completes it. */
   completionPercent: number
@@ -303,9 +306,9 @@ export interface PlaybackInput {
   ranges: PlayedRange[]
 }
 
-/** API-229 */
-export function getMyLearning(signal?: AbortSignal): Promise<MyLearning> {
-  return apiRequest<MyLearning>('/api/me/learning', { signal })
+/** API-229 — `school` (MOD-21): every enrollment (absent), without the school's subjects, or those alone. */
+export function getMyLearning(signal?: AbortSignal, school?: SchoolScope): Promise<MyLearning> {
+  return apiRequest<MyLearning>(school ? `/api/me/learning?school=${school}` : '/api/me/learning', { signal })
 }
 
 /** API-230 */

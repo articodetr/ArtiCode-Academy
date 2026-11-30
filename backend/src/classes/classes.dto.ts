@@ -14,6 +14,8 @@ function rawBoolean({ obj, key }: { obj: Record<string, unknown>; key: string })
   return obj[key];
 }
 import type { ClassStatusAction } from './classes.status.js';
+import { SCHOOL_SCOPES } from '../school/school.policy.js';
+import type { SchoolScope } from '../school/school.policy.js';
 
 export const CLASSES_PAGE_DEFAULT = 20;
 export const CLASSES_PAGE_MAX = 100;
@@ -41,6 +43,15 @@ function trimmedParam({ value }: { value: unknown }): unknown {
 }
 
 export class ListClassesQueryDto {
+  @ApiPropertyOptional({
+    enum: SCHOOL_SCOPES,
+    default: 'include',
+    description: 'MOD-21: `include` (default) lists every class, `exclude` leaves out the classes of the school subjects, `only` lists them alone',
+  })
+  @IsOptional()
+  @IsIn(SCHOOL_SCOPES)
+  school?: SchoolScope;
+
   @ApiPropertyOptional({ maxLength: 100, description: 'Case-insensitive substring of the code or of the Arabic/English name (`%`/`_` literal)' })
   @IsOptional()
   @Transform(trimmedParam)

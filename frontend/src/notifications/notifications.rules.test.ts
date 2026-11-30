@@ -13,6 +13,10 @@ describe('notifications rules', () => {
     expect(notificationLink({ link: '//evil.example' })).toBeNull()
     expect(notificationLink({ link: 'https://evil.example' })).toBeNull()
     expect(notificationLink({})).toBeNull()
+    // MOD-21: an older notification about a course's lessons opens «دوراتي»; one about the school opens «مدرستي».
+    expect(notificationLink({ link: '/my-school' }, 'curriculum.lessons_published')).toBe('/my-classes')
+    expect(notificationLink({ link: '/my-school' }, 'school.lessons_published')).toBe('/my-school')
+    expect(notificationLink({ link: '/my-courses' }, 'curriculum.lessons_published')).toBe('/my-courses')
   })
 
   it('offers every category but «assignments» to a viewer whose only role key is teacher (2026-11-26)', () => {

@@ -26,6 +26,7 @@ import type {
 import { catalogError } from './catalog.errors.js';
 import { classBlocker, isSelfServiceOpen, seatsLeft, selfServiceReason } from './catalog.policy.js';
 import { COURSE_PLAN_SELECT, coursePlanUsable, toCourseFeePlan } from './course-pricing.js';
+import { NOT_SCHOOL_COURSE } from '../school/school.policy.js';
 import type { CourseFeePlan, CoursePlanRow } from './course-pricing.js';
 
 // PORTAL-04-COURSE-ORDER: the catalogs list the courses in the order the office sets with the arrows (courses.sort_order).
@@ -194,7 +195,8 @@ export class CatalogService {
   async list(query: ListCatalogQueryDto, caller: AuthPrincipal): Promise<CatalogListDto> {
     const db = this.prisma.db;
     const limit = query.limit ?? CATALOG_PAGE_DEFAULT;
-    const filters: Prisma.CourseWhereInput[] = [{ status: 'published' }];
+    // MOD-21: the hidden course of a school subject is never in a catalog.
+    const filters: Prisma.CourseWhereInput[] = [{ status: 'published' }, NOT_SCHOOL_COURSE];
     if (query.levelId) filters.push({ levelId: query.levelId });
     if (query.subjectId) filters.push({ subjectId: query.subjectId });
     if (query.pricing === 'free') filters.push({ enrollmentFeePlanId: null });
@@ -217,7 +219,7 @@ export class CatalogService {
   async get(id: string, caller: AuthPrincipal): Promise<CatalogCourseDetailDto> {
     const db = this.prisma.db;
     const row = await db.course.findFirst({
-      where: { id, status: 'published' },
+      where: { id, status: 'published', ...NOT_SCHOOL_COURSE },
       select: {
         ...COURSE_CARD_SELECT,
         description: true,

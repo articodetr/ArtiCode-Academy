@@ -32,6 +32,8 @@ import type {
 import { coursesError } from './courses.errors.js';
 import { canManageCourses, MANAGE_COURSES_PERMISSION } from './courses.policy.js';
 import { allowedCourseActions, isDeletable, nextCourseStatus } from './courses.status.js';
+import { assertNotSchoolCourse } from '../school/school.access.js';
+import { NOT_SCHOOL_COURSE, readableCourseWhere } from '../school/school.policy.js';
 
 export const COURSES_AUDIT_ACTIONS = {
   created: 'courses.created',
@@ -205,7 +207,8 @@ export class CoursesService {
     const keyed = sort !== 'createdAt';
     const limit = query.limit ?? COURSES_PAGE_DEFAULT;
 
-    const filters: Prisma.CourseWhereInput[] = [];
+    // MOD-21: the hidden courses of the school subjects are reached through the school pages, never listed here.
+    const filters: Prisma.CourseWhereInput[] = [NOT_SCHOOL_COURSE];
     const status: CourseStatus | undefined = manager ? query.status : 'published';
     if (status) filters.push({ status });
     if (query.levelId) filters.push({ levelId: query.levelId });
@@ -256,8 +259,10 @@ export class CoursesService {
   }
 
   async get(id: string, caller: AuthPrincipal): Promise<CourseDto> {
-    const row = await this.prisma.db.course.findUnique({ where: { id }, select: COURSE_SELECT });
-    if (!row || (row.status !== 'published' && !canManageCourses(caller.permissions))) throw coursesError.courseNotFound(id);
+    const manager = canManageCourses(caller.permissions);
+    // MOD-21: a hidden course is another section's content — without `courses.manage` only its own teachers read it.
+    const row = await this.prisma.db.course.findFirst({ where: { AND: [{ id }, manager ? {} : readableCourseWhere(caller.id)] }, select: COURSE_SELECT });
+    if (!row || (row.status !== 'published' && !manager)) throw coursesError.courseNotFound(id);
     return toCourseDto(row, await this.currency());
   }
 
@@ -335,6 +340,8 @@ export class CoursesService {
     if (isEmptyCoursePatch(input)) throw coursesError.nothingToUpdate();
     const row = await this.prisma.db.course.findUnique({ where: { id }, select: COURSE_SELECT });
     if (!row) throw coursesError.courseNotFound(id);
+    // MOD-21: the name, price and subject of a hidden course follow its section.
+    await assertNotSchoolCourse(this.prisma.db, id);
 
     const patch: CoursePatch = {};
     if (input.code !== undefined) patch.code = input.code;
@@ -397,6 +404,7 @@ export class CoursesService {
   async changeStatus(id: string, input: ChangeCourseStatusDto, caller: AuthPrincipal, ctx: RequestContext): Promise<CourseDto> {
     const row = await this.prisma.db.course.findUnique({ where: { id }, select: { id: true, code: true, status: true } });
     if (!row) throw coursesError.courseNotFound(id);
+    await assertNotSchoolCourse(this.prisma.db, id);
     const to = nextCourseStatus(input.action, row.status);
     if (to === null) throw coursesError.invalidTransition(row.status, input.action, allowedCourseActions(row.status));
 
@@ -438,6 +446,7 @@ export class CoursesService {
         SELECT code, status FROM courses WHERE id = ${id}::uuid FOR UPDATE`;
       const row = locked[0];
       if (!row) throw coursesError.courseNotFound(id);
+      await assertNotSchoolCourse(tx, id);
       if (!isDeletable(row.status)) throw coursesError.courseNotDeletable(row.status);
       const classCount = await tx.class.count({ where: { courseId: id } });
       if (classCount > 0) throw coursesError.courseInUse(classCount);
@@ -469,9 +478,11 @@ export class CoursesService {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${COURSES_ORDER_LOCK}))`;
       const row = await tx.course.findUnique({ where: { id }, select: { id: true, code: true, sortOrder: true } });
       if (!row) throw coursesError.courseNotFound(id);
+      await assertNotSchoolCourse(tx, id);
       const up = input.direction === 'up';
       const neighbour = await tx.course.findFirst({
-        where: { sortOrder: up ? { lt: row.sortOrder } : { gt: row.sortOrder } },
+        // MOD-21: the hidden courses hold places too; a move swaps with the next course the office sees.
+        where: { AND: [{ sortOrder: up ? { lt: row.sortOrder } : { gt: row.sortOrder } }, NOT_SCHOOL_COURSE] },
         orderBy: { sortOrder: up ? 'desc' : 'asc' },
         select: { id: true, code: true, sortOrder: true },
       });

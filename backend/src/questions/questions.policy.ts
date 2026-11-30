@@ -15,6 +15,7 @@
 import type { AuthPrincipal } from '../auth/principal.js';
 import { canManageClasses } from '../classes/classes.policy.js';
 import type { Prisma } from '../generated/prisma/client.js';
+import { taughtClassWhere } from '../school/school.policy.js';
 
 export const MANAGE_QUESTIONS_PERMISSION = 'questions.manage';
 
@@ -27,7 +28,7 @@ export function seesEveryBank(caller: Pick<AuthPrincipal, 'permissions'>): boole
 
 /** The courses the caller teaches a class of (D-R162). */
 export function taughtCoursesWhere(caller: Pick<AuthPrincipal, 'id'>): Prisma.CourseWhereInput {
-  return { classes: { some: { teachers: { some: { teacherUserId: caller.id } } } } };
+  return { classes: { some: taughtClassWhere(caller.id) } };
 }
 
 /** D-R162 as a Prisma filter on `question_banks`. */

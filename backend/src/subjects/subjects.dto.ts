@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsBoolean, IsDefined, IsObject, IsOptional, IsString, IsUUID, Matches, ValidateIf, ValidateNested } from 'class-validator';
 import type { LocalizedText } from '../authorization/localized-text.js';
-import { codeParam, LEVEL_CODE_PATTERN, rawBoolean } from '../courses/courses.validation.js';
+import { codeParam, LEVEL_CODE_PATTERN, optionalCodeParam, rawBoolean } from '../courses/courses.validation.js';
 import { LocalizedTextDto } from '../roles/roles.dto.js';
 
 /** No academy needs more subjects than this; also bounds the order list. */
@@ -14,11 +14,12 @@ export const SUBJECT_CODE_PATTERN = LEVEL_CODE_PATTERN;
 const CODE_MESSAGE = 'code must be 1–16 characters: letters, digits, ".", "_" or "-" (stored upper-case)';
 
 export class CreateSubjectDto {
-  @ApiProperty({ maxLength: 16, example: 'MATH', description: 'Trimmed and upper-cased; unique among subjects' })
-  @Transform(codeParam)
+  @ApiPropertyOptional({ maxLength: 16, example: 'MATH', description: 'Trimmed and upper-cased; unique among subjects. Absent (MOD-21) = a generated one, `SUB-00001`' })
+  @ValidateIf((dto: CreateSubjectDto) => dto.code !== undefined)
+  @Transform(optionalCodeParam)
   @IsString()
   @Matches(SUBJECT_CODE_PATTERN, { message: CODE_MESSAGE })
-  code: string;
+  code?: string;
 
   @ApiProperty({ type: LocalizedTextDto, description: 'Localized name `{ ar, en?, tr? }`; `ar` is required' })
   @IsDefined()
@@ -26,6 +27,13 @@ export class CreateSubjectDto {
   @ValidateNested()
   @Type(() => LocalizedTextDto)
   name: LocalizedTextDto;
+
+  @ApiPropertyOptional({ type: LocalizedTextDto, description: 'MOD-21: optional localized description' })
+  @ValidateIf((dto: CreateSubjectDto) => dto.description !== undefined)
+  @IsObject({ message: 'description must be an object { ar, en?, tr? }' })
+  @ValidateNested()
+  @Type(() => LocalizedTextDto)
+  description?: LocalizedTextDto;
 
   @ApiPropertyOptional({ default: true, description: 'Inactive subjects stay on their courses but are hidden from non-managers and pickers' })
   @IsOptional()
@@ -36,7 +44,7 @@ export class CreateSubjectDto {
 
 /**
  * PATCH semantics (as API-018): an absent field is left alone, a value
- * replaces it; none of the three fields is nullable. `name` is replaced as a
+ * replaces it; only `description` is nullable (null clears it). `name` is replaced as a
  * whole object (ADR-044). The order is changed through `PUT
  * /api/subjects/order` only.
  */
@@ -54,6 +62,13 @@ export class UpdateSubjectDto {
   @ValidateNested()
   @Type(() => LocalizedTextDto)
   name?: LocalizedTextDto;
+
+  @ApiPropertyOptional({ type: LocalizedTextDto, nullable: true, description: 'MOD-21: null clears it' })
+  @ValidateIf((dto: UpdateSubjectDto) => dto.description !== undefined && dto.description !== null)
+  @IsObject({ message: 'description must be an object { ar, en?, tr? } or null' })
+  @ValidateNested()
+  @Type(() => LocalizedTextDto)
+  description?: LocalizedTextDto | null;
 
   @ApiPropertyOptional({ description: 'Hide (false) or show (true) the subject for non-managers and pickers' })
   @ValidateIf((dto: UpdateSubjectDto) => dto.isActive !== undefined)
@@ -88,6 +103,9 @@ export class SubjectDto {
   @ApiProperty({ type: () => LocalizedTextDto, description: 'Localized name `{ ar, en?, tr? }`', example: { ar: 'الرياضيات', en: 'Mathematics' } })
   name: LocalizedText;
 
+  @ApiProperty({ type: () => LocalizedTextDto, nullable: true, description: 'MOD-21: localized description or null' })
+  description: LocalizedText | null;
+
   @ApiProperty({ type: 'integer', description: 'Position in the list (0 first); gaps are possible after a deletion' })
   sortOrder: number;
 
@@ -100,6 +118,13 @@ export class SubjectDto {
     description: 'Courses of any state using the subject — for holders of `courses.manage` only (null otherwise); a subject in use cannot be deleted',
   })
   courseCount: number | null;
+
+  @ApiProperty({
+    type: 'integer',
+    nullable: true,
+    description: 'MOD-21: school sections that have the subject, active or not — for holders of `courses.manage` only (null otherwise); such a subject is deactivated, never deleted',
+  })
+  sectionCount: number | null;
 
   @ApiProperty({ description: 'ISO 8601' })
   createdAt: string;

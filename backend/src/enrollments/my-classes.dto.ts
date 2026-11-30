@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsOptional } from 'class-validator';
+import { SCHOOL_SCOPES } from '../school/school.policy.js';
+import type { SchoolScope } from '../school/school.policy.js';
 import type { LocalizedText } from '../authorization/localized-text.js';
 import { ClassStatus } from '../generated/prisma/client.js';
 import type { EnrollmentStatus } from '../generated/prisma/client.js';
@@ -19,6 +21,15 @@ export class ListMyClassesQueryDto {
   @IsOptional()
   @IsIn(ENROLLMENT_STATUSES)
   status?: EnrollmentStatus;
+
+  @ApiPropertyOptional({
+    enum: SCHOOL_SCOPES,
+    default: 'include',
+    description: 'MOD-21: `exclude` leaves out the subjects of the school (they are in «مدرستي»), `only` lists them alone',
+  })
+  @IsOptional()
+  @IsIn(SCHOOL_SCOPES)
+  school?: SchoolScope;
 }
 
 /** The enrolled student: the caller or one of their linked children — identity only, never contact fields. */

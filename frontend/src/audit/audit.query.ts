@@ -115,6 +115,23 @@ export const AUDIT_ACTION_SUGGESTIONS: readonly string[] = [
   // MOD-20 (CH-0304): the curriculum by levels and a lesson's content.
   'courses.curriculum.changed',
   'courses.curriculum.content.changed',
+  // MOD-21: the school — grades, sections, their subjects and students
+  'school.',
+  'school.grades.created',
+  'school.grades.updated',
+  'school.grades.moved',
+  'school.grades.deleted',
+  'school.grades.subject.added',
+  'school.sections.created',
+  'school.sections.updated',
+  'school.sections.deleted',
+  'school.subjects.added',
+  'school.subjects.updated',
+  'school.subjects.teacher.changed',
+  'school.subjects.removed',
+  'school.students.placed',
+  'school.students.transferred',
+  'school.students.removed',
   // MOD-05-T02/T03 (CH-0053, CH-0054)
   'classes.',
   'classes.created',

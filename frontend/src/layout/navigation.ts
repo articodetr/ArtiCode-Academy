@@ -1,6 +1,7 @@
 import { createElement } from 'react'
 import type { ReactNode } from 'react'
 import {
+  ApartmentOutlined,
   AppstoreOutlined,
   AuditOutlined,
   BarChartOutlined,
@@ -133,6 +134,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
   // assigned and students enrolled from the course drawer): the entry stays in the menu of a teacher-only viewer alone
   // (their «الدورات»), and for everyone else the route opens by its address only, behind this same gate.
   { key: 'classes', path: '/classes', labelKey: 'nav.classes', teacherLabelKey: 'nav.classesForTeacher', icon: createElement(AppstoreOutlined), permissions: ['classes.read'], inMenu: 'teacherOnly', module: 'MOD-05' },
+  // MOD-21: the school — grades → sections → subjects → teachers and students. Every route of /api/school needs
+  // `classes.manage` (admins and staff by seed; no teacher or learner holds it); the students, the teachers and the
+  // results add their own keys, which the pages read.
+  { key: 'school', path: '/school', labelKey: 'nav.school', icon: createElement(ApartmentOutlined), permissions: ['classes.manage'], module: 'MOD-21' },
+  // MOD-21: «موادي الدراسية» — the school subjects the caller teaches, by ownership (GET /api/me/school/teaching).
+  { key: 'mySubjects', path: '/my-subjects', labelKey: 'nav.mySubjects', icon: createElement(BookOutlined), roleKeys: ['teacher'], module: 'MOD-21' },
+  // MOD-21: «مدرستي» — a student's own section and its subjects, by ownership (GET /api/me/school); «دوراتي» keeps the courses.
+  { key: 'mySchool', path: '/my-school', labelKey: 'nav.mySchool', icon: createElement(ApartmentOutlined), roleKeys: ['student'], module: 'MOD-21' },
   // MOD-05 (J-F04): «my classes» (API-060) needs no permission key — ownership; shown to whoever holds the
   // `student` or `guardian` server role, as the server reads them (an admin or a teacher alone gets an empty list).
   { key: 'myClasses', path: '/my-classes', labelKey: 'nav.myClasses', icon: createElement(ReadOutlined), roleKeys: ['student', 'guardian'], module: 'MOD-05' },
@@ -297,9 +306,9 @@ interface NavGroupDefinition {
  */
 export const NAV_GROUPS: readonly NavGroupDefinition[] = [
   { key: 'home', labelKey: null, items: ['dashboard'] },
-  { key: 'academy', labelKey: 'nav.groups.academy', items: ['users', 'enrollmentRequests'] },
-  { key: 'mine', labelKey: 'nav.groups.mine', items: ['myClasses', 'catalog', 'myLessons', 'myAssignments', 'myExams', 'myGrades', 'myCertificates'] },
-  { key: 'academics', labelKey: 'nav.groups.academics', items: ['courses', 'classes', 'myStudents', 'lessons', 'schedule'] },
+  { key: 'academy', labelKey: 'nav.groups.academy', items: ['users', 'school', 'enrollmentRequests'] },
+  { key: 'mine', labelKey: 'nav.groups.mine', items: ['mySchool', 'myClasses', 'catalog', 'myLessons', 'myAssignments', 'myExams', 'myGrades', 'myCertificates'] },
+  { key: 'academics', labelKey: 'nav.groups.academics', items: ['courses', 'mySubjects', 'classes', 'myStudents', 'lessons', 'schedule'] },
   { key: 'assessment', labelKey: 'nav.groups.assessment', items: ['assignments', 'exams', 'questionBanks', 'certificates'] },
   { key: 'finance', labelKey: 'nav.groups.finance', items: ['payments'] },
   { key: 'followUp', labelKey: 'nav.groups.followUp', items: ['reports', 'notifications'] },

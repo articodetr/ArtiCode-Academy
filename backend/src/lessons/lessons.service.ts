@@ -11,6 +11,7 @@ import type { NotificationEventParams } from '../notifications/notifications.eve
 import { EMPTY_BATCH, NotificationsService } from '../notifications/notifications.service.js';
 import type { NotificationBatch } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { teachingRowWhere } from '../school/school.policy.js';
 import { toLocalizedText } from '../roles/roles.dto.js';
 import { isWriteConflict } from '../schedule/class-schedule.service.js';
 import { displayTimeZone } from '../schedule/timetable.policy.js';
@@ -646,7 +647,7 @@ export class LessonsService {
     const klass = locked[0];
     if (!klass) throw lessonsError.classNotFound(classId);
     if (authority === 'lessons' && !seesEveryClass(caller)) {
-      const assigned = await tx.classTeacher.findFirst({ where: { classId, teacherUserId: caller.id }, select: { classId: true } });
+      const assigned = await tx.classTeacher.findFirst({ where: { classId, ...teachingRowWhere(caller.id) }, select: { classId: true } });
       if (!assigned) throw lessonsError.classNotFound(classId);
     }
     return klass;

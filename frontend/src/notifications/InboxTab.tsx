@@ -82,7 +82,7 @@ export function InboxTab() {
         (error: unknown) => message.error(failureMessage(t, describeNotificationsFailure(error, t))),
       )
     }
-    const link = notificationLink(item.data)
+    const link = notificationLink(item.data, item.eventKey)
     if (link && link !== location.pathname) navigate(link)
   }
 

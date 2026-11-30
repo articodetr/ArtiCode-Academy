@@ -6,6 +6,7 @@ import { MANAGE_ENROLLMENTS_PERMISSION } from '../classes/classes.policy.js';
 import { canReadRoster } from '../enrollments/enrollments.status.js';
 import { ROSTER_STUDENT_SELECT, rosterProjectionOf, toRosterStudentDto } from '../enrollments/roster-student.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { teachingRowWhere } from '../school/school.policy.js';
 import { CLASS_PROGRESS_ENROLLMENT_STATUSES } from './learning-reports.dto.js';
 import type { ClassLearningCountsDto, ClassLearningProgressDto, ClassLearningStudentDto, ClassProgressEnrollmentStatus } from './learning-reports.dto.js';
 import { buildCurriculum } from './learning.curriculum.js';
@@ -58,11 +59,11 @@ export class LearningReportsService {
       select: {
         id: true,
         course: { select: { id: true, code: true, name: true } },
-        teachers: { where: { teacherUserId: caller.id }, select: { teacherUserId: true } },
       },
     });
     const manages = caller.permissions.includes(MANAGE_ENROLLMENTS_PERMISSION);
-    if (!klass || !canReadRoster(manages, klass.teachers.length > 0)) throw classesError.classNotFound(classId);
+    const teaches = (await db.classTeacher.count({ where: { classId, ...teachingRowWhere(caller.id) } })) > 0;
+    if (!klass || !canReadRoster(manages, teaches)) throw classesError.classNotFound(classId);
     const courseId = klass.course.id;
 
     const [enrollments, curricula] = await Promise.all([

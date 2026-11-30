@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import type { AuthPrincipal, RequestContext } from '../auth/principal.js';
+import { authError } from '../auth/auth.errors.js';
 import { readLocalizedText } from '../authorization/localized-text.js';
 import type { LocalizedText } from '../authorization/localized-text.js';
 import { coursesError } from '../courses/courses.errors.js';
-import { canManageCourses } from '../courses/courses.policy.js';
+import { canManageCourses, MANAGE_COURSES_PERMISSION } from '../courses/courses.policy.js';
 import { COURSES_ENTITY_TYPE } from '../courses/courses.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { canonicalJson } from '../grades/gradebook.calc.js';
@@ -13,6 +14,8 @@ import type { NotificationBatch } from '../notifications/notifications.service.j
 import { PrismaService } from '../prisma/prisma.service.js';
 import { toLocalizedText } from '../roles/roles.dto.js';
 import type { LocalizedTextDto } from '../roles/roles.dto.js';
+import { isSchoolCourse, teachesSchoolCourse } from '../school/school.access.js';
+import { NOT_SCHOOL_CLASS } from '../school/school.policy.js';
 import { newlyPublishedCount, planCurriculumReplacement } from './curriculum.changes.js';
 import type { ExistingItem, ExistingSection, RequestedItem, SectionTarget } from './curriculum.changes.js';
 import { assertNoProgressOnDeletion } from './curriculum.deletion.js';
@@ -140,7 +143,9 @@ async function sessionCountsOf(db: Db, itemIds: readonly string[]): Promise<Map<
  * with its content. Reading is open to the holders of `courses.manage` and to
  * the teachers of a class of the course (any `class_teachers` row) — anyone
  * else, like an unknown course, is `404 course_not_found`. Writing needs
- * `courses.manage`; every write runs in one transaction that first locks the
+ * `courses.manage` — or, for the hidden course of a school subject (MOD-21),
+ * a teacher of its class while the subject is taught: they author that
+ * section's lessons and nothing else. Every write runs in one transaction that first locks the
  * course row (`FOR NO KEY UPDATE`, like the syllabus PUT API-049, so the two
  * never interleave) and records exactly one audit event, nothing when nothing
  * differs. The position swaps are legal because both order uniques are
@@ -165,9 +170,10 @@ export class CurriculumService {
     const db = this.prisma.db;
     const course = await db.course.findUnique({ where: { id: courseId }, select: { id: true, code: true } });
     if (!course) throw coursesError.courseNotFound(courseId);
-    const canManage = canManageCourses(caller.permissions);
+    const canManage = await this.canAuthor(db, caller, courseId);
     if (!canManage) {
-      const teaches = await db.classTeacher.findFirst({ where: { teacherUserId: caller.id, class: { courseId } }, select: { classId: true } });
+      // The teacher of a school subject was answered by canAuthor(), which also asks for the role.
+      const teaches = await db.classTeacher.findFirst({ where: { teacherUserId: caller.id, class: { AND: [{ courseId }, NOT_SCHOOL_CLASS] } }, select: { classId: true } });
       if (!teaches) throw coursesError.courseNotFound(courseId);
     }
     return this.read(db, course, canManage);
@@ -185,10 +191,11 @@ export class CurriculumService {
       })),
       looseItems: (input.looseItems ?? []).map(requestedItem),
     };
-    const canManage = canManageCourses(caller.permissions);
+    await this.assertAuthor(this.prisma.db, caller, courseId);
 
     const { dto, batch } = await this.prisma.db.$transaction(async (tx) => {
       const locked = await tx.$queryRaw<{ code: string; name: unknown }[]>`SELECT code, name FROM courses WHERE id = ${courseId}::uuid FOR NO KEY UPDATE`;
+      await this.assertAuthor(tx, caller, courseId);
       if (locked.length === 0) throw coursesError.courseNotFound(courseId);
       const course = { id: courseId, code: locked[0]!.code };
 
@@ -199,7 +206,7 @@ export class CurriculumService {
         const { unknownSections, duplicateSections, unknownItems, duplicateItems } = plan;
         throw learningError.curriculumInvalid({ unknownSections, duplicateSections, unknownItems, duplicateItems });
       }
-      if (!plan.changed) return { dto: await this.read(tx, course, canManage), batch: EMPTY_BATCH };
+      if (!plan.changed) return { dto: await this.read(tx, course, true), batch: EMPTY_BATCH };
       await assertNoProgressOnDeletion(tx, plan.items.remove);
 
       if (plan.items.remove.length > 0) await tx.courseSyllabusItem.deleteMany({ where: { courseId, id: { in: plan.items.remove } } });
@@ -277,11 +284,13 @@ export class CurriculumService {
           select: { id: true },
         });
         const courseName = readLocalizedText(locked[0]!.name) ?? { ar: course.code };
+        // MOD-21: the lessons of a school subject open «مدرستي», those of a course «دوراتي».
+        const event = classes.length > 0 && (await isSchoolCourse(tx, courseId)) ? 'school.lessons_published' : 'curriculum.lessons_published';
         for (const klass of classes) {
-          batches.push(await this.notifications.notifyClass(tx, 'curriculum.lessons_published', klass.id, { courseId, courseName, count }));
+          batches.push(await this.notifications.notifyClass(tx, event, klass.id, { courseId, courseName, count }));
         }
       }
-      return { dto: await this.read(tx, course, canManage), batch: mergeBatches(batches) };
+      return { dto: await this.read(tx, course, true), batch: mergeBatches(batches) };
     });
     // After the commit: the e-mail copies go out in the background, never inside the request.
     this.notifications.dispatch(batch);
@@ -290,6 +299,7 @@ export class CurriculumService {
 
   /** API-228: one lesson's kind, content and resources. */
   async replaceContent(courseId: string, itemId: string, input: ReplaceLessonContentDto, caller: AuthPrincipal, ctx: RequestContext): Promise<CurriculumItemDto> {
+    await this.assertAuthor(this.prisma.db, caller, courseId);
     const contentCheck = parseLessonContent(input.kind, input.content);
     const resourcesCheck = parseLessonResources(input.resources);
     const problems = [
@@ -302,6 +312,7 @@ export class CurriculumService {
 
     return this.prisma.db.$transaction(async (tx) => {
       const locked = await tx.$queryRaw<{ code: string }[]>`SELECT code FROM courses WHERE id = ${courseId}::uuid FOR NO KEY UPDATE`;
+      await this.assertAuthor(tx, caller, courseId);
       if (locked.length === 0) throw coursesError.courseNotFound(courseId);
       const row = await tx.courseSyllabusItem.findFirst({ where: { id: itemId, courseId }, select: CURRICULUM_ITEM_SELECT });
       if (!row) throw learningError.lessonNotFound(itemId);
@@ -335,6 +346,16 @@ export class CurriculumService {
       const sessionCount = await tx.lesson.count({ where: { syllabusItemId: itemId, status: { not: 'cancelled' } } });
       return toItemDto(current, progressCount, sessionCount);
     });
+  }
+
+  /** `courses.manage`, or (MOD-21) a teacher of the school subject whose hidden course this is, while it is taught. */
+  private async canAuthor(db: Db, caller: AuthPrincipal, courseId: string): Promise<boolean> {
+    return canManageCourses(caller.permissions) || teachesSchoolCourse(db, caller.id, courseId);
+  }
+
+  /** 403 permission_denied for anyone else — the answer these routes always gave without `courses.manage`. */
+  private async assertAuthor(db: Db, caller: AuthPrincipal, courseId: string): Promise<void> {
+    if (!(await this.canAuthor(db, caller, courseId))) throw authError.permissionDenied([MANAGE_COURSES_PERMISSION]);
   }
 
   private async read(db: Db, course: { id: string; code: string }, canManage: boolean): Promise<CurriculumDto> {

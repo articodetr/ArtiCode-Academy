@@ -8,6 +8,7 @@ import { toIso } from '../lessons/lessons.time.js';
 import { EMPTY_BATCH, NotificationsService } from '../notifications/notifications.service.js';
 import { formatNumber } from '../notifications/notifications.templates.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { teachingRowWhere } from '../school/school.policy.js';
 import { displayTimeZone } from '../schedule/timetable.policy.js';
 import { toDecimalText } from './assignments.changes.js';
 import { assignmentsError } from './assignments.errors.js';
@@ -318,7 +319,7 @@ export class SubmissionsService {
     if (row.studentUserId === caller.id) return true;
     if (caller.permissions.includes(READ_ASSIGNMENTS_PERMISSION)) {
       if (seesEveryClass(caller)) return true;
-      const assigned = await this.prisma.db.classTeacher.findFirst({ where: { classId: row.assignment.classId, teacherUserId: caller.id }, select: { classId: true } });
+      const assigned = await this.prisma.db.classTeacher.findFirst({ where: { classId: row.assignment.classId, ...teachingRowWhere(caller.id) }, select: { classId: true } });
       if (assigned) return true;
     }
     if (seesChildren(caller.roles)) {

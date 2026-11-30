@@ -5,6 +5,7 @@ import { COURSE_ID, makeCourse, makeCourseList } from '../test/courses'
 import { jsonResponse, mockFetch } from '../test/http'
 import { BANK_COURSE, QUESTION_TEACHER_PERMISSIONS } from '../test/questionBanks'
 import { makeAuth, makeUser, renderWithProviders } from '../test/render'
+import { SCHOOL_COURSE_ID, makeLink } from '../test/school'
 import { BankCoursePicker } from './BankCoursePicker'
 
 const OTHER_COURSE_ID = '0193a000-0000-7000-8000-00000000c002'
@@ -66,6 +67,33 @@ describe('BankCoursePicker', () => {
     await waitFor(() => expect(optionTexts()).toEqual([ar.questionBanks.banks.noCourse, 'JS-201 — جافاسكربت المتقدمة']))
     fireEvent.click(screen.getByText(ar.questionBanks.banks.noCourse, { selector: '.ant-select-item-option-content' }))
     expect(onChange).toHaveBeenCalledWith('none')
+  })
+
+  it('offers a teacher their own school subjects after the courses, and keeps the courses when those cannot be read (MOD-21)', async () => {
+    const teacher = () => makeAuth({ user: makeUser({ roles: ['teacher'], permissions: QUESTION_TEACHER_PERMISSIONS }) })
+    let fails = false
+    const asked: string[] = []
+    mockFetch((url) => {
+      const { pathname } = new URL(url, 'http://localhost')
+      asked.push(pathname)
+      if (pathname === '/api/courses') return jsonResponse(200, makeCourseList([other]))
+      if (pathname === '/api/me/school/teaching' && !fails) return jsonResponse(200, { items: [makeLink()] })
+      return jsonResponse(500, { statusCode: 500, message: 'boom' })
+    })
+    const onChange = vi.fn()
+    const first = renderWithProviders(<BankCoursePicker aria-label="course" onChange={onChange} />, { auth: teacher() })
+    open()
+    await waitFor(() => expect(optionTexts()).toEqual(['JS-201 — جافاسكربت المتقدمة', 'القرآن الكريم — الصف الأول — الشعبة أ']))
+    fireEvent.click(screen.getByText('القرآن الكريم — الصف الأول — الشعبة أ', { selector: '.ant-select-item-option-content' }))
+    expect(onChange).toHaveBeenCalledWith(SCHOOL_COURSE_ID)
+    first.unmount()
+
+    fails = true
+    asked.length = 0
+    renderWithProviders(<BankCoursePicker aria-label="course" />, { auth: teacher() })
+    open()
+    await waitFor(() => expect(optionTexts()).toEqual(['JS-201 — جافاسكربت المتقدمة']))
+    expect(asked).toContain('/api/me/school/teaching')
   })
 
   it('says when no course matches', async () => {

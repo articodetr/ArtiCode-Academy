@@ -2,7 +2,7 @@
 // an API-227 write (`PUT /api/courses/:id/curriculum`) that makes lessons
 // newly published — created published, or switched from unpublished to
 // published — tells every `open` or `running` class of the course ONCE
-// (`curriculum.lessons_published`, category `lessons`, link `/my-school`):
+// (`curriculum.lessons_published`, category `lessons`, link `/my-courses` since MOD-21):
 // the active students of the class and their guardians holding the `guardian`
 // role (the MOD-12 `notifyClass()` rule), a guardian of two children in one
 // class getting one row naming both. Nothing for a planned or completed class,
@@ -47,7 +47,7 @@ const PASSWORD = 'Correct-Horse-Battery-9';
 const USER_AGENT = 'TEST-261 supertest';
 const NIL_ID = '00000000-0000-0000-0000-000000000000';
 const EVENT_KEY = 'curriculum.lessons_published';
-const LINK = '/my-school';
+const LINK = '/my-courses';
 const COURSE_NAME = { ar: 'دورة مدرستي', en: 'My School course' };
 /** The names a guardian's copy mentions the children by: the display name, else the full name. */
 const CHILD_NAMES: Record<string, string> = { student1: 'Sami', student2: 'Fixture student2', student3: 'Fixture student3' };
@@ -389,7 +389,7 @@ describe.skipIf(!available)('MOD-20 «new lessons» notification of the curricul
     const seen = await observe(() => put(body));
     expectPublished(seen, 1);
     const student1 = seen.rows.find((row) => row.recipientUserId === id('student1'))!;
-    expect(student1).toMatchObject({ title: 'New lesson in My School course', body: 'A new lesson was published in the course “My School course”. Open “My School” to continue learning.' });
+    expect(student1).toMatchObject({ title: 'New lesson in My School course', body: 'A new lesson was published in the course “My School course”. Open “My courses” to continue learning.' });
     expect(seen.rows.find((row) => row.recipientUserId === id('student2'))!.title).toBe('درس جديد في دورة مدرستي');
 
     // The two drafts of the second level and a new published lesson in one write: three lessons.

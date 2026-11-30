@@ -133,9 +133,11 @@ export function LearnPage() {
   const applyAnswer = useCallback(
     (id: string, progress: ItemProgress, counts: CountsUpdate, completedNow: boolean, certificate: LearningCertificate | null) => {
       const before = workspaceRef.current?.progress
+      const isCourse = !workspaceRef.current?.isSchoolSubject
       setProgress(id, progress)
       updateWorkspace((current) => withItemProgress(current, id, progress, counts))
-      if (before && completesCourse(before, counts.course, completedNow)) {
+      // MOD-21: the lessons of a school subject go on all year, so finishing the published ones completes nothing.
+      if (before && isCourse && completesCourse(before, counts.course, completedNow)) {
         setCourseCertificate(certificate)
         setCourseDone(true)
       }
@@ -288,7 +290,12 @@ export function LearnPage() {
 
   return (
     <div className="learn-page">
-      <LearnHeader trail={trail} progress={workspace.progress} onOpenContents={narrow ? () => setDrawerOpen(true) : undefined} />
+      <LearnHeader
+        home={workspace.isSchoolSubject ? { to: '/my-school', crumb: t('school.mySchool.title'), back: t('school.mySchool.back') } : undefined}
+        trail={trail}
+        progress={workspace.progress}
+        onOpenContents={narrow ? () => setDrawerOpen(true) : undefined}
+      />
       <div className="learn-body">
         {narrow ? null : (
           <aside className="learn-sidebar" ref={sidebarRef} tabIndex={-1}>

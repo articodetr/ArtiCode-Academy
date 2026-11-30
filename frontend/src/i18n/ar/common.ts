@@ -126,6 +126,10 @@ export const nav = {
   classes: 'الفصول والمجموعات',
   // J-F72: the same entry for a teacher-only viewer.
   classesForTeacher: 'فصولي',
+  // MOD-21: the school.
+  school: 'الفصول الدراسية',
+  mySubjects: 'موادي الدراسية',
+  mySchool: 'مدرستي',
   myClasses: 'دوراتي',
   // MOD-19: the learner's catalog and courses, the office's requests.
   catalog: 'استكشف الدورات',

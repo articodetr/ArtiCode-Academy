@@ -6,6 +6,7 @@
 // own classes through `GET /api/me/classes` (T05).
 import type { AuthPrincipal } from '../auth/principal.js';
 import type { Prisma } from '../generated/prisma/client.js';
+import { taughtClassWhere } from '../school/school.policy.js';
 
 export const READ_CLASSES_PERMISSION = 'classes.read';
 export const MANAGE_CLASSES_PERMISSION = 'classes.manage';
@@ -32,8 +33,9 @@ export function canManageClasses(permissions: readonly string[]): boolean {
  * D-R16 as a Prisma filter: without `classes.manage` only the classes the
  * caller is assigned to (lead or assistant). Shared by the classes queries and
  * the class schedule reads of MOD-07 (moved here from classes.service.ts in
- * MOD-07-T03 so both modules use one rule).
+ * MOD-07-T03 so both modules use one rule). MOD-21: a school class only
+ * while its subject is taught.
  */
 export function visibleClassesWhere(caller: Pick<AuthPrincipal, 'id' | 'permissions'>): Prisma.ClassWhereInput {
-  return canManageClasses(caller.permissions) ? {} : { teachers: { some: { teacherUserId: caller.id } } };
+  return canManageClasses(caller.permissions) ? {} : taughtClassWhere(caller.id);
 }

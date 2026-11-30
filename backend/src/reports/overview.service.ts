@@ -32,8 +32,8 @@ export class OverviewService {
     const [general, attendance, academic, awaiting, collections, receivables] = await Promise.all([
       this.prisma.db.$queryRaw<{ active_students: number; open_classes: number; running_classes: number; lessons_today: number }[]>`
         SELECT (SELECT count(DISTINCT student_user_id)::int FROM enrollments WHERE status = 'active') AS active_students,
-               (SELECT count(*)::int FROM classes WHERE status = 'open') AS open_classes,
-               (SELECT count(*)::int FROM classes WHERE status = 'running') AS running_classes,
+               (SELECT count(*)::int FROM classes c WHERE c.status = 'open' AND NOT EXISTS (SELECT 1 FROM section_subjects s WHERE s.class_id = c.id)) AS open_classes,
+               (SELECT count(*)::int FROM classes c WHERE c.status = 'running' AND NOT EXISTS (SELECT 1 FROM section_subjects s WHERE s.class_id = c.id)) AS running_classes,
                (SELECT count(*)::int FROM lessons
                  WHERE status <> 'cancelled'
                    AND starts_at >= ${today.start.toISOString()}::timestamptz AND starts_at < ${today.end.toISOString()}::timestamptz) AS lessons_today`,

@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { listMyClasses } from '../api/enrollments'
 import type { EnrollmentStatus, MyClassItem } from '../api/enrollments'
+import type { SchoolScope } from '../api/school'
 
 interface MyClassesState {
   key: string
@@ -11,7 +12,8 @@ interface MyClassesState {
   error: unknown
 }
 
-export function useMyClasses() {
+/** `school` (MOD-21): «دوراتي» leaves the school's subjects out; the other pages list every class of the caller. */
+export function useMyClasses(school?: SchoolScope) {
   const [status, setStatus] = useState<EnrollmentStatus | undefined>(undefined)
   const [reloadTick, setReloadTick] = useState(0)
   const [state, setState] = useState<MyClassesState>({ key: '', items: [], error: null })
@@ -20,7 +22,7 @@ export function useMyClasses() {
 
   useEffect(() => {
     const controller = new AbortController()
-    listMyClasses({ status }, controller.signal)
+    listMyClasses({ status, school }, controller.signal)
       .then((list) => {
         if (controller.signal.aborted) return
         setState({ key: requestKey, items: list.items, error: null })
@@ -30,7 +32,7 @@ export function useMyClasses() {
         setState((current) => ({ ...current, key: requestKey, error }))
       })
     return () => controller.abort()
-  }, [status, requestKey])
+  }, [status, school, requestKey])
 
   const reload = useCallback(() => setReloadTick((tick) => tick + 1), [])
 

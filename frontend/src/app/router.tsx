@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { createBrowserRouter, Navigate, RouterProvider, useLocation } from 'react-router'
+import { useAuth } from '../auth/auth-context'
 import { VerifyEmailPage } from '../account/VerifyEmailPage'
 import { ForgotPasswordPage } from '../account/ForgotPasswordPage'
 import { InvitationPage } from '../account/InvitationPage'
@@ -33,6 +34,9 @@ import { MyClassesPage } from '../pages/MyClassesPage'
 import { MyExamsPage } from '../pages/MyExamsPage'
 import { MyGradesPage } from '../pages/MyGradesPage'
 import { MyLessonsPage } from '../pages/MyLessonsPage'
+import { MySchoolPage } from '../pages/MySchoolPage'
+import { MySchoolSubjectPage } from '../pages/MySchoolSubjectPage'
+import { MySubjectsPage } from '../pages/MySubjectsPage'
 import { NotFoundPage } from '../pages/NotFoundPage'
 import { NotificationsPage } from '../pages/NotificationsPage'
 import { PaymentsPage } from '../pages/PaymentsPage'
@@ -40,6 +44,10 @@ import { ProfilePage } from '../pages/ProfilePage'
 import { QuestionBanksPage } from '../pages/QuestionBanksPage'
 import { ReportsPage } from '../pages/ReportsPage'
 import { SchedulePage } from '../pages/SchedulePage'
+import { SchoolGradePage } from '../pages/SchoolGradePage'
+import { SchoolPage } from '../pages/SchoolPage'
+import { SchoolSectionPage } from '../pages/SchoolSectionPage'
+import { SectionSubjectPage } from '../pages/SectionSubjectPage'
 import { SettingsPage } from '../pages/SettingsPage'
 import { StudentRegisterCompletePage } from '../pages/StudentRegisterCompletePage'
 import { StudentRegisterPage } from '../pages/StudentRegisterPage'
@@ -53,10 +61,20 @@ function guarded(navKey: string, page: ReactNode) {
   return <RequireAccess navKey={navKey}>{page}</RequireAccess>
 }
 
-/** An old address of «مدرستي»: «فصولي», keeping the query so `?section=requests` still opens the requests. */
+/** An old address of «دوراتي», keeping the query so `?section=requests` still opens the requests. */
 function ToMyClasses() {
   const { search } = useLocation()
   return <Navigate to={{ pathname: '/my-classes', search }} replace />
+}
+
+/**
+ * «مدرستي» is a student's page: a guardian is in no section. A notification about their child's school lessons links
+ * here, so a guardian who is not a student goes to «دوراتي», which lists the child's school subjects for them.
+ */
+function MySchoolRoute() {
+  const { user } = useAuth()
+  if (user && user.roles.includes('guardian') && !user.roles.includes('student')) return <ToMyClasses />
+  return guarded('mySchool', <MySchoolPage />)
 }
 
 // Paths mirror NAV_ITEMS in ../layout/navigation.ts.
@@ -115,9 +133,19 @@ const router = createBrowserRouter([
       { path: 'my-classes/:classId', element: guarded('myClasses', <MyClassLessonsPage />) }, // J-F62: one class's lessons (API-101 with classId)
       { path: 'catalog', element: guarded('catalog', <CatalogPage />) }, // MOD-19: `student`/`guardian` role keys (API-219 reads with courses.read)
       { path: 'catalog/:courseId', element: guarded('catalog', <CatalogCoursePage />) }, // MOD-19: API-220/221
-      // J-F61: «مدرستي» was folded into «فصولي». The notifications already stored link to these two addresses.
-      { path: 'my-school', element: <ToMyClasses /> },
+      // MOD-21: «مدرستي» — the student's own section and its subjects (GET /api/me/school — ownership). An address of the
+      // former page (`?section=…`, folded into «دوراتي» in J-F61) still goes there; so does /my-courses, which the stored
+      // notifications of the courses link to.
+      { path: 'my-school', element: <MySchoolRoute /> },
+      { path: 'my-school/:subjectId', element: guarded('mySchool', <MySchoolSubjectPage />) },
       { path: 'my-courses', element: <ToMyClasses /> },
+      // MOD-21: the school — the office's grades → sections → subjects (`classes.manage`), and a teacher's own subjects.
+      { path: 'school', element: guarded('school', <SchoolPage />) },
+      { path: 'school/grades/:gradeId', element: guarded('school', <SchoolGradePage />) },
+      { path: 'school/sections/:sectionId', element: guarded('school', <SchoolSectionPage />) },
+      { path: 'school/subjects/:sectionSubjectId', element: guarded('school', <SectionSubjectPage source="office" />) },
+      { path: 'my-subjects', element: guarded('mySubjects', <MySubjectsPage />) },
+      { path: 'my-subjects/:sectionSubjectId', element: guarded('mySubjects', <SectionSubjectPage source="teacher" />) },
       { path: 'enrollment-requests', element: guarded('enrollmentRequests', <EnrollmentRequestsPage />) }, // MOD-19: `enrollments.manage` (API-224/225)
       { path: 'schedule', element: guarded('schedule', <SchedulePage />) },
       { path: 'lessons', element: guarded('lessons', <LessonsPage />) },

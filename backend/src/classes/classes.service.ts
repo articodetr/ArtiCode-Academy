@@ -25,6 +25,8 @@ import { classesError } from './classes.errors.js';
 import { visibleClassesWhere } from './classes.policy.js';
 import { allowedClassActions, closesOpenSlots, enrollmentStatusAfter, isClassDeletable, nextClassStatus } from './classes.status.js';
 import { calendarDateIn } from '../schedule/schedule.time.js';
+import { assertNotSchoolClass, assertNotSchoolCourse } from '../school/school.access.js';
+import { classScopeWhere } from '../school/school.policy.js';
 
 /** The stored reason of a future lesson cancelled because its class was completed (KI-158). */
 const CLASS_COMPLETED_LESSON_REASON = 'اكتمل الفصل قبل موعد هذا الدرس';
@@ -159,7 +161,7 @@ export class ClassesService {
     const order: SortOrder = query.order ?? (sort === 'code' ? 'asc' : 'desc');
     const limit = query.limit ?? CLASSES_PAGE_DEFAULT;
 
-    const filters: Prisma.ClassWhereInput[] = [visibleClassesWhere(caller)];
+    const filters: Prisma.ClassWhereInput[] = [visibleClassesWhere(caller), classScopeWhere(query.school)];
     if (query.status) filters.push({ status: query.status });
     if (query.courseId) filters.push({ courseId: query.courseId });
     if (query.teacherId) filters.push({ teachers: { some: { teacherUserId: query.teacherId } } });
@@ -215,6 +217,8 @@ export class ClassesService {
     const course = await this.prisma.db.course.findUnique({ where: { id: input.courseId }, select: { status: true } });
     if (!course) throw classesError.courseNotFound(input.courseId);
     if (course.status !== 'published') throw classesError.courseNotPublished(input.courseId, course.status);
+    // MOD-21: the hidden course of a school subject has exactly one class, created with it.
+    await assertNotSchoolCourse(this.prisma.db, input.courseId);
     const clash = await this.prisma.db.class.findUnique({ where: { code: input.code }, select: { id: true } });
     if (clash) throw classesError.classCodeTaken(input.code);
 
@@ -258,6 +262,10 @@ export class ClassesService {
     if (isEmptyClassPatch(input)) throw classesError.nothingToUpdate();
     const row = await this.prisma.db.class.findUnique({ where: { id }, select: CLASS_SELECT });
     if (!row) throw classesError.classNotFound(id);
+    // MOD-21: the name, seats and self-service of a school class follow its section; its dates and notes stay editable.
+    if (input.code !== undefined || input.name !== undefined || input.capacity !== undefined || input.selfEnrollment !== undefined) {
+      await assertNotSchoolClass(this.prisma.db, id);
+    }
 
     const patch: ClassPatch = {};
     if (input.code !== undefined) patch.code = input.code;
@@ -319,6 +327,7 @@ export class ClassesService {
         SELECT code, status FROM classes WHERE id = ${id}::uuid FOR NO KEY UPDATE`;
       const current = locked[0];
       if (!current) throw classesError.classNotFound(id);
+      await assertNotSchoolClass(tx, id);
       const to = nextClassStatus(input.action, current.status);
       if (to === null) throw classesError.invalidTransition(current.status, input.action, allowedClassActions(current.status));
 
@@ -386,6 +395,7 @@ export class ClassesService {
         SELECT code, status FROM classes WHERE id = ${id}::uuid FOR UPDATE`;
       const current = locked[0];
       if (!current) throw classesError.classNotFound(id);
+      await assertNotSchoolClass(tx, id);
       const enrollmentCount = await tx.enrollment.count({ where: { classId: id } });
       if (!isClassDeletable(current.status, enrollmentCount)) throw classesError.classNotDeletable(current.status, enrollmentCount);
       // MOD-06-T02: the lessons of a planned class go with it (Cascade); the event says how many.

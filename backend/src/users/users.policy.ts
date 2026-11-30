@@ -11,6 +11,7 @@
 import { LEARNER_BASELINE_PERMISSIONS } from '../authorization/system-roles.js';
 import type { KindRoleKey } from '../authorization/system-roles.js';
 import type { Prisma } from '../generated/prisma/client.js';
+import { taughtClassWhere } from '../school/school.policy.js';
 
 export const ASSIGN_ROLES_PERMISSION = 'users.roles.assign';
 export const CREATE_USERS_PERMISSION = 'users.create';
@@ -106,7 +107,7 @@ export function teacherUsersScope(caller: { id: string; roles: readonly string[]
 
 /** The teacher, the students and co-teachers of the classes they teach, and those students' guardians. */
 export function teacherVisibleUsersWhere(teacherId: string): Prisma.UserWhereInput {
-  const taught: Prisma.ClassWhereInput = { teachers: { some: { teacherUserId: teacherId } } };
+  const taught: Prisma.ClassWhereInput = taughtClassWhere(teacherId);
   const enrolled: Prisma.EnrollmentWhereInput = { status: { in: ['active', 'completed'] }, class: taught };
   return {
     OR: [

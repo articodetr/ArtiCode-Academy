@@ -117,7 +117,8 @@ describe('NAV_ITEMS', () => {
     const schedule = NAV_ITEMS.find((item) => item.key === 'schedule')!
     expect(schedule.permissions).toEqual(['schedule.read', 'schedule.manage', 'classes.manage'])
     expect(keysFor(viewer(null, ['schedule.read']))).toEqual(['dashboard', 'schedule'])
-    expect(keysFor(viewer(null, ['classes.manage']))).toEqual(['dashboard', 'schedule'])
+    // classes.manage also opens the school (MOD-21).
+    expect(keysFor(viewer(null, ['classes.manage']))).toEqual(['dashboard', 'school', 'schedule'])
     // schedule.manage also opens the rooms tab (J-F06).
     expect(keysFor(viewer(null, ['schedule.manage']))).toEqual(['dashboard', 'schedule', 'rooms'])
     expect(canAccess(viewer('student', []), 'schedule')).toBe(false)
@@ -130,8 +131,9 @@ describe('NAV_ITEMS', () => {
     expect(canAccess(viewer(null, ['classes.read']), 'classes')).toBe(true)
     // A custom role holding classes.manage without classes.read would get 403 on the list — the route stays closed
     // (classes.manage does open the academy schedule — J-F05).
-    expect(keysFor(viewer(null, ['classes.manage']))).toEqual(['dashboard', 'schedule'])
-    expect(keysFor(viewer(null, ['classes.manage', 'classes.teachers.assign']))).toEqual(['dashboard', 'schedule'])
+    // classes.manage also opens the school (MOD-21).
+    expect(keysFor(viewer(null, ['classes.manage']))).toEqual(['dashboard', 'school', 'schedule'])
+    expect(keysFor(viewer(null, ['classes.manage', 'classes.teachers.assign']))).toEqual(['dashboard', 'school', 'schedule'])
     expect(canAccess(viewer(null, ['classes.manage']), 'classes')).toBe(false)
     expect(keysFor(viewer(null, ['classes.teachers.assign']))).toEqual(['dashboard'])
     expect(canAccess(viewer('student'), 'classes')).toBe(false)
@@ -412,10 +414,11 @@ describe('navFor', () => {
 
   it('keeps the role matrix of the system roles for the screens without a server contract — AC3', () => {
     // academy.settings.manage also opens the homepage images tab, right after the settings, and the grade schemes tab (J-F44), right after the rooms tab.
-    expect(keysFor(viewer('admin'))).toEqual(['dashboard', 'users', 'roles', 'courses', 'schedule', 'lessons', 'assignments', 'exams', 'certificates', 'payments', 'notifications', 'reports', 'audit', 'settings', 'homepageImages', 'rooms', 'gradeSchemes'])
+    expect(keysFor(viewer('admin'))).toEqual(['dashboard', 'users', 'roles', 'courses', 'school', 'schedule', 'lessons', 'assignments', 'exams', 'certificates', 'payments', 'notifications', 'reports', 'audit', 'settings', 'homepageImages', 'rooms', 'gradeSchemes'])
     // Staff gain the courses entry (MOD-04-T05) and the lessons entry (J-F09): the seed grants them courses.read and lessons.read;
     // and the certificates entry (J-F51): the seed grants them certificates.issue, which opens the list too (D-R57).
-    expect(keysFor(viewer('staff'))).toEqual(['dashboard', 'users', 'courses', 'schedule', 'lessons', 'certificates', 'payments', 'notifications', 'reports'])
+    // MOD-21: «الفصول الدراسية» follows classes.manage, which the seed grants admins and staff.
+    expect(keysFor(viewer('staff'))).toEqual(['dashboard', 'users', 'courses', 'school', 'schedule', 'lessons', 'certificates', 'payments', 'notifications', 'reports'])
     // Students and guardians gain «my classes» (J-F04) and «my lessons» (J-F11): ownership, by their server role keys.
     // Learner-only viewers lose the staff lessons entry (`exceptRoleKeysOnly`) although students hold lessons.read: the
     // lessons list showed them nothing — their own lessons are in «my lessons» (API-101), their classes in «my classes».
@@ -424,10 +427,24 @@ describe('navFor', () => {
     // is theirs by seed, but the learners are excepted — and gain «my exams» (API-121) and «my grades» (API-129) right after
     // «my assignments» (J-F50), by their server role keys. Since J-F51 the certificates entry follows
     // certificates.read_all/issue, which no learner holds: both see «my certificates» (API-135) instead, right after «my grades».
-    // MOD-19 (CH-0302): «explore courses» right after «my classes», by the same server role keys. J-F61 folded «My School»
-    // into «my classes», so it has no entry of its own (/my-school and /my-courses redirect there).
-    expect(keysFor(viewer('student'))).toEqual(['dashboard', 'myClasses', 'catalog', 'schedule', 'myLessons', 'myAssignments', 'myExams', 'myGrades', 'myCertificates', 'payments', 'notifications'])
+    // MOD-19 (CH-0302): «explore courses» right after «my classes», by the same server role keys. MOD-21: «مدرستي» — the
+    // student's own section — comes before «دوراتي», for the `student` key alone (a guardian is in no section).
+    expect(keysFor(viewer('student'))).toEqual(['dashboard', 'mySchool', 'myClasses', 'catalog', 'schedule', 'myLessons', 'myAssignments', 'myExams', 'myGrades', 'myCertificates', 'payments', 'notifications'])
     expect(keysFor(viewer('guardian'))).toEqual(['dashboard', 'myClasses', 'catalog', 'schedule', 'myLessons', 'myAssignments', 'myExams', 'myGrades', 'myCertificates', 'payments', 'notifications'])
+  })
+
+  it('opens the school to classes.manage, «موادي الدراسية» to the teacher key and «مدرستي» to the student key (MOD-21)', () => {
+    const byKey = Object.fromEntries(NAV_ITEMS.map((item) => [item.key, item]))
+    expect(byKey.school.permissions).toEqual(['classes.manage'])
+    expect(byKey.mySubjects.roleKeys).toEqual(['teacher'])
+    expect(byKey.mySchool.roleKeys).toEqual(['student'])
+    for (const user of [viewer('admin'), viewer('staff'), viewer(null, ['classes.manage'], ['registrar'])]) expect(canAccess(user, 'school')).toBe(true)
+    // A teacher builds nothing: their subjects are theirs by assignment, and no permission opens that page or «مدرستي».
+    for (const user of [viewer('teacher'), viewer('student'), viewer('guardian'), viewer(null, ['classes.read', 'enrollments.manage'])]) expect(canAccess(user, 'school')).toBe(false)
+    expect(canAccess(viewer('teacher'), 'mySubjects')).toBe(true)
+    expect(canAccess(viewer('admin'), 'mySubjects')).toBe(false)
+    expect(canAccess(viewer('student'), 'mySchool')).toBe(true)
+    for (const user of [viewer('admin'), viewer('teacher'), viewer('guardian')]) expect(canAccess(user, 'mySchool')).toBe(false)
   })
 
   it('opens the enrollment requests to holders of enrollments.manage only, and the catalog to the learner role keys (MOD-19)', () => {
@@ -442,7 +459,7 @@ describe('navFor', () => {
   })
 
   it('hides the users page from a teacher although the seed grants teachers users.read (J-F70)', () => {
-    expect(keysFor(viewer('teacher'))).toEqual(['dashboard', 'classes', 'schedule', 'myStudents', 'questionBanks', 'notifications'])
+    expect(keysFor(viewer('teacher'))).toEqual(['dashboard', 'classes', 'mySubjects', 'schedule', 'myStudents', 'questionBanks', 'notifications'])
     expect(canAccess(viewer('teacher'), 'users')).toBe(false)
     // Only teacher and learner keys: a teacher who is also a guardian (or a student) gets no entry either…
     expect(canAccess(viewer('teacher', SEEDED.teacher, ['teacher', 'guardian']), 'users')).toBe(false)
@@ -530,7 +547,7 @@ describe('NAV_GROUPS and navGroupsFor (the grouped side menu, 2026-11-22)', () =
     const admin = viewer('admin', [...SEEDED.admin, 'enrollments.manage', 'branches.manage'])
     expect(navGroupsFor(admin).map((group) => [group.key, group.items.map((item) => item.key)])).toEqual([
       ['home', ['dashboard']],
-      ['academy', ['users', 'enrollmentRequests']],
+      ['academy', ['users', 'school', 'enrollmentRequests']],
       ['academics', ['courses', 'lessons', 'schedule']],
       ['assessment', ['assignments', 'exams', 'certificates']],
       ['finance', ['payments']],

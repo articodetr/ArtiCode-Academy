@@ -137,8 +137,11 @@ function MyClassCards() {
   const { t } = useTranslation()
   const { user } = useAuth()
   const [params, setParams] = useSearchParams()
-  const my = useMyClasses()
-  const learning = useMyLearning()
+  // MOD-21: a student's school subjects have their own page, «مدرستي»; a guardian has none for their children, so
+  // whoever is a guardian (a student too) reads every class here.
+  const school = user?.roles.includes('student') && !user.roles.includes('guardian') ? 'exclude' : undefined
+  const my = useMyClasses(school)
+  const learning = useMyLearning(school)
   const lessons = useLearnerClassLessons()
   const [live, setLive] = useState<Readonly<Record<string, ProgressCounts>>>({})
   const [reveal, setReveal] = useState(0)

@@ -27,7 +27,8 @@ const PASSWORD = 'Correct-Horse-Battery-9';
 const USER_AGENT = 'PORTAL-04 subjects supertest';
 const SUBJECTS = '/api/subjects';
 const NIL_ID = '00000000-0000-0000-0000-000000000000';
-const DTO_KEYS = ['code', 'courseCount', 'createdAt', 'id', 'isActive', 'name', 'sortOrder', 'updatedAt'];
+// MOD-21 added `description` and `sectionCount`.
+const DTO_KEYS = ['code', 'courseCount', 'createdAt', 'description', 'id', 'isActive', 'name', 'sectionCount', 'sortOrder', 'updatedAt'];
 
 async function canConnect(url: string): Promise<boolean> {
   const client = new PrismaClient({ adapter: new PrismaPg({ connectionString: url, connectionTimeoutMillis: 3000 }) });
@@ -203,7 +204,8 @@ describe.skipIf(!available)('PORTAL-04 subjects (e2e)', () => {
       { code: 'A'.repeat(17), name: { ar: 'م' } },
       { code: code('B'), name: { ar: 'م' }, isActive: 'yes' },
       { code: code('B'), name: { ar: 'م' }, sortOrder: 3 },
-      { code: code('B'), name: { ar: 'م' }, description: { ar: 'x' } },
+      { code: code('B'), name: { ar: 'م' }, description: { en: 'no arabic' } },
+      { code: code('B'), name: { ar: 'م' }, description: null },
     ];
     for (const body of invalid) {
       const bad = await api().post(SUBJECTS).set(bearer('manager')).send(body);
@@ -249,7 +251,7 @@ describe.skipIf(!available)('PORTAL-04 subjects (e2e)', () => {
     const empty = await api().patch(`${SUBJECTS}/${sub.id}`).set(bearer('manager')).send({});
     expect(empty.status).toBe(400);
     expect(empty.body.code).toBe('nothing_to_update');
-    for (const body of [{ name: null }, { code: null }, { isActive: null }, { isActive: 'no' }, { description: null }]) {
+    for (const body of [{ name: null }, { code: null }, { isActive: null }, { isActive: 'no' }, { description: 'plain text' }]) {
       const bad = await api().patch(`${SUBJECTS}/${sub.id}`).set(bearer('manager')).send(body);
       expect(bad.status, JSON.stringify(body)).toBe(400);
     }

@@ -99,7 +99,8 @@ describe('ClassesPage', () => {
     expect(screen.queryByText(ar.classes.addClass)).not.toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: ar.common.teacher })).not.toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: ar.common.course })).toBeInTheDocument()
-    expect(Object.fromEntries(api.queries[0]!)).toEqual({ sort: 'code', limit: '20' })
+    // MOD-21: the classes of the school subjects have their own pages, so this list leaves them out.
+    expect(Object.fromEntries(api.queries[0]!)).toEqual({ school: 'exclude', sort: 'code', limit: '20' })
   })
 
   it('names the page «فصولي» for a teacher-only viewer, with its own hint and empty text (J-F72)', async () => {

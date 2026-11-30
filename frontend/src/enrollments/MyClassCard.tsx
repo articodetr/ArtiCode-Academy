@@ -25,6 +25,7 @@ import { useLocalized } from '../i18n/useLocalized'
 import { ResourcesButton } from '../learn/hub/ResourcesButton'
 import { isHttpsUrl } from '../learn/learn.format'
 import { hasClassLessons } from '../lessons/myLessons.view'
+import { isSchoolClassCode } from '../school/school.view'
 import { displayNameOf, localizedLabel } from '../users/users.format'
 
 interface MyClassCardProps {
@@ -132,7 +133,8 @@ export function MyClassCard({ row, learning, counts, learningLoading, showStuden
               : {courseName} {t('mySchool.card.newTab')}
             </span>
           </a>
-        ) : (
+        ) : isSchoolClassCode(row.class.code) ? null : (
+          // MOD-21: a school subject earns no certificate, so a guardian's card of one offers none.
           <button type="button" className="hub-btn hub-btn--certificate is-locked" aria-haspopup="dialog" onClick={onShowCertificateGaps}>
             <LockOutlined aria-hidden /> {t('myClasses.card.certificate')}
             <span className="hub-sr-only">

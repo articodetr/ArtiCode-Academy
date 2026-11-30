@@ -5,6 +5,7 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { ListMyClassesQueryDto, MyClassItemDto, MyClassListDto, MyClassSummaryDto } from './my-classes.dto.js';
 import { myClassStatuses, relationOf, seesChildren } from './my-classes.policy.js';
+import { classScopeWhere } from '../school/school.policy.js';
 
 // Only what the caller may know about their own (or their child's) class:
 // identity of the student without contact fields, the class and course
@@ -90,7 +91,7 @@ export class MyClassesService {
     const owned: Prisma.EnrollmentWhereInput[] = [{ studentUserId: caller.id }];
     if (seesChildren(caller.roles)) owned.push({ student: { deletedAt: null, guardians: { some: { guardianUserId: caller.id } } } });
     const rows = await this.prisma.db.enrollment.findMany({
-      where: { status: { in: myClassStatuses(query.status) }, OR: owned },
+      where: { status: { in: myClassStatuses(query.status) }, OR: owned, class: classScopeWhere(query.school) },
       orderBy: [{ id: 'desc' }],
       select: MY_CLASS_SELECT,
     });

@@ -10,6 +10,7 @@ import { loadCurriculumRows, loadLessonStates, stateOf } from '../learning/learn
 import { learningAccessOf } from '../learning/my-learning.policy.js';
 import { EMPTY_BATCH, NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { isSchoolCourse } from '../school/school.access.js';
 import { earnsAutomaticCertificate, examPassed, examsComplete, formatSerial, newVerificationCode, yearIn } from './certificates.policy.js';
 import { reserveCertificateSerials } from './certificates.serials.js';
 
@@ -101,6 +102,8 @@ export class AutoCertificatesService {
     const lockKey = `articode.certificates.auto:${studentId}:${courseId}`;
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
 
+    // MOD-21: the lessons of a school subject go on all year; finishing the published ones earns no course certificate.
+    if (await isSchoolCourse(tx, courseId)) return none;
     const student = await tx.user.findUnique({ where: { id: studentId }, select: { fullName: true, fullNameLatin: true, displayName: true, deletedAt: true } });
     if (!student || student.deletedAt !== null) return none;
     const rows = await tx.enrollment.findMany({

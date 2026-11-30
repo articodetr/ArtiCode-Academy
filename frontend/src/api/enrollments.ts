@@ -7,6 +7,7 @@
 // `enrollments.manage`); «my classes» is ownership without a permission key.
 import { apiRequest } from './client'
 import type { ClassStatus } from './classes'
+import type { SchoolScope } from './school'
 import type { LocalizedLabel, UserStatus } from './users'
 
 export const ENROLLMENT_STATUSES = ['pending', 'active', 'completed', 'withdrawn', 'cancelled'] as const
@@ -16,7 +17,7 @@ export type EnrollmentStatus = (typeof ENROLLMENT_STATUSES)[number]
 export const ENROLLMENT_STATUS_ACTIONS = ['withdraw', 'complete', 'cancel', 'reactivate', 'approve', 'reject'] as const
 export type EnrollmentStatusAction = (typeof ENROLLMENT_STATUS_ACTIONS)[number]
 
-export const ENROLLMENT_SOURCES = ['admin', 'self', 'import'] as const
+export const ENROLLMENT_SOURCES = ['admin', 'self', 'import', 'transfer'] as const
 export type EnrollmentSource = (typeof ENROLLMENT_SOURCES)[number]
 
 /**
@@ -154,6 +155,8 @@ export interface MyClassList {
 export interface ListMyClassesParams {
   /** One status; absent = `active` and `completed` (the server default). */
   status?: EnrollmentStatus
+  /** MOD-21: every enrollment (default), without the school's subjects, or those alone. */
+  school?: SchoolScope
 }
 
 // ---------------------------------------------------------------------------
@@ -175,9 +178,13 @@ export function enrollmentsListPath(classId: string, params: ListEnrollmentsPara
   return search ? `${rosterPath(classId)}?${search}` : rosterPath(classId)
 }
 
-/** `/api/me/classes?…` with the status only when given. */
+/** `/api/me/classes?…` with the given parameters only. */
 export function myClassesPath(params: ListMyClassesParams = {}): string {
-  return params.status ? `${MY_CLASSES_PATH}?status=${encodeURIComponent(params.status)}` : MY_CLASSES_PATH
+  const query = new URLSearchParams()
+  if (params.status) query.set('status', params.status)
+  if (params.school) query.set('school', params.school)
+  const search = query.toString()
+  return search ? `${MY_CLASSES_PATH}?${search}` : MY_CLASSES_PATH
 }
 
 /** API-057 (`enrollments.read` + manage-or-assigned): 404 `class_not_found` for a roster the caller may not read. */

@@ -8,6 +8,7 @@ import { checkSubjectOrder, isEmptySubjectPatch, planSubjectUpdate } from './sub
 const subject = (overrides: Partial<CurrentSubject> = {}): CurrentSubject => ({
   code: 'MATH',
   name: { ar: 'الرياضيات', en: 'Mathematics' },
+  description: null,
   isActive: true,
   ...overrides,
 });
@@ -30,6 +31,15 @@ describe('subject update planning', () => {
   it('is idempotent: equal values write nothing, a dropped locale counts as a change', () => {
     expect(planSubjectUpdate(subject(), { code: 'MATH', name: { ar: 'الرياضيات', en: 'Mathematics' }, isActive: true }).fields).toEqual([]);
     expect(planSubjectUpdate(subject(), { name: { ar: 'الرياضيات' } }).fields).toEqual(['name']);
+  });
+
+  it('sets, keeps and clears the description (MOD-21)', () => {
+    const described = subject({ description: { ar: 'الأعداد والهندسة' } });
+    expect(isEmptySubjectPatch({ description: null })).toBe(false);
+    expect(planSubjectUpdate(subject(), { description: { ar: 'الأعداد والهندسة' } })).toEqual({ data: { description: { ar: 'الأعداد والهندسة' } }, fields: ['description'] });
+    expect(planSubjectUpdate(described, { description: { ar: 'الأعداد والهندسة' } }).fields).toEqual([]);
+    expect(planSubjectUpdate(described, { description: null })).toEqual({ data: { description: null }, fields: ['description'] });
+    expect(planSubjectUpdate(subject(), { description: null }).fields).toEqual([]);
   });
 });
 

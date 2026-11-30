@@ -6,6 +6,7 @@ import type { LocalizedText } from '../authorization/localized-text.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { assertNoProgressOnDeletion } from '../learning/curriculum.deletion.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { readableCourseWhere } from '../school/school.policy.js';
 import { toLocalizedText } from '../roles/roles.dto.js';
 import { coursesError } from './courses.errors.js';
 import { canManageCourses } from './courses.policy.js';
@@ -80,8 +81,10 @@ export class SyllabusService {
   ) {}
 
   async get(courseId: string, caller: AuthPrincipal): Promise<SyllabusDto> {
-    const course = await this.prisma.db.course.findUnique({ where: { id: courseId }, select: { status: true } });
-    if (!course || (course.status !== 'published' && !canManageCourses(caller.permissions))) throw coursesError.courseNotFound(courseId);
+    const manager = canManageCourses(caller.permissions);
+    // MOD-21: the syllabus of a hidden course is that section's content — without `courses.manage` its own teachers read it.
+    const course = await this.prisma.db.course.findFirst({ where: { AND: [{ id: courseId }, manager ? {} : readableCourseWhere(caller.id)] }, select: { status: true } });
+    if (!course || (course.status !== 'published' && !manager)) throw coursesError.courseNotFound(courseId);
     return this.read(this.prisma.db, courseId);
   }
 

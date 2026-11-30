@@ -107,13 +107,30 @@ describe('MyClassesPage', () => {
     expect(within(withdrawnCard!).queryByText(ar.myClasses.card.browse)).not.toBeInTheDocument()
   })
 
+  it.each([[['guardian']], [['student', 'guardian']]])('reads every class for a guardian (%j): their children’s school subjects stay here (MOD-21)', async (roles) => {
+    const api = mockMyClassesApi(makeMyClassList([]))
+    renderPage(roles)
+    await waitFor(() => expect(api.urls).toEqual(['/api/me/classes']))
+    expect(Object.fromEntries(api.queries[0]!)).toEqual({})
+  })
+
+  it('promises a guardian no certificate for a child’s school subject, which earns none (MOD-21)', async () => {
+    const school = makeMyClassItem({ ...child, enrollmentId: ENROLLMENT_IDS[1], class: { ...child.class, id: 'c-school', code: 'SCH-ABCDEFGH23', name: { ar: 'القرآن الكريم — الصف الأول — الشعبة أ' } } })
+    mockMyClassesApi(makeMyClassList([child, school]))
+    renderPage(['guardian'])
+    await waitFor(() => expect(classCards()).toHaveLength(2))
+    const offers = classCards().map((card) => within(card).queryByText(ar.myClasses.card.certificate) !== null)
+    expect(offers).toEqual([true, false])
+  })
+
   it('shows a student their own classes from GET /api/me/classes as cards, with no student line and no contact details', async () => {
     const api = mockMyClassesApi(makeMyClassList([own, completed]))
     renderPage(['student'])
 
     expect(await screen.findByText('بايثون — الفصل أ')).toBeInTheDocument()
     expect(api.urls).toEqual(['/api/me/classes'])
-    expect(Object.fromEntries(api.queries[0]!)).toEqual({})
+    // MOD-21: the student’s school subjects are in «مدرستي».
+    expect(Object.fromEntries(api.queries[0]!)).toEqual({ school: 'exclude' })
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     const cards = classCards()
     expect(cards).toHaveLength(2)

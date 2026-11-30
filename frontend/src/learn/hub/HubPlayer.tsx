@@ -78,9 +78,11 @@ export function HubPlayer({ course, lessonId, workspace, updateWorkspace, reload
   const applyAnswer = useCallback(
     (id: string, progress: ItemProgress, counts: CountsUpdate, completedNow: boolean, issued: LearningCertificate | null) => {
       const before = workspaceRef.current?.progress
+      const isCourse = !workspaceRef.current?.isSchoolSubject
       setProgress(id, progress)
       updateWorkspace((current) => withItemProgress(current, id, progress, counts))
-      if (before && completesCourse(before, counts.course, completedNow)) {
+      // MOD-21: the lessons of a school subject go on all year, so finishing the published ones completes nothing.
+      if (before && isCourse && completesCourse(before, counts.course, completedNow)) {
         setCertificate(issued)
         setCourseDone(true)
       }

@@ -229,6 +229,13 @@ model User {
   questionBanksCreated    QuestionBank[]           @relation("QuestionBankCreatedBy")
   questionsCreated        Question[]               @relation("QuestionCreatedBy")
   examAttempts            ExamAttempt[]            @relation("ExamAttemptStudent")
+  /// MOD-21: the school structure they created, their section memberships as a student, and who placed or moved them.
+  schoolGradesCreated     SchoolGrade[]            @relation("SchoolGradeCreatedBy")
+  schoolSectionsCreated   SchoolSection[]          @relation("SchoolSectionCreatedBy")
+  sectionMemberships      SectionStudent[]         @relation("SectionStudentStudent")
+  sectionStudentsAdded    SectionStudent[]         @relation("SectionStudentAddedBy")
+  sectionStudentsEnded    SectionStudent[]         @relation("SectionStudentEndedBy")
+  sectionSubjectsCreated  SectionSubject[]         @relation("SectionSubjectCreatedBy")
 
   @@index([phone])
   @@index([status])
@@ -504,6 +511,8 @@ model Course {
   learningProgress  LearningProgress[]
   /// MOD-09 phase 2: question banks filed under this course (SetNull — a bank outlives its course).
   questionBanks     QuestionBank[]
+  /// MOD-21: set when the course is the hidden curriculum of one subject of a school section (never listed with the courses).
+  sectionSubject    SectionSubject?
 
   @@index([status])
   @@index([levelId])
@@ -624,23 +633,27 @@ model Class {
   createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  course        Course          @relation(fields: [courseId], references: [id], onDelete: Restrict)
-  createdBy     User?           @relation("ClassCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  teachers      ClassTeacher[]
-  enrollments   Enrollment[]
+  course          Course           @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  createdBy       User?            @relation("ClassCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  teachers        ClassTeacher[]
+  enrollments     Enrollment[]
   /// MOD-07: the weekly slots of this class (deleted with it).
-  schedules     ClassSchedule[]
-  lessons       Lesson[]
-  assignments   Assignment[]
+  schedules       ClassSchedule[]
+  lessons         Lesson[]
+  assignments     Assignment[]
   /// MOD-09: the exams of this class (deleted with it).
-  exams         Exam[]
+  exams           Exam[]
   /// MOD-10: the certificates of this class (Restrict — never deleted).
-  certificates  Certificate[]
+  certificates    Certificate[]
   /// MOD-11: fee plans pricing this class (deleted with it).
-  feePlans      FeePlan[]
+  feePlans        FeePlan[]
   /// MOD-12: announcements sent to this class (they stay, without the link, if it goes).
-  announcements Announcement[]
+  announcements   Announcement[]
+  /// MOD-21: the subject of a school section this class teaches (at most one — section_subjects.class_id is unique).
+  sectionSubjects SectionSubject[]
 
+  /// MOD-21: the target of the composite FK that keeps section_subjects.course_id equal to its class's course.
+  @@unique([id, courseId], map: "uq_classes_id_course")
   @@index([courseId])
   @@index([status])
   @@index([createdById])
@@ -1974,16 +1987,20 @@ model ExamAnswer {
 
 /// A school subject a course teaches (الرياضيات، الفيزياء …), managed in /courses like the levels.
 model Subject {
-  id        String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  code      String   @unique @db.VarChar(16)
+  id          String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  code        String   @unique @db.VarChar(16)
   /// Localized text `{ ar, en?, tr? }` (D1); `ar` is required (CHECK in SQL).
-  name      Json
-  sortOrder Int      @map("sort_order") @db.SmallInt
-  isActive  Boolean  @default(true) @map("is_active")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  name        Json
+  /// MOD-21: optional localized description; `ar` required when present (CHECK in SQL).
+  description Json?
+  sortOrder   Int      @map("sort_order") @db.SmallInt
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  courses Course[]
+  courses         Course[]
+  /// MOD-21: the sections teaching this subject (Restrict — such a subject is deactivated, never deleted).
+  sectionSubjects SectionSubject[]
 
   @@unique([sortOrder], map: "uq_subjects_sort_order")
   @@map("subjects")
@@ -2013,4 +2030,134 @@ model UserIdentity {
   @@unique([provider, providerSubject], map: "uq_user_identities_provider_subject")
   @@unique([userId, provider], map: "uq_user_identities_user_provider")
   @@map("user_identities")
+}
+
+// ---------------------------------------------------------------------------
+// MOD-21 — the school structure (the spec of 2026-11-30; ADR-085): grades →
+// sections → subjects. The office builds it; teachers teach and grade;
+// students see it in «مدرستي». Each subject of a section is taught through a
+// hidden course + class pair created with it: the course holds that section's
+// own curriculum (MOD-20), the class its teacher (class_teachers), its
+// students (enrollments, kept in step with the section's members), its
+// sessions, exams, gradebook and final grades (MOD-05..MOD-09). So the same
+// subject in two sections has independent content and grades, one subject
+// definition (`subjects`) serves every section, and no teaching tool is
+// duplicated. Nothing a student did is ever deleted by a change of the
+// structure: a membership is ended, an enrollment withdrawn, a subject,
+// section or grade deactivated; only what was never used can be deleted. The
+// hand-written SQL of the migration holds the CHECKs, the deferred order
+// unique, the partial unique and the name uniques.
+// ---------------------------------------------------------------------------
+
+/// Why a student left a section.
+enum SectionMembershipEnd {
+  /// Moved to another section (transferred_to_id says which).
+  transferred
+  /// Taken out of the school structure.
+  removed
+
+  @@map("section_membership_end")
+}
+
+/// A school grade («الصف الأول» …): the office creates any number of them. Deleted only without sections.
+model SchoolGrade {
+  id          String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  /// Localized text `{ ar, en?, tr? }` (D1); `ar` is required (CHECK in SQL) and unique among the grades (SQL).
+  name        Json
+  description Json?
+  /// Unique but DEFERRABLE (SQL) so a move swaps two places inside one transaction (ADR-046).
+  sortOrder   Int      @map("sort_order") @db.SmallInt
+  isActive    Boolean  @default(true) @map("is_active")
+  createdById String?  @map("created_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdBy User?           @relation("SchoolGradeCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  sections  SchoolSection[]
+
+  @@unique([sortOrder], map: "uq_school_grades_sort_order")
+  @@index([createdById])
+  @@map("school_grades")
+}
+
+/// A section («الشعبة أ») of exactly one grade; its Arabic name is unique inside the grade (SQL). Deleted only while
+/// it never had a student or a subject.
+model SchoolSection {
+  id          String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  gradeId     String   @map("grade_id") @db.Uuid
+  /// Localized text `{ ar, en?, tr? }` (D1); `ar` is required (CHECK in SQL).
+  name        Json
+  isActive    Boolean  @default(true) @map("is_active")
+  createdById String?  @map("created_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  grade       SchoolGrade      @relation(fields: [gradeId], references: [id], onDelete: Restrict)
+  createdBy   User?            @relation("SchoolSectionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  members     SectionStudent[] @relation("SectionStudentSection")
+  /// Memberships of other sections that ended with a transfer into this one.
+  transfersIn SectionStudent[] @relation("SectionStudentTransferredTo")
+  subjects    SectionSubject[]
+
+  @@index([gradeId])
+  @@index([createdById])
+  @@map("school_sections")
+}
+
+/// A student's membership of a section — a history: joining opens a row, a transfer or a removal ends it
+/// (left_at + end_reason) and the row stays. At most one open membership per student (partial unique in SQL).
+model SectionStudent {
+  id              String                @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  sectionId       String                @map("section_id") @db.Uuid
+  studentUserId   String                @map("student_user_id") @db.Uuid
+  joinedAt        DateTime              @default(now()) @map("joined_at") @db.Timestamptz(6)
+  /// Set exactly with end_reason (CHECK in SQL); null = the current membership.
+  leftAt          DateTime?             @map("left_at") @db.Timestamptz(6)
+  endReason       SectionMembershipEnd? @map("end_reason")
+  /// Only for a transfer, never the section itself (CHECK in SQL): where the student moved to.
+  transferredToId String?               @map("transferred_to_id") @db.Uuid
+  addedById       String?               @map("added_by") @db.Uuid
+  endedById       String?               @map("ended_by") @db.Uuid
+  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  section       SchoolSection  @relation("SectionStudentSection", fields: [sectionId], references: [id], onDelete: Restrict)
+  transferredTo SchoolSection? @relation("SectionStudentTransferredTo", fields: [transferredToId], references: [id], onDelete: Restrict)
+  student       User           @relation("SectionStudentStudent", fields: [studentUserId], references: [id], onDelete: Restrict)
+  addedBy       User?          @relation("SectionStudentAddedBy", fields: [addedById], references: [id], onDelete: SetNull)
+  endedBy       User?          @relation("SectionStudentEndedBy", fields: [endedById], references: [id], onDelete: SetNull)
+
+  @@index([sectionId])
+  @@index([studentUserId])
+  @@index([transferredToId])
+  @@index([addedById])
+  @@index([endedById])
+  @@map("section_students")
+}
+
+/// One subject taught in one section: the shared subject definition, the hidden course that holds this section's
+/// curriculum and the hidden class that holds its teacher, students, sessions, exams and grades. One row per
+/// (section, subject): deactivating it keeps every record and activating it brings them back.
+model SectionSubject {
+  id          String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  sectionId   String   @map("section_id") @db.Uuid
+  subjectId   String   @map("subject_id") @db.Uuid
+  courseId    String   @unique @map("course_id") @db.Uuid
+  classId     String   @unique @map("class_id") @db.Uuid
+  isActive    Boolean  @default(true) @map("is_active")
+  createdById String?  @map("created_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  section   SchoolSection @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  subject   Subject       @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  course    Course        @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  /// The class of that very course — the composite FK keeps the pair consistent.
+  class     Class         @relation(fields: [classId, courseId], references: [id, courseId], onDelete: Restrict)
+  createdBy User?         @relation("SectionSubjectCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@unique([sectionId, subjectId], map: "uq_section_subjects_section_subject")
+  @@index([subjectId])
+  @@index([classId, courseId])
+  @@index([createdById])
+  @@map("section_subjects")
 }

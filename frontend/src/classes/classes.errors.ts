@@ -46,6 +46,8 @@ const KNOWN_CODES = new Set([
   'request_has_payments',
   'rejection_reason_required',
   'request_not_found',
+  // MOD-21 — the class of a school subject (backend/src/school/school.errors.ts) on API-053..055 and API-058/059
+  'managed_by_school',
   'permission_denied',
   'origin_forbidden',
   'rate_limited',
