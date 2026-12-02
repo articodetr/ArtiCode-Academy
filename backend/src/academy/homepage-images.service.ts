@@ -23,7 +23,7 @@ import {
 } from './homepage-images.settings.js';
 import type { HomepageImageKey, HomepageImageReference } from './homepage-images.settings.js';
 import { MediaStorageService, MediaStorageUnavailableError } from './media-storage.service.js';
-import type { OpenedMedia } from './media-storage.service.js';
+import type { MediaSweepOptions, OpenedMedia } from './media-storage.service.js';
 
 export const HOMEPAGE_IMAGE_AUDIT_ACTIONS = {
   updated: 'academy.homepage_image.updated',
@@ -49,18 +49,20 @@ interface AcademySettingsRow {
 /**
  * Homepage images (Settings → «صور الصفحة الرئيسية»): the academy replaces
  * each of the four pictures of the public home page `/home`. The bytes go to
- * the media directory (MediaStorageService), the reference to
- * `academy.settings.homepageImages.<key>`.
+ * the database table `media_files` (MediaStorageService — a picture of an
+ * earlier version is still read from the legacy media directory), the
+ * reference to `academy.settings.homepageImages.<key>`.
  *
- * A write validates everything first, writes the new file (temporary name,
- * then renamed), and only then opens ONE transaction that locks the academy
- * row (`FOR NO KEY UPDATE`, like PATCH /api/academy — the two serialise),
- * reads the CURRENT reference, writes the new one and records exactly one
- * audit event. The replaced file is deleted after the commit (best effort);
- * when anything before the commit fails, the new file is deleted and the
- * published picture is unchanged. Two uploads of the same key at once both
- * commit in turn, and each deletes the file it replaced: one reference and one
- * file remain.
+ * A write validates everything first, stores the new picture (one INSERT under
+ * a new random name), and only then opens ONE transaction that locks the
+ * academy row (`FOR NO KEY UPDATE`, like PATCH /api/academy — the two
+ * serialise), reads the CURRENT reference, writes the new one and records
+ * exactly one audit event. The replaced picture is deleted after the commit
+ * (best effort); when anything before the commit fails, the new picture is
+ * deleted and the published one is unchanged. Two uploads of the same key at
+ * once both commit in turn, and each deletes the picture it replaced: one
+ * reference and one stored picture remain. What a crash leaves between the two
+ * steps is swept (sweepMedia()).
  */
 @Injectable()
 export class HomepageImagesService implements OnApplicationBootstrap {
@@ -88,23 +90,26 @@ export class HomepageImagesService implements OnApplicationBootstrap {
   }
 
   /**
-   * Deletes temporary files and files no current `settings.homepageImages`
-   * reference names, both older than an hour (MEDIA_SWEEP_MIN_AGE_MS). Nothing
-   * is deleted when the settings cannot be read. Logs the counts only.
+   * Deletes the stored pictures no current `settings.homepageImages` reference
+   * names (rows of `media_files`, and files of the legacy media directory) and
+   * the legacy directory's temporary files, all older than an hour
+   * (MEDIA_SWEEP_MIN_AGE_MS). Nothing is deleted when the settings cannot be
+   * read. `options.onlyFiles` narrows it to those names (the e2e suites share
+   * one database). Logs the counts only.
    */
-  async sweepMedia(now: number = Date.now()): Promise<{ temporary: number; orphans: number } | null> {
+  async sweepMedia(now: number = Date.now(), options: MediaSweepOptions = {}): Promise<{ temporary: number; orphans: number } | null> {
     let referenced: Set<string>;
     try {
       const row = await this.prisma.db.academy.findFirst({ select: { settings: true } });
       const references = readHomepageImages(row?.settings ?? null);
       referenced = new Set(HOMEPAGE_IMAGE_KEYS.map((key) => references[key]?.file).filter((file): file is string => typeof file === 'string'));
     } catch {
-      this.logger.warn('the media directory was not swept: the academy settings could not be read');
+      this.logger.warn('the stored homepage images were not swept: the academy settings could not be read');
       return null;
     }
-    const result = await this.storage.sweep(referenced, MEDIA_SWEEP_MIN_AGE_MS, now);
+    const result = await this.storage.sweep(referenced, MEDIA_SWEEP_MIN_AGE_MS, now, options);
     if (result.temporary + result.orphans > 0) {
-      this.logger.log(`swept the media directory: ${result.temporary} temporary and ${result.orphans} unreferenced file(s) removed`);
+      this.logger.log(`swept the stored homepage images: ${result.temporary} temporary and ${result.orphans} unreferenced file(s) removed`);
     }
     return result;
   }
@@ -208,7 +213,7 @@ export class HomepageImagesService implements OnApplicationBootstrap {
    * GET /api/academy/media/:file, first step — only a name the CURRENT
    * settings reference is served (a replaced or reset picture stops at once);
    * anything else is 404 media_not_found. The answer comes from the stored
-   * reference alone, so a revalidation (304) never touches the disk.
+   * reference alone, so a revalidation (304) never reads the picture.
    */
   async mediaReference(file: string): Promise<MediaReference> {
     const row = await this.prisma.db.academy.findFirst({ select: { settings: true } });
@@ -217,14 +222,14 @@ export class HomepageImagesService implements OnApplicationBootstrap {
     return { file: reference.file, contentType: reference.contentType, etag: `"${reference.file.split('.', 1)[0]}"` };
   }
 
-  /** The bytes of a referenced picture as a stream (GET), or 404 media_not_found when the file is missing. */
+  /** The bytes of a referenced picture as a stream (GET), or 404 media_not_found when it is not stored. */
   async openMedia(reference: MediaReference): Promise<OpenedMedia> {
     const opened = await this.storage.open(reference.file);
     if (opened === null) throw this.missingMedia(reference.file);
     return opened;
   }
 
-  /** The size of a referenced picture without reading it (HEAD), or 404 media_not_found when the file is missing. */
+  /** The size of a referenced picture without reading it (HEAD), or 404 media_not_found when it is not stored. */
   async statMedia(reference: MediaReference): Promise<{ size: number }> {
     const stat = await this.storage.stat(reference.file);
     if (stat === null) throw this.missingMedia(reference.file);
@@ -234,7 +239,7 @@ export class HomepageImagesService implements OnApplicationBootstrap {
   private missingMedia(file: string): Error {
     if (!this.missingLogged.has(file)) {
       this.missingLogged.add(file);
-      this.logger.warn(`the homepage image ${file} is referenced but missing from the media directory`);
+      this.logger.warn(`the homepage image ${file} is referenced but stored neither in the database nor in the legacy media directory`);
     }
     return academyError.mediaNotFound();
   }

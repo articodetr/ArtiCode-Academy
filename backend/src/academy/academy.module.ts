@@ -11,8 +11,9 @@ import { MediaStorageService } from './media-storage.service.js';
  * and the global AuditModule; reuses the D1 localized-text DTO of roles/ and
  * the PATCH normalisers of users/. The homepage images (the four pictures of
  * the public home page) live here too: their references in
- * `settings.homepageImages`, their files in the media directory
- * (MediaStorageService, MEDIA_STORAGE_DIR).
+ * `settings.homepageImages`, their bytes in the table `media_files`
+ * (MediaStorageService; MEDIA_STORAGE_DIR is the legacy directory it still
+ * reads the pictures of earlier versions from).
  */
 @Module({
   controllers: [AcademyController, HomepageImagesController],

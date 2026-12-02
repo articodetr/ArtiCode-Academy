@@ -25,11 +25,12 @@
 //   image_dimensions_invalid 400 — a side outside 64..8000 px or more than 40
 //                                  million pixels { width, height, minSide,
 //                                  maxSide, maxPixels }.
-//   media_storage_unavailable 503 — the media directory cannot be created or
-//                                  written (an operator action).
+//   media_storage_unavailable 503 — the picture could not be stored in the
+//                                  database (table media_files).
 //   media_not_found         404  — GET /api/academy/media/:file for a name that
 //                                  is malformed, not referenced by the current
-//                                  settings, or missing on disk.
+//                                  settings, or stored neither in the database
+//                                  nor in the legacy media directory.
 import { HttpException, HttpStatus } from '@nestjs/common';
 import { STATUS_CODES } from 'node:http';
 import { IMAGE_TOO_LARGE_CODE, IMAGE_TOO_LARGE_MESSAGE } from './homepage-images.limits.js';
@@ -111,7 +112,7 @@ export const academyError = {
     new AcademyHttpException(
       HttpStatus.SERVICE_UNAVAILABLE,
       'media_storage_unavailable',
-      'The server cannot store images right now (its media directory is not writable); the published pictures are unchanged',
+      'The server cannot store images right now; the published pictures are unchanged',
     ),
   mediaNotFound: () => new AcademyHttpException(HttpStatus.NOT_FOUND, 'media_not_found', 'There is no published image with this name'),
 };
