@@ -46,6 +46,8 @@ export interface HubLessonsProps {
   onExamClosed?: () => void
   /** J-F81: the class lessons of this enrollment (API-101), newest first; absent = the panel shows the curriculum only. */
   classLessons?: HubClassLessons
+  /** MOD-21: the panel of a school subject, so its words say «المادة» and no certificate is promised. */
+  schoolSubject?: boolean
 }
 
 /** The newest class lessons shown before «عرض كل دروس الفصل», so the curriculum stays near. */
@@ -60,8 +62,10 @@ export interface HubClassLessons {
   onRetry: () => void
 }
 
-export function HubLessons({ course, onProgress, examsFocus = 0, onExamClosed, classLessons }: HubLessonsProps) {
+export function HubLessons({ course, onProgress, examsFocus = 0, onExamClosed, classLessons, schoolSubject = false }: HubLessonsProps) {
   const { t } = useTranslation()
+  // i18next reads `<key>_subject` when there is one, else the key itself.
+  const context = schoolSubject ? { context: 'subject' } : {}
   const { language } = useLocalized()
   const courseId = course.course.id
   const [params, setParams] = useSearchParams()
@@ -142,7 +146,7 @@ export function HubLessons({ course, onProgress, examsFocus = 0, onExamClosed, c
           <h2 className="hub-panel__title">
             <span>{t('myLessons.hub.panel.title')}</span> <span className="hub-gold">{courseName}</span>
           </h2>
-          <p className="hub-panel__hint">{t('myLessons.hub.panel.hint')}</p>
+          <p className="hub-panel__hint">{t('myLessons.hub.panel.hint', context)}</p>
         </div>
         <div className="hub-panel__tools">
           {resumeId && resumeId !== lessonId ? (
@@ -182,7 +186,7 @@ export function HubLessons({ course, onProgress, examsFocus = 0, onExamClosed, c
             className="hub-notice"
             type="warning"
             showIcon
-            title={t('myLessons.hub.classLessons.failed')}
+            title={t('myLessons.hub.classLessons.failed', context)}
             action={
               <Button size="small" onClick={classLessons.onRetry}>
                 {t('learn.load.retry')}
@@ -192,7 +196,7 @@ export function HubLessons({ course, onProgress, examsFocus = 0, onExamClosed, c
         ) : null}
         {classRows.length > 0 ? (
           <div className="hub-level" data-testid="hub-class-lessons">
-            <h3 className="hub-level__title">{t('myLessons.hub.classLessons.title')}</h3>
+            <h3 className="hub-level__title">{t('myLessons.hub.classLessons.title', context)}</h3>
             <ol className="hub-list">
               {shownClassRows.map((item) => (
                 <MyLessonRow
@@ -207,12 +211,12 @@ export function HubLessons({ course, onProgress, examsFocus = 0, onExamClosed, c
             </ol>
             {classRows.length > CLASS_LESSONS_SHOWN ? (
               <button type="button" className="hub-btn hub-btn--open hub-class-more" aria-expanded={showAllClass} onClick={() => setShowAllClass((value) => !value)}>
-                {showAllClass ? t('myLessons.hub.classLessons.less') : t('myLessons.hub.classLessons.all', { n: classRows.length })}
+                {showAllClass ? t('myLessons.hub.classLessons.less') : t('myLessons.hub.classLessons.all', { n: classRows.length, ...context })}
               </button>
             ) : null}
           </div>
         ) : null}
-        {curriculumHeading ? <h3 className="hub-level__title hub-level__title--curriculum">{t('myLessons.hub.classLessons.curriculum')}</h3> : null}
+        {curriculumHeading ? <h3 className="hub-level__title hub-level__title--curriculum">{t('myLessons.hub.classLessons.curriculum', context)}</h3> : null}
         {access ? (
           <LearnAccessNotice failure={access} courseId={courseId} />
         ) : workspace === null ? (
@@ -236,7 +240,7 @@ export function HubLessons({ course, onProgress, examsFocus = 0, onExamClosed, c
             <Skeleton active paragraph={{ rows: 3 }} />
           ) : (
             <div className="hub-empty">
-              <h3>{t(hasClassLessons || workspace.sections.some((section) => section.items.length > 0) ? 'myLessons.hub.emptyFilter' : 'myLessons.hub.emptyCourse')}</h3>
+              <h3>{t(hasClassLessons || workspace.sections.some((section) => section.items.length > 0) ? 'myLessons.hub.emptyFilter' : 'myLessons.hub.emptyCourse', context)}</h3>
             </div>
           )
         ) : (
@@ -256,7 +260,7 @@ export function HubLessons({ course, onProgress, examsFocus = 0, onExamClosed, c
           ))
         )}
         {workspace !== null && !access ? (
-          <CourseExams classId={classId} studentId={studentId} own={course.relation === 'self'} refresh={examsRefresh} focus={examsFocus} onClosed={examClosed} source={classExams} />
+          <CourseExams classId={classId} studentId={studentId} own={course.relation === 'self'} refresh={examsRefresh} focus={examsFocus} onClosed={examClosed} source={classExams} schoolSubject={schoolSubject} />
         ) : null}
       </div>
     </section>

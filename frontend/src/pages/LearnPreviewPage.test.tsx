@@ -2,8 +2,8 @@
 // sees it, built from the author's curriculum (API-226) alone — published
 // lessons only, the drafts too behind «إظهار المسودّات» (tagged), every level
 // open with its release rule stated (D-R145), a fixed banner, the completion
-// button disabled, and no learner API (API-229..234) ever called; a caller
-// who may not read the curriculum (404) is told who the preview is for.
+// button disabled (TEST-365), and no learner API (API-229..234) ever called; a
+// caller who may not read the curriculum (404) is told who the preview is for.
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { Curriculum, CurriculumItem, CurriculumSection } from '../api/curriculum'
@@ -113,8 +113,14 @@ describe('LearnPreviewPage — «معاينة كطالب» (TEST-263)', () => {
     expect(nav.queryByText('المستوى الثالث')).not.toBeInTheDocument()
     expect(nav.getByText('مقدمة').closest('a')).toHaveAttribute('href', '/learn/c1/preview/p1')
 
-    // No completion button (AHMED-TT-1): a lesson completes by its video, never by a click.
-    expect(screen.queryByText('تحديد كمكتمل')).not.toBeInTheDocument()
+    // «إكمال الدرس» shows as a learner sees it, but disabled, with the reason; pressing it sends nothing.
+    const button = screen.getByText('إكمال الدرس').closest('button')!
+    expect(button).toBeDisabled()
+    expect(screen.getByText('في المعاينة لا يُسجَّل إكمال الدرس ولا يُحفظ أي تقدّم.')).toBeInTheDocument()
+    expect(button).toHaveAccessibleDescription('في المعاينة لا يُسجَّل إكمال الدرس ولا يُحفظ أي تقدّم.')
+    fireEvent.click(button)
+    fireEvent.click(screen.getByText('إكمال الدرس'))
+    expect(screen.queryByText('مكتمل', { selector: 'strong' })).not.toBeInTheDocument()
 
     // «Next» steps to the next shown lesson, across the level boundary.
     fireEvent.click(within(screen.getByRole('navigation', { name: 'التنقل بين الدروس' })).getByText('التالي').closest('button')!)
@@ -123,6 +129,45 @@ describe('LearnPreviewPage — «معاينة كطالب» (TEST-263)', () => {
     // Only the curriculum was read: no visit, no playback, no completion, no workspace.
     expect(server.requested()).toEqual(['GET /api/courses/c1/curriculum'])
     expect(server.paths.some((entry) => entry.includes('/api/me/learning'))).toBe(false)
+  })
+
+  it.each<Pick<CurriculumItem, 'kind' | 'content'>>([
+    { kind: 'text', content: { body: { ar: 'نص الدرس' } } },
+    { kind: 'pdf', content: { url: 'https://files.example.org/guide.pdf' } },
+    { kind: 'image', content: { url: 'https://files.example.org/map.png', alt: { ar: 'خريطة' } } },
+    { kind: 'file', content: { url: 'https://files.example.org/sheet.docx', fileName: 'sheet.docx' } },
+  ])('records nothing for a $kind lesson either: the button is disabled and no request leaves the preview (TEST-365)', async ({ kind, content }) => {
+    const curriculum = makeCurriculum()
+    curriculum.sections[0]!.items[0] = lesson('p1', 'مقدمة', { kind, content })
+    const server = serve(curriculum)
+    renderPreview('/learn/c1/preview/p1')
+    await waitFor(() => expect(lessonHeading()).toHaveTextContent('مقدمة'))
+
+    const button = screen.getByText('إكمال الدرس').closest('button')!
+    expect(button).toBeDisabled()
+    fireEvent.click(button)
+    fireEvent.click(screen.getByText('إكمال الدرس'))
+    // Moving to another lesson records nothing either.
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'التنقل بين الدروس' })).getByText('التالي').closest('button')!)
+    await waitFor(() => expect(lessonHeading()).toHaveTextContent('التمارين'))
+    expect(server.requested()).toEqual(['GET /api/courses/c1/curriculum'])
+    expect(server.paths.filter((entry) => !entry.startsWith('GET ') || entry.includes('/api/me/learning'))).toEqual([])
+  })
+
+  it.each<{ name: string; content: CurriculumItem['content']; unmeasured: boolean }>([
+    // A learner's YouTube lesson completes by its watched share, so the author must not read that it does not.
+    { name: 'YouTube', content: { provider: 'youtube', videoId: 'dQw4w9WgXcQ', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', durationSeconds: 245 }, unmeasured: false },
+    { name: 'Vimeo', content: { provider: 'vimeo', videoId: '123456', url: 'https://vimeo.com/123456', durationSeconds: null }, unmeasured: true },
+  ])('shows neither the button nor its hint under a $name video, and only Vimeo says it is not measured (TEST-365)', async ({ content, unmeasured }) => {
+    const curriculum = makeCurriculum()
+    curriculum.sections[0]!.items[0] = lesson('p1', 'مقدمة', { kind: 'video', content })
+    serve(curriculum)
+    renderPreview('/learn/c1/preview/p1')
+    await waitFor(() => expect(lessonHeading()).toHaveTextContent('مقدمة'))
+    expect(document.querySelector('iframe')).not.toBeNull()
+    expect(screen.queryAllByText('لا تُقاس مشاهدة هذا الفيديو، فلا يكتمل الدرس منه تلقائياً.')).toHaveLength(unmeasured ? 1 : 0)
+    expect(screen.queryByText('إكمال الدرس')).not.toBeInTheDocument()
+    expect(screen.queryByText('في المعاينة لا يُسجَّل إكمال الدرس ولا يُحفظ أي تقدّم.')).not.toBeInTheDocument()
   })
 
   it('shows the drafts too, tagged, when «إظهار المسودّات» is on — and goes back to a shown lesson when it is off again', async () => {

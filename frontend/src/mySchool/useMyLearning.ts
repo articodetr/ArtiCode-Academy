@@ -12,6 +12,7 @@ import { listMyAssignments } from '../api/myAssignments'
 import type { MyAssignmentItem } from '../api/myAssignments'
 import { listMyExams } from '../api/myExams'
 import type { MyExamItem } from '../api/myExams'
+import type { SchoolScope } from '../api/school'
 import { useLoad } from '../dashboard/useLoad'
 
 /** How many waiting assignments and upcoming exams the compact lists show; the rest is on their own pages. */
@@ -23,9 +24,9 @@ export interface FirstPage<T> {
   more: boolean
 }
 
-/** API-229 */
-export function useMyLearning() {
-  return useLoad<MyLearningCourse[]>('mySchool:learning', true, (signal) => getMyLearning(signal).then((answer) => answer.items))
+/** API-229 — `school` (MOD-21): «دوراتي» leaves the school's subjects out, a subject's page reads them alone. */
+export function useMyLearning(school?: SchoolScope) {
+  return useLoad<MyLearningCourse[]>(`mySchool:learning:${school ?? ''}`, true, (signal) => getMyLearning(signal, school).then((answer) => answer.items))
 }
 
 /** API-112 `pending=true`: the open assignments still waiting for their student, soonest due first. Read once `enabled`. */

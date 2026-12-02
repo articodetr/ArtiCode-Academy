@@ -1,33 +1,26 @@
-// Subject form ↔ API bodies (PORTAL-04) on the pattern of levels.form.ts: the create body carries only what was filled
-// in, the PATCH body only what changed (a localized name travels whole and keeps a Turkish text the form does not show),
-// nothing changed → null. A subject has no description. Also the choices of the course form's subject picker.
+// Subject form ↔ API bodies (PORTAL-04, simplified in MOD-21): a name, an optional description and a state — the server
+// generates the code. The create body carries only what was filled in, the PATCH body only what changed (a localized
+// text travels whole and keeps the languages the form does not show), nothing changed → null. Also the choices of the
+// course form's subject picker.
 import type { CourseSubject } from '../api/courses'
 import type { CreateSubjectInput, Subject, UpdateSubjectInput } from '../api/subjects'
-import { localizedOf, normaliseCourseCode, sameLabel } from './courses.form'
-import { LEVEL_CODE_MAX_LENGTH, LEVEL_CODE_PATTERN } from './levels.form'
-
-/** Subject codes follow the level code rule (SUBJECT_CODE_PATTERN = LEVEL_CODE_PATTERN on the server): 1–16 characters. */
-export const SUBJECT_CODE_PATTERN = LEVEL_CODE_PATTERN
-export const SUBJECT_CODE_MAX_LENGTH = LEVEL_CODE_MAX_LENGTH
 
 export interface SubjectFormValues {
-  code: string
-  nameAr: string
-  nameEn?: string
+  name: string
+  description?: string
   isActive: boolean
 }
 
-export const EMPTY_SUBJECT_FORM: SubjectFormValues = { code: '', nameAr: '', nameEn: '', isActive: true }
+export const EMPTY_SUBJECT_FORM: SubjectFormValues = { name: '', description: '', isActive: true }
 
 export function subjectFormValuesOf(subject: Subject): SubjectFormValues {
-  return { code: subject.code, nameAr: subject.name.ar, nameEn: subject.name.en ?? '', isActive: subject.isActive }
+  return { name: subject.name.ar, description: subject.description?.ar ?? '', isActive: subject.isActive }
 }
 
 export function buildCreateSubjectInput(values: SubjectFormValues): CreateSubjectInput {
-  const input: CreateSubjectInput = {
-    code: normaliseCourseCode(values.code),
-    name: localizedOf(values.nameAr, values.nameEn) ?? { ar: values.nameAr.trim() },
-  }
+  const input: CreateSubjectInput = { name: { ar: values.name.trim() } }
+  const description = values.description?.trim()
+  if (description) input.description = { ar: description }
   // The server creates active subjects by default: send the flag only to create an inactive one.
   if (values.isActive === false) input.isActive = false
   return input
@@ -36,12 +29,17 @@ export function buildCreateSubjectInput(values: SubjectFormValues): CreateSubjec
 /** The smallest PATCH body, or null when nothing changed. */
 export function planSubjectPatch(subject: Subject, values: SubjectFormValues): UpdateSubjectInput | null {
   const body: UpdateSubjectInput = {}
-  const code = normaliseCourseCode(values.code)
-  if (code && code !== subject.code) body.code = code
-  const name = localizedOf(values.nameAr, values.nameEn, subject.name.tr)
-  if (name && !sameLabel(name, subject.name)) body.name = name
+  const name = values.name.trim()
+  if (name !== '' && name !== subject.name.ar) body.name = { ...subject.name, ar: name }
+  const description = values.description?.trim() ?? ''
+  if (description !== (subject.description?.ar ?? '')) body.description = description === '' ? null : { ...subject.description, ar: description }
   if (values.isActive !== subject.isActive) body.isActive = values.isActive
   return Object.keys(body).length > 0 ? body : null
+}
+
+/** Courses and school sections that use the subject: one in use is deactivated, not deleted. */
+export function subjectUses(subject: Pick<Subject, 'courseCount' | 'sectionCount'>): number {
+  return (subject.courseCount ?? 0) + (subject.sectionCount ?? 0)
 }
 
 /** The full order after moving one subject up (-1) or down (+1); null at the edges. */

@@ -16,6 +16,7 @@ import { publicHome } from './en/publicHome'
 import { homepageImages } from './en/homepageImages'
 import { myStudents } from './en/teaching'
 import { classPage } from './en/classPage'
+import { school } from './en/school'
 
 export const en: Translation = {
   common: {
@@ -85,6 +86,10 @@ export const en: Translation = {
     courses: 'Courses',
     classes: 'Classes & groups',
     classesForTeacher: 'My classes',
+    // MOD-21: the school.
+    school: 'School classes',
+    mySubjects: 'My subjects',
+    mySchool: 'My School',
     myClasses: 'My courses',
     catalog: 'Explore courses',
     myCourses: 'My courses',
@@ -1184,30 +1189,26 @@ export const en: Translation = {
       deleted: 'Level deleted',
     },
     subjects: {
-      hint: 'An inactive subject is visible to course managers only. A subject used by a course cannot be deleted — deactivate it instead.',
+      hint: 'One subject serves any number of sections and grades. A subject in use is not deleted — deactivate it instead.',
       add: 'Add subject',
       empty: 'No subjects yet',
       columns: {
         order: '#',
-        code: 'Code',
-        name: 'Name',
+        name: 'Subject',
         status: 'Status',
+        sectionCount: 'Sections',
         courseCount: 'Courses',
       },
       fields: {
-        code: 'Subject code',
-        nameAr: 'Name (Arabic)',
-        nameEn: 'Name (English)',
+        name: 'Subject name',
+        description: 'Description (optional)',
         isActive: 'Active',
       },
       hints: {
-        code: 'A unique code is filled in for you; type your own or press “Generate a code”. Capital Latin letters, digits and . _ - (up to 16)',
-        isActive: 'An inactive subject disappears from non-manager lists and stays on its courses',
+        isActive: 'An inactive subject is not added to new sections and stays in the ones that have it',
       },
       validation: {
-        codeRequired: 'Enter the subject code',
-        codeFormat: 'Latin letters, digits and . _ - starting with a letter or digit (up to 16)',
-        nameArRequired: 'The Arabic name is required',
+        nameRequired: 'Enter the subject name',
       },
       createTitle: 'New subject',
       editTitle: 'Edit subject “{{name}}”',
@@ -1286,12 +1287,7 @@ export const en: Translation = {
       level_order_invalid: 'The level list changed elsewhere; it was reloaded.',
       subject_not_found: 'The selected subject no longer exists.',
       subject_code_taken: 'Another subject already uses this code.',
-      subject_in_use: 'This subject cannot be deleted: {{count}} courses use it. Deactivate it instead.',
-      subject_in_use_one: 'This subject cannot be deleted: {{count}} course uses it. Deactivate it instead.',
-      subject_in_use_two: 'This subject cannot be deleted: {{count}} courses use it. Deactivate it instead.',
-      subject_in_use_few: 'This subject cannot be deleted: {{count}} courses use it. Deactivate it instead.',
-      subject_in_use_many: 'This subject cannot be deleted: {{count}} courses use it. Deactivate it instead.',
-      subject_in_use_other: 'This subject cannot be deleted: {{count}} courses use it. Deactivate it instead.',
+      subject_in_use: 'This subject cannot be deleted because courses or sections use it. Deactivate it instead.',
       subject_order_invalid: 'The subject list changed elsewhere; it was reloaded.',
       subject_inactive: 'The selected subject is inactive; choose an active one.',
       syllabus_invalid: 'The syllabus changed elsewhere; it was reloaded. Please redo your edits.',
@@ -1540,6 +1536,7 @@ export const en: Translation = {
       not_a_student: '“{{name}}” does not hold the student role.',
       already_enrolled: 'The student already has an enrollment ({{status}}); reactivate it from the list instead of enrolling again.',
       enrollment_not_found: 'The enrollment no longer exists; the list was reloaded.',
+      managed_by_school: 'This class teaches a subject of a school section. Change it in “School classes”.',
       request_pending: 'The student has an enrollment request waiting; approve or reject it from the list.',
       course_price_unavailable: 'The fee plan of this paid course is inactive or no longer fits it; no new request can be priced now.',
       payment_required: 'The approval needs every issued invoice of the request paid in full. Still due: {{invoices}}',
@@ -3498,7 +3495,7 @@ export const en: Translation = {
     // MOD-20 (D-R134): when a lesson of an uploaded video or audio counts as completed in «My School».
     learning: {
       title: 'Learning in “My courses”',
-      intro: 'A lesson of an uploaded video or audio file is completed once the student has played this share of its length; YouTube and Vimeo lessons, texts and files are completed by the student.',
+      intro: 'A video lesson (a file or a YouTube video) or an audio lesson is completed automatically once the student has played this share of its length; watching a Vimeo video is not measured. Text, PDF, image and file lessons are completed by the student with “Complete lesson”.',
       videoCompletionPercent: 'Share played to complete a lesson',
       videoCompletionHint: 'A whole number from {{min}} to {{max}}. Leave it empty to use {{default}}%.',
       invalid: 'Enter a whole number from {{min}} to {{max}}, or leave it empty.',
@@ -4096,6 +4093,8 @@ export const en: Translation = {
         label: 'Lessons of {{course}}',
         title: 'Lessons:',
         hint: 'Every live and recorded lesson of this course.',
+        // MOD-21: the same panel for a school subject (“_subject” — i18next context).
+        hint_subject: 'Every lesson and exam of this subject.',
         resume: 'Continue where you stopped',
         start: 'Start the first lesson',
       },
@@ -4151,12 +4150,15 @@ export const en: Translation = {
       // J-F68: every exam of the class at the end of a course's lessons.
       courseExams: {
         title: 'Course exams',
+        title_subject: 'Exams of the subject',
         summary: '{{passed}} of {{total}} passed. Passing them all and completing the lessons issues the certificate.',
+        summary_subject: '{{passed}} of {{total}} passed.',
         passed: 'Passed',
         take: 'Start the exam',
         resume: 'Continue the exam',
         lesson: 'Lesson: {{title}}',
         loadFailed: 'The course exams could not be loaded.',
+        loadFailed_subject: 'The exams of the subject could not be loaded.',
         retry: 'Try again',
       },
       examPopup: {
@@ -4167,13 +4169,19 @@ export const en: Translation = {
       },
       classLessons: {
         title: 'Class lessons',
+        title_subject: 'Live sessions',
         curriculum: 'Course curriculum',
+        curriculum_subject: 'Lessons of the subject',
         failed: 'The lessons your teacher adds to the class could not be loaded.',
+        failed_subject: 'The sessions of the subject could not be loaded.',
         all: 'Show every class lesson ({{n}})',
+        all_subject: 'Show every session ({{n}})',
         less: 'Show the latest lessons only',
       },
       emptyCourse: 'This course has no lessons yet.',
+      emptyCourse_subject: 'No lessons are published in this subject yet.',
       emptyFilter: 'This course has no lessons of this type.',
+      emptyFilter_subject: 'This subject has no lessons of this type.',
       empty: {
         title: 'No enrolled courses yet',
         text: 'Once your enrollment in a course is active, it shows here with its lessons.',
@@ -4627,6 +4635,8 @@ export const en: Translation = {
   // CH-0370: «My students» — a teacher's students.
   myStudents,
   classPage,
+  // MOD-21: the school.
+  school,
   // MOD-19 (roadmap §4p): the catalog, «my courses» and the office's enrollment requests.
   catalog,
   myCourses,

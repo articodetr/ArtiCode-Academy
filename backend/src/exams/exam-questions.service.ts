@@ -6,7 +6,7 @@ import { Prisma } from '../generated/prisma/client.js';
 import type { ExamStatus } from '../generated/prisma/client.js';
 import { gradesError } from '../grades/grades.errors.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { visibleQuestionsWhere } from '../questions/questions.policy.js';
+import { seesEveryBank, visibleQuestionsWhere } from '../questions/questions.policy.js';
 import { questionProblems } from '../questions/questions.rules.js';
 import type { QuestionStatusValue } from '../questions/questions.rules.js';
 import type { ExamQuestionItemDto, ExamQuestionsDto, ReplaceExamQuestionsDto } from './exam-questions.dto.js';
@@ -176,7 +176,12 @@ export class ExamQuestionsService {
         await tx.$queryRaw`SELECT id FROM question_banks WHERE id IN (SELECT bank_id FROM questions WHERE id = ANY(${ids}::uuid[])) ORDER BY id FOR KEY SHARE`;
         await tx.$queryRaw`SELECT id FROM questions WHERE id = ANY(${ids}::uuid[]) ORDER BY id FOR KEY SHARE`;
       }
-      const questions = ids.length === 0 ? [] : await tx.question.findMany({ where: { AND: [{ id: { in: ids } }, visibleQuestionsWhere(caller)] }, select: { id: true, status: true, points: true } });
+      const current = await tx.examQuestion.findMany({ where: { examId }, orderBy: { sortOrder: 'asc' }, select: { questionId: true, points: true } });
+      // A question already in this exam stays usable here even when its bank is another teacher's: whoever edits the
+      // exam reads it anyway (API-270), and a new teacher of the class must not have to drop it (MOD-21).
+      // Whoever sees every bank has an empty filter, which Prisma drops from an OR — there it would match nothing.
+      const usable: Prisma.QuestionWhereInput = seesEveryBank(caller) ? {} : { OR: [visibleQuestionsWhere(caller), { id: { in: current.map((row) => row.questionId) } }] };
+      const questions = ids.length === 0 ? [] : await tx.question.findMany({ where: { AND: [{ id: { in: ids } }, usable] }, select: { id: true, status: true, points: true } });
       const byId = new Map(questions.map((question) => [question.id, question]));
       const missing = ids.filter((id) => !byId.has(id));
       if (missing.length > 0) throw gradesError.questionNotFound(missing);
@@ -184,7 +189,6 @@ export class ExamQuestionsService {
       if (notReady.length > 0) throw gradesError.questionNotReady(notReady);
 
       const requested = input.questions.map((entry) => ({ questionId: entry.questionId, points: (entry.points === undefined ? byId.get(entry.questionId)!.points : new Prisma.Decimal(entry.points)).toFixed(2) }));
-      const current = await tx.examQuestion.findMany({ where: { examId }, orderBy: { sortOrder: 'asc' }, select: { questionId: true, points: true } });
       const plan = planExamQuestions(
         current.map((row) => ({ questionId: row.questionId, points: row.points.toFixed(2) })),
         requested,

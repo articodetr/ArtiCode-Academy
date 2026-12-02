@@ -7,18 +7,21 @@ import type { LocalizedText } from '../authorization/localized-text.js';
 import type { SubjectOrderProblems } from '../courses/courses.errors.js';
 
 /** Fields a PATCH may set, in the fixed order of `fields`. */
-export const SUBJECT_PATCH_FIELDS = ['code', 'name', 'isActive'] as const;
+export const SUBJECT_PATCH_FIELDS = ['code', 'name', 'description', 'isActive'] as const;
 export type SubjectPatchField = (typeof SUBJECT_PATCH_FIELDS)[number];
 
 export interface SubjectPatch {
   code?: string;
   name?: LocalizedText;
+  /** MOD-21: null clears it. */
+  description?: LocalizedText | null;
   isActive?: boolean;
 }
 
 export interface CurrentSubject {
   code: string;
   name: LocalizedText;
+  description: LocalizedText | null;
   isActive: boolean;
 }
 
@@ -44,11 +47,19 @@ export function planSubjectUpdate(current: CurrentSubject, patch: SubjectPatch):
     data.name = patch.name;
     fields.push('name');
   }
+  if (patch.description !== undefined && !sameDescription(current.description, patch.description)) {
+    data.description = patch.description;
+    fields.push('description');
+  }
   if (patch.isActive !== undefined && patch.isActive !== current.isActive) {
     data.isActive = patch.isActive;
     fields.push('isActive');
   }
   return { data, fields };
+}
+
+function sameDescription(a: LocalizedText | null, b: LocalizedText | null): boolean {
+  return a === null || b === null ? a === b : sameLocalizedText(a, b);
 }
 
 export type SubjectOrderCheck =

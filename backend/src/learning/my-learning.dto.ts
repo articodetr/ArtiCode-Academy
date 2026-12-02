@@ -3,9 +3,9 @@
 // enrollments (and, read-only, their linked children's in API-229). Nothing
 // here ever names another student, a roster, a teacher id or a contact field.
 // Every property that can be `null` names its Swagger type (KI-051).
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsNumber, Max, Min, registerDecorator } from 'class-validator';
+import { IsIn, IsNumber, IsOptional, Max, Min, registerDecorator } from 'class-validator';
 import type { ValidationOptions } from 'class-validator';
 import { ASSIGNMENT_STATUSES } from '../assignments/assignments.dto.js';
 import type { LocalizedText } from '../authorization/localized-text.js';
@@ -18,6 +18,8 @@ import type { AssignmentStatus, AttendanceStatus, ClassStatus, DeliveryMode, Exa
 import { ATTENDANCE_STATUSES } from '../lessons/attendance.dto.js';
 import { DELIVERY_MODES, LESSON_STATUSES } from '../lessons/lessons.dto.js';
 import { LocalizedTextDto } from '../roles/roles.dto.js';
+import { SCHOOL_SCOPES } from '../school/school.policy.js';
+import type { SchoolScope } from '../school/school.policy.js';
 import { LEARNING_ITEM_KINDS } from './learning.content.js';
 import type { CompletionMode } from './learning.content.js';
 import type { ResumeReason } from './learning.curriculum.js';
@@ -32,6 +34,18 @@ const COMPLETION_SOURCES = ['manual', 'playback', 'attendance'] as const;
 const ACTIONS: LearningAction[] = ['start', 'continue', 'review'];
 const RESUME_REASONS: ResumeReason[] = ['last', 'replaced', 'first'];
 const OWNED_ENROLLMENT_STATUSES = ['active', 'completed'] as const;
+
+/** API-229 — MOD-21: the subjects of the school have their own page, «مدرستي». */
+export class ListMyLearningQueryDto {
+  @ApiPropertyOptional({
+    enum: SCHOOL_SCOPES,
+    default: 'include',
+    description: '`include` (default) lists every enrollment, `exclude` leaves out the subjects of the school, `only` lists them alone',
+  })
+  @IsOptional()
+  @IsIn(SCHOOL_SCOPES)
+  school?: SchoolScope;
+}
 
 export type CompletionSource = (typeof COMPLETION_SOURCES)[number];
 export type OwnedEnrollmentStatus = (typeof OWNED_ENROLLMENT_STATUSES)[number];
@@ -72,7 +86,7 @@ export class MyLearningItemProgressDto {
   @ApiProperty({ type: String, format: 'date-time', nullable: true, description: 'ISO 8601; for a live lesson completed by attendance, the start of the earliest attended session' })
   completedAt: string | null;
 
-  @ApiProperty({ enum: COMPLETION_SOURCES, nullable: true, description: '`manual` (the button), `playback` (enough of the medium played) or `attendance` (computed for a live lesson, never stored); null until completed' })
+  @ApiProperty({ enum: COMPLETION_SOURCES, nullable: true, description: '`manual` (API-234: the button, or the page’s tracking of a YouTube video), `playback` (enough of the medium played) or `attendance` (computed for a live lesson, never stored); null until completed' })
   completionSource: CompletionSource | null;
 
   @ApiProperty({ type: 'integer', nullable: true, description: 'Resume point of a played medium, in seconds; null before any playback save' })
@@ -462,6 +476,9 @@ export class LearningResumeDto {
 export class LearningWorkspaceDto {
   @ApiProperty({ type: () => LearningWorkspaceCourseDto })
   course: LearningWorkspaceCourseDto;
+
+  @ApiProperty({ description: 'MOD-21: the course is a subject of the caller’s school section (its page is «مدرستي», and finishing its lessons completes no course)' })
+  isSchoolSubject: boolean;
 
   @ApiProperty({ type: () => LearningWorkspaceEnrollmentDto, description: 'The caller’s enrollment that opens the course (an active one first, then the newest)' })
   enrollment: LearningWorkspaceEnrollmentDto;

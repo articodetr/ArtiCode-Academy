@@ -181,7 +181,7 @@ export function GlobalSearch() {
       // classes (D-R16) are found there, under that name.
       if (!readers.courses && viewer && teachesOnly(viewer) && can('classes')) {
         readers.courses = () =>
-          listClasses({ q: trimmed.slice(0, 100), limit: 5 }, signal).then((list) =>
+          listClasses({ q: trimmed.slice(0, 100), school: 'exclude', limit: 5 }, signal).then((list) =>
             list.items.map((item) => ({ key: `k:${item.id}`, group: 'courses', title: localizedLabel(item.name, language), subtitle: localizedLabel(item.course.name, language), path: openPath('/classes', item.id), icon: GROUP_ICONS.courses })),
           )
       }

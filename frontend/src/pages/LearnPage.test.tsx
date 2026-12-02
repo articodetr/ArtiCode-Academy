@@ -5,13 +5,14 @@
 // TEST-263 (LRN-T06) — the class sessions under the levels (D-R143), a level
 // that opens on a date (D-R145): its lessons listed, not links, the steps
 // toward them disabled, and a 403 level_not_open back to the resume target.
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+// TEST-365 — «إكمال الدرس» under a text, PDF, image or file lesson (D-R178).
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { CompletionResult, LearningItem, LearningWorkspace } from '../api/learning'
-import { makeItem, makeProgress, makeSession, makeWorkspace, withSecondLevelClosed } from '../learn/learn.fixtures'
+import type { CompletionResult, LearningItem, LearningItemKind, LearningWorkspace } from '../api/learning'
+import { makeCounts, makeItem, makeProgress, makeSession, makeWorkspace, withSecondLevelClosed } from '../learn/learn.fixtures'
 import type { FixtureItemId } from '../learn/learn.fixtures'
 import { formatLessonTimes } from '../lessons/lessons.format'
-import { formatDay } from '../users/users.format'
+import { formatDateTime, formatDay } from '../users/users.format'
 import { makeAcademy } from '../test/academy'
 import { jsonResponse, mockFetch } from '../test/http'
 import { LocationProbe } from '../test/LocationProbe'
@@ -24,6 +25,8 @@ interface Server {
   complete?: (itemId: string) => CompletionResult | Response
   /** Called after a completion answers: the next workspace read returns this. */
   afterComplete?: LearningWorkspace
+  /** That read answers only once this resolves, so a test sees what the completion's own answer moved. */
+  hold?: Promise<void>
 }
 
 interface Call {
@@ -40,7 +43,10 @@ function serve(server: Server) {
     calls.push({ method, path })
     if (path === '/api/academy') return jsonResponse(200, makeAcademy())
     if (path === '/api/me/learning/courses/c1') {
-      if (completed && server.afterComplete) return jsonResponse(200, server.afterComplete)
+      if (completed && server.afterComplete) {
+        const answer = jsonResponse(200, server.afterComplete)
+        return server.hold ? server.hold.then(() => answer) : answer
+      }
       return server.workspace instanceof Response ? server.workspace.clone() : jsonResponse(200, server.workspace)
     }
     const match = path.match(/^\/api\/me\/learning\/items\/([^/]+)(?:\/(visit|complete))?$/)
@@ -91,6 +97,7 @@ function renderLearn(route: string) {
 
 const curriculum = () => screen.getByRole('navigation', { name: 'محتوى الدورة' })
 const lessonHeading = () => screen.getByRole('heading', { level: 1 })
+const completeButton = () => screen.getByText('إكمال الدرس').closest('button')!
 
 function forbidden(reason: 'pending' | 'not_enrolled') {
   return jsonResponse(403, { statusCode: 403, code: 'not_enrolled', message: 'No active or completed enrollment', courseId: 'c1', reason })
@@ -189,7 +196,7 @@ describe('LearnPage — the course player (TEST-251)', () => {
     expect(server.count('GET', '/api/me/learning/courses/c1')).toBe(1)
     // A completed lesson stays completed on review.
     expect(screen.getByText('مكتمل', { selector: 'strong' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'تحديد كمكتمل' })).not.toBeInTheDocument()
+    expect(screen.queryByText('إكمال الدرس')).not.toBeInTheDocument()
   })
 
   it('moves previous/next across the level boundary and opens the new level', async () => {
@@ -241,17 +248,21 @@ describe('LearnPage — the course player (TEST-251)', () => {
     await waitFor(() => expect(lessonHeading()).toHaveTextContent('مقدمة الدورة'))
   })
 
-  it('offers no completion button and sends no completion of its own, but keeps the lesson’s resources (AHMED-TT-1, the decision of 2026-11-29)', async () => {
+  it('keeps the lesson’s resources under it, after «إكمال الدرس», and completes nothing by opening the lesson', async () => {
     const server = serve({
       workspace: makeWorkspace(),
       items: allItems({ i3: { resources: [{ title: { ar: 'كتاب الدورة' }, url: 'https://files.example.org/book.pdf' }] } }),
     })
     renderLearn('/learn/c1/i3')
     await waitFor(() => expect(lessonHeading()).toHaveTextContent('دليل الدورة'))
-    expect(screen.queryByRole('button', { name: 'تحديد كمكتمل' })).not.toBeInTheDocument()
-    // The lesson completes by itself (a measured medium or the attendance); its resources — a book to download — stay under it.
+    // The document, then the button under it, then the resources — a book to download.
+    const book = screen.getByRole('link', { name: /كتاب الدورة/ })
+    expect(book).toHaveAttribute('href', 'https://files.example.org/book.pdf')
     expect(screen.getByRole('heading', { name: 'الموارد' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /كتاب الدورة/ })).toHaveAttribute('href', 'https://files.example.org/book.pdf')
+    const button = completeButton()
+    expect(screen.getByRole('link', { name: /فتح المستند/ }).compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(button.compareDocumentPosition(book) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await waitFor(() => expect(server.count('POST', '/api/me/learning/items/i3/visit')).toBe(1))
     expect(server.count('POST', '/api/me/learning/items/i3/complete')).toBe(0)
   })
 
@@ -286,6 +297,8 @@ describe('LearnPage — the course player (TEST-251)', () => {
     expect(frame).toHaveAttribute('referrerpolicy', 'strict-origin-when-cross-origin')
     expect(screen.getByRole('progressbar', { name: 'نسبة المشاهدة' })).toHaveAttribute('aria-valuenow', '0')
     expect(screen.queryByText('لا تُقاس مشاهدة هذا الفيديو، فلا يكتمل الدرس منه تلقائياً.')).not.toBeInTheDocument()
+    // It completes by its watched share, never by the button.
+    expect(screen.queryByText('إكمال الدرس')).not.toBeInTheDocument()
   })
 
   it('opens a PDF in a new tab instead of framing it', async () => {
@@ -329,7 +342,171 @@ describe('LearnPage — the course player (TEST-251)', () => {
     expect(video).toHaveAttribute('preload', 'metadata')
     expect(screen.queryByText('يكتمل الدرس بعد مشاهدة 90٪ منه')).not.toBeInTheDocument()
     expect(screen.getByText('شاهدت 40٪ منه حتى الآن')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'تحديد كمكتمل' })).not.toBeInTheDocument()
+    expect(screen.queryByText('إكمال الدرس')).not.toBeInTheDocument()
+  })
+})
+
+describe('LearnPage — «إكمال الدرس» (TEST-365)', () => {
+  const DONE_AT = '2026-11-19T09:00:00.000Z'
+  const DONE = makeProgress({ state: 'completed', completedAt: DONE_AT, completionSource: 'manual' })
+  const COMPLETE = '/api/me/learning/items/i3/complete'
+  const lessonLink = () => within(curriculum()).getByRole('link', { name: /دليل الدورة/ })
+  const COURSE_DONE = 'أتممت جميع دروس الدورة المطلوبة'
+
+  beforeEach(() => window.sessionStorage.clear())
+
+  /** The fixture workspace with its third lesson of `kind`, completed or not. */
+  function workspaceWith(kind: LearningItemKind, completed: boolean): LearningWorkspace {
+    const workspace = makeWorkspace()
+    const second = workspace.sections[1]!
+    second.items[0] = { ...second.items[0]!, kind, ...(completed ? { state: 'completed', completedAt: DONE_AT } : {}) }
+    if (!completed) return workspace
+    second.progress = makeCounts({ total: 2, required: 1, completed: 1, completedRequired: 1, percent: 100, isComplete: true })
+    return { ...workspace, progress: makeCounts({ total: 4, required: 3, completed: 2, completedRequired: 2, percent: 66 }) }
+  }
+
+  it.each<[LearningItemKind, LearningItem['content']]>([
+    ['text', { body: { ar: 'نص الدرس' } }],
+    ['pdf', { url: 'https://files.example.org/guide.pdf' }],
+    ['image', { url: 'https://files.example.org/map.png', alt: { ar: 'خريطة' } }],
+    ['file', { url: 'https://files.example.org/sheet.docx', fileName: 'sheet.docx' }],
+  ])('completes a %s lesson with one request: the sidebar, the level and the course move with its answer', async (kind, content) => {
+    const after = workspaceWith(kind, true)
+    let release: () => void = () => undefined
+    const server = serve({
+      workspace: workspaceWith(kind, false),
+      items: allItems({ i3: { kind, content } }),
+      afterComplete: after,
+      hold: new Promise<void>((resolve) => {
+        release = resolve
+      }),
+      complete: () => ({ progress: DONE, section: after.sections[1]!.progress, course: after.progress, completedNow: true, certificate: null }),
+    })
+    renderLearn('/learn/c1/i3')
+    await waitFor(() => expect(lessonHeading()).toHaveTextContent('دليل الدورة'))
+    expect(screen.getByTestId('learn-course-percent')).toHaveTextContent('33٪')
+    expect(lessonLink()).toHaveAccessibleName(/لم يبدأ|قيد التقدّم/)
+    expect(within(curriculum()).getByRole('button', { name: /المستوى الثاني/ })).toHaveTextContent('0/2')
+
+    fireEvent.click(completeButton())
+
+    // The workspace is read again after it, but that read has not answered: this is the completion's own answer.
+    await waitFor(() => expect(screen.getByTestId('learn-course-percent')).toHaveTextContent('66٪'))
+    await waitFor(() => expect(server.count('GET', '/api/me/learning/courses/c1')).toBe(2))
+    const expectCompleted = () => {
+      expect(lessonLink()).toHaveAccessibleName(/مكتمل/)
+      expect(lessonLink().querySelector('.learn-state--completed .anticon-check-circle')).not.toBeNull()
+      expect(within(curriculum()).getByRole('button', { name: /المستوى الثاني/ })).toHaveTextContent('1/2')
+      expect(screen.getByText('مكتمل', { selector: 'strong' })).toBeInTheDocument()
+      expect(screen.getByText(`أُكمل في ${formatDateTime(DONE_AT, 'ar')}`)).toBeInTheDocument()
+      expect(screen.queryByText('إكمال الدرس')).not.toBeInTheDocument()
+      expect(screen.getByTestId('learn-course-percent')).toHaveTextContent('66٪')
+    }
+    expectCompleted()
+
+    await act(async () => release())
+    expectCompleted()
+    expect(server.count('POST', COMPLETE)).toBe(1)
+    expect(server.count('GET', '/api/me/learning/courses/c1')).toBe(2)
+    // The course is not complete: no confirmation.
+    expect(screen.queryByText(COURSE_DONE)).not.toBeInTheDocument()
+  })
+
+  it('reads a lesson completed before this visit as completed — after a reload or a new sign-in — and sends nothing', async () => {
+    const server = serve({ workspace: workspaceWith('pdf', true), items: allItems({ i3: { progress: DONE } }) })
+    renderLearn('/learn/c1/i3')
+    await waitFor(() => expect(lessonHeading()).toHaveTextContent('دليل الدورة'))
+
+    expect(screen.getByText('مكتمل', { selector: 'strong' })).toBeInTheDocument()
+    expect(screen.getByText(`أُكمل في ${formatDateTime(DONE_AT, 'ar')}`)).toBeInTheDocument()
+    expect(screen.getByTestId('learn-course-percent')).toHaveTextContent('66٪')
+    expect(lessonLink()).toHaveAccessibleName(/مكتمل/)
+    // The visit is still recorded; it never turns the lesson back, and nothing completes it again.
+    await waitFor(() => expect(server.count('POST', '/api/me/learning/items/i3/visit')).toBe(1))
+    expect(screen.getByText('مكتمل', { selector: 'strong' })).toBeInTheDocument()
+    expect(screen.queryByText('إكمال الدرس')).not.toBeInTheDocument()
+    expect(server.count('POST', COMPLETE)).toBe(0)
+  })
+
+  it('moves nothing when the server refuses the completion, and says why', async () => {
+    const server = serve({ workspace: workspaceWith('pdf', false), items: allItems(), complete: () => forbidden('not_enrolled') })
+    renderLearn('/learn/c1/i3')
+    await waitFor(() => expect(lessonHeading()).toHaveTextContent('دليل الدورة'))
+
+    fireEvent.click(completeButton())
+    expect(await screen.findByText('لم يعد هذا الدرس متاحاً لك.')).toBeInTheDocument()
+    expect(screen.getByTestId('learn-course-percent')).toHaveTextContent('33٪')
+    expect(lessonLink()).toHaveAccessibleName(/لم يبدأ|قيد التقدّم/)
+    expect(screen.queryByText('مكتمل', { selector: 'strong' })).not.toBeInTheDocument()
+    expect(completeButton()).toBeInTheDocument()
+    expect(server.count('GET', '/api/me/learning/courses/c1')).toBe(1)
+  })
+
+  it('offers no button under an audio lesson: it completes by being played', async () => {
+    const server = serve({
+      workspace: workspaceWith('audio', false),
+      items: allItems({
+        i3: {
+          kind: 'audio',
+          completionMode: 'playback',
+          content: { url: 'https://media.example.org/intro.mp3', durationSeconds: 120 },
+          progress: makeProgress({ state: 'in_progress', watchedSeconds: 30, watchedPercent: 25 }),
+        },
+      }),
+    })
+    const { container } = renderLearn('/learn/c1/i3')
+    await waitFor(() => expect(lessonHeading()).toHaveTextContent('دليل الدورة'))
+    expect(container.querySelector('audio')).toHaveAttribute('src', 'https://media.example.org/intro.mp3')
+    expect(screen.getByText('شاهدت 25٪ منه حتى الآن')).toBeInTheDocument()
+    expect(screen.queryByText('إكمال الدرس')).not.toBeInTheDocument()
+    expect(server.count('POST', COMPLETE)).toBe(0)
+  })
+
+  /** Two of the three required lessons are done; completing i3 completes the course. */
+  function lastLesson(isSchoolSubject: boolean) {
+    const before = makeWorkspace({ isSchoolSubject, progress: makeCounts({ total: 4, required: 3, completed: 2, completedRequired: 2, percent: 66 }) })
+    before.sections[0]!.items[1] = { ...before.sections[0]!.items[1]!, state: 'completed' }
+    const course = makeCounts({ total: 4, required: 3, completed: 3, completedRequired: 3, percent: 100, isComplete: true, completedAt: DONE_AT })
+    return serve({
+      workspace: before,
+      items: allItems(),
+      afterComplete: { ...before, progress: course },
+      complete: () => ({
+        progress: DONE,
+        section: makeCounts({ total: 2, required: 1, completed: 1, completedRequired: 1, percent: 100, isComplete: true }),
+        course,
+        completedNow: true,
+        certificate: null,
+      }),
+    })
+  }
+
+  it('confirms the course only once the server says it became complete', async () => {
+    lastLesson(false)
+    // Opening the last lesson of the course confirms nothing.
+    renderLearn('/learn/c1/i4')
+    await waitFor(() => expect(lessonHeading()).toHaveTextContent('قراءة إضافية'))
+    expect(screen.queryByText(COURSE_DONE)).not.toBeInTheDocument()
+
+    fireEvent.click(lessonLink())
+    await waitFor(() => expect(lessonHeading()).toHaveTextContent('دليل الدورة'))
+    fireEvent.click(completeButton())
+
+    const dialog = (await screen.findByText(COURSE_DONE)).closest('[role="dialog"]') as HTMLElement
+    expect(dialog).not.toBeNull()
+    fireEvent.click(within(dialog).getByText('العودة إلى دوراتي').closest('button')!)
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveAttribute('data-pathname', '/my-classes'))
+  })
+
+  it('confirms no course for a school subject, whose lessons go on all year (MOD-21)', async () => {
+    lastLesson(true)
+    renderLearn('/learn/c1/i3')
+    await waitFor(() => expect(lessonHeading()).toHaveTextContent('دليل الدورة'))
+    fireEvent.click(completeButton())
+
+    await waitFor(() => expect(screen.getByTestId('learn-course-percent')).toHaveTextContent('100٪'))
+    expect(screen.getByText('مكتمل', { selector: 'strong' })).toBeInTheDocument()
+    expect(screen.queryByText(COURSE_DONE)).not.toBeInTheDocument()
   })
 })
 

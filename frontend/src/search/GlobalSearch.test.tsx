@@ -53,7 +53,7 @@ describe('GlobalSearch (redesign)', () => {
     fireEvent.change(input, { target: { value: 'فاتوره' } })
     expect(await screen.findByText(ar.nav.payments)).toBeInTheDocument()
   })
-  it('searches no classes and offers no class action or page, even to a holder of every classes key (2026-11-26)', async () => {
+  it('searches no classes and offers no class action nor the page of the classes, even to a holder of every classes key (2026-11-26; the school’s page is its own — MOD-21)', async () => {
     const urls = mockApi()
     renderWithProviders(<GlobalSearch />, { auth: makeAuth({ user: makeUser({ permissions: ['classes.read', 'classes.manage', 'classes.teachers.assign', 'courses.read'] }) }), route: '/' })
     fireEvent.click(screen.getByLabelText(ar.search.open))

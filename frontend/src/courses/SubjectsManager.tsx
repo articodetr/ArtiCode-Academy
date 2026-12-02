@@ -1,8 +1,8 @@
-// The «المواد» (school subjects) tab of the courses page (PORTAL-04), for holders of `courses.manage` — a mirror of
-// LevelsManager: the ordered table (GET /api/subjects, the manager view with course counts), create/edit through
-// SubjectModal, up/down arrows that send the whole new order (PUT /api/subjects/order), and delete — refused for a
-// subject in use: the button is disabled with the reason, and a stale count still gets the server's `subject_in_use`
-// message. Rows come from server answers only.
+// The subjects list (PORTAL-04), for holders of `courses.manage` — since MOD-21 the «المواد الدراسية» tab of «الفصول
+// الدراسية»: one definition (a name and a description) serves every section and course. The ordered table (GET
+// /api/subjects, the manager view with its uses), create/edit through SubjectModal, up/down arrows that send the whole
+// new order (PUT /api/subjects/order), and delete — refused for a subject in use: the button is disabled with the
+// reason, and a stale count still gets the server's `subject_in_use` message. Rows come from server answers only.
 import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import { Alert, App, Button, Card, Flex, Popconfirm, Space, Table, Tooltip, Typography } from 'antd'
 import type { TableProps } from 'antd'
@@ -15,12 +15,12 @@ import { useLocalized } from '../i18n/useLocalized'
 import { localizedLabel } from '../users/users.format'
 import { describeCoursesFailure, failureMessage } from './courses.errors'
 import { SubjectModal } from './SubjectModal'
-import { moveSubject } from './subjects.form'
+import { moveSubject, subjectUses } from './subjects.form'
 import type { SubjectsState } from './useSubjects'
 
 interface SubjectsManagerProps {
   state: SubjectsState
-  /** Called after every successful write (the course drawer shows subject names). */
+  /** Called after every successful write (the page's counts follow). */
   onChanged?: () => void
 }
 
@@ -77,50 +77,53 @@ export function SubjectsManager({ state, onChanged }: SubjectsManagerProps) {
   const columns: TableProps<Subject>['columns'] = [
     { title: t('courses.subjects.columns.order'), key: 'order', width: 56, render: (_, _row, index) => index + 1 },
     {
-      title: t('courses.subjects.columns.code'),
-      key: 'code',
+      title: t('courses.subjects.columns.name'),
+      key: 'name',
       render: (_, row) => (
-        <Typography.Text strong>
-          <bdi dir="ltr">{row.code}</bdi>
-        </Typography.Text>
+        <Flex vertical>
+          <Typography.Text strong>
+            <bdi>{localizedLabel(row.name, language)}</bdi>
+          </Typography.Text>
+          {row.description ? <Typography.Text type="secondary">{localizedLabel(row.description, language)}</Typography.Text> : null}
+        </Flex>
       ),
     },
-    { title: t('courses.subjects.columns.name'), key: 'name', render: (_, row) => localizedLabel(row.name, language) },
     { title: t('courses.subjects.columns.status'), key: 'status', render: (_, row) => <StatusTag value={row.isActive ? 'active' : 'inactive'} /> },
+    { title: t('courses.subjects.columns.sectionCount'), key: 'sectionCount', render: (_, row) => row.sectionCount ?? '—' },
     { title: t('courses.subjects.columns.courseCount'), key: 'courseCount', render: (_, row) => row.courseCount ?? '—' },
     {
       title: t('common.actions'),
       key: 'actions',
       render: (_, row, index) => {
-        const inUse = (row.courseCount ?? 0) > 0
-        const deleteLabel = `${t('courses.subjects.delete')}: ${row.code}`
+        const inUse = subjectUses(row) > 0
+        const name = localizedLabel(row.name, language)
+        const deleteLabel = `${t('courses.subjects.delete')}: ${name}`
         return (
           <Space size={4} wrap>
             <Button
               size="small"
               icon={<ArrowUpOutlined />}
-              aria-label={`${t('courses.subjects.moveUp')}: ${row.code}`}
+              aria-label={`${t('courses.subjects.moveUp')}: ${name}`}
               disabled={busy || index === 0}
               onClick={() => void move(index, -1)}
             />
             <Button
               size="small"
               icon={<ArrowDownOutlined />}
-              aria-label={`${t('courses.subjects.moveDown')}: ${row.code}`}
+              aria-label={`${t('courses.subjects.moveDown')}: ${name}`}
               disabled={busy || index === subjects.length - 1}
               onClick={() => void move(index, 1)}
             />
-            <Button size="small" icon={<EditOutlined />} aria-label={`${t('common.edit')}: ${row.code}`} disabled={busy} onClick={() => setEditing(row)} />
+            <Button size="small" icon={<EditOutlined />} aria-label={`${t('common.edit')}: ${name}`} disabled={busy} onClick={() => setEditing(row)} />
             {inUse ? (
-              // A number, so i18next picks the plural form: «تستخدمها دورة واحدة».
-              <Tooltip title={t('courses.errors.subject_in_use', { count: row.courseCount ?? 0 })}>
+              <Tooltip title={t('courses.errors.subject_in_use')}>
                 <span>
                   <Button size="small" danger icon={<DeleteOutlined />} aria-label={deleteLabel} disabled />
                 </span>
               </Tooltip>
             ) : (
               <Popconfirm
-                title={t('courses.subjects.deleteConfirm', { name: localizedLabel(row.name, language) })}
+                title={t('courses.subjects.deleteConfirm', { name })}
                 okText={t('courses.subjects.delete')}
                 okButtonProps={{ danger: true }}
                 cancelText={t('common.cancel')}
@@ -162,7 +165,7 @@ export function SubjectsManager({ state, onChanged }: SubjectsManagerProps) {
 
       {/* Mounted per session: its form starts from the chosen subject, never from the values of an earlier session. */}
       {editing !== null ? (
-        <SubjectModal takenCodes={subjects.map((item) => item.code)} key={editing === 'new' ? 'new' : editing.id} open subject={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={saved} />
+        <SubjectModal key={editing === 'new' ? 'new' : editing.id} open subject={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={saved} />
       ) : null}
     </Card>
   )

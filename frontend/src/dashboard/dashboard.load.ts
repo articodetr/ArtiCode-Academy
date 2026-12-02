@@ -27,7 +27,8 @@ async function loadClassesIn(status: ClassStatus, signal: AbortSignal): Promise<
   const items: AcademyClass[] = []
   let cursor: string | undefined
   for (let page = 0; page < MAX_PAGES; page += 1) {
-    const answer = await listClasses({ status, limit: 100, cursor }, signal)
+    // MOD-21: a class of a school subject has no seats to fill; the school has its own pages.
+    const answer = await listClasses({ status, school: 'exclude', limit: 100, cursor }, signal)
     items.push(...answer.items)
     if (!answer.nextCursor) break
     cursor = answer.nextCursor

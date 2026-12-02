@@ -14,6 +14,7 @@ import type { ClassRow } from './catalog.service.js';
 import { catalogError } from './catalog.errors.js';
 import { nextStartsOn } from './catalog.policy.js';
 import { PUBLIC_CATALOG_PAGE_DEFAULT } from './public-catalog.dto.js';
+import { NOT_SCHOOL_COURSE } from '../school/school.policy.js';
 import type { ListPublicCatalogQueryDto, PublicCatalogCourseDetailDto, PublicCatalogCourseDto, PublicCatalogListDto } from './public-catalog.dto.js';
 
 type Db = PrismaService['db'];
@@ -51,7 +52,8 @@ export class PublicCatalogService {
     const db = this.prisma.db;
     const academy = await this.assertPublic(db);
     const limit = query.limit ?? PUBLIC_CATALOG_PAGE_DEFAULT;
-    const filters: Prisma.CourseWhereInput[] = [{ status: 'published' }];
+    // MOD-21: the hidden course of a school subject is never in a catalog.
+    const filters: Prisma.CourseWhereInput[] = [{ status: 'published' }, NOT_SCHOOL_COURSE];
     if (query.subjectId) filters.push({ subjectId: query.subjectId });
     if (query.q) filters.push(await courseSearchFilter(db, query.q));
     // PORTAL-01 (#205): the `pricing` and `available` filters of API-219, with the same meaning.
@@ -77,7 +79,7 @@ export class PublicCatalogService {
     const db = this.prisma.db;
     const academy = await this.assertPublic(db);
     const row = await db.course.findFirst({
-      where: { id, status: 'published' },
+      where: { id, status: 'published', ...NOT_SCHOOL_COURSE },
       select: { ...COURSE_CARD_SELECT, description: true, minAge: true, maxAge: true },
     });
     if (!row) throw catalogError.courseNotFound(id);

@@ -1,5 +1,5 @@
-// PORTAL-04 — the «المواد» tab of the courses page (a mirror of LevelsManager.test.tsx): the list in order, create,
-// the smallest PATCH, the order, delete — refused while a course uses the subject.
+// PORTAL-04 — the subjects list (since MOD-21 the «المواد الدراسية» tab of «الفصول الدراسية»): the list in order,
+// create, the smallest PATCH, the order, delete — refused while a course or a school section uses the subject.
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -48,44 +48,46 @@ function bodyRows() {
   return rows.filter((row) => row.textContent && row.textContent.trim() !== '')
 }
 
-const codesOnScreen = () => bodyRows().map((row) => within(row).getByText(/^(PROG|MATH|ART)$/).textContent)
+const namesOnScreen = () => bodyRows().map((row) => within(row).getByText(/^(البرمجة|الرياضيات|الفنون)$/).textContent)
 const writesOf = (calls: Call[]) => calls.filter((call) => call.method !== 'GET')
 
 describe('SubjectsManager (PORTAL-04)', () => {
-  it('lists the subjects from GET /api/subjects in order with status and course counts; one in use cannot be deleted', async () => {
-    const { calls } = mockSubjectsApi(THREE_SUBJECTS(), () => jsonResponse(500, {}))
+  it('lists the subjects from GET /api/subjects in order with their description, state and uses; one in use cannot be deleted', async () => {
+    const [prog, math, art] = THREE_SUBJECTS()
+    const { calls } = mockSubjectsApi([prog!, { ...math!, description: { ar: 'الأعداد والهندسة' } }, { ...art!, sectionCount: 2 }], () => jsonResponse(500, {}))
     renderManager()
 
-    expect(await screen.findByText('MATH')).toBeInTheDocument()
+    expect(await screen.findByText('الرياضيات')).toBeInTheDocument()
     expect(calls[0]).toEqual({ method: 'GET', url: '/api/subjects', body: undefined })
-    expect(codesOnScreen()).toEqual(['PROG', 'MATH', 'ART'])
+    expect(namesOnScreen()).toEqual(['البرمجة', 'الرياضيات', 'الفنون'])
     const rows = bodyRows()
-    expect(within(rows[0]!).getByText('البرمجة')).toBeInTheDocument()
+    expect(within(rows[1]!).getByText('الأعداد والهندسة')).toBeInTheDocument()
     expect(within(rows[2]!).getByText(ar.labels.inactive)).toBeInTheDocument()
-    expect(screen.getByLabelText(`${sub.delete}: PROG`)).toBeDisabled()
-    expect(screen.getByLabelText(`${sub.delete}: MATH`)).toBeEnabled()
-    expect(screen.getByLabelText(`${sub.moveUp}: PROG`)).toBeDisabled()
-    expect(screen.getByLabelText(`${sub.moveDown}: ART`)).toBeDisabled()
+    // A course uses the first one, two school sections the third (MOD-21).
+    expect(screen.getByLabelText(`${sub.delete}: البرمجة`)).toBeDisabled()
+    expect(screen.getByLabelText(`${sub.delete}: الرياضيات`)).toBeEnabled()
+    expect(screen.getByLabelText(`${sub.delete}: الفنون`)).toBeDisabled()
+    expect(screen.getByLabelText(`${sub.moveUp}: البرمجة`)).toBeDisabled()
+    expect(screen.getByLabelText(`${sub.moveDown}: الفنون`)).toBeDisabled()
   })
 
-  it('creates a subject through the modal (POST with the normalised body) and appends the server row', async () => {
+  it('creates a subject from a name and a description (POST without a code) and appends the server row', async () => {
     const created = makeSubject({ id: '0193a000-0000-7000-8000-00000000a009', code: 'SCI', name: { ar: 'العلوم' }, sortOrder: 3, courseCount: 0 })
     const { calls } = mockSubjectsApi(THREE_SUBJECTS(), () => jsonResponse(201, created))
     renderManager()
-    await screen.findByText('MATH')
+    await screen.findByText('الرياضيات')
 
     fireEvent.click(screen.getByText(sub.add).closest('button')!)
     const dialog = (await screen.findByText(sub.createTitle)).closest('[role="dialog"]') as HTMLElement
-    // A subject has no description.
-    expect(within(dialog).queryByLabelText(ar.courses.levels.fields.descriptionAr)).not.toBeInTheDocument()
-    // A new one starts with a generated code (CH-0372): the user replaces it with their own.
-    await userEvent.clear(within(dialog).getByLabelText(sub.fields.code))
-    await userEvent.type(within(dialog).getByLabelText(sub.fields.code), 'sci')
-    await userEvent.type(within(dialog).getByLabelText(sub.fields.nameAr), 'العلوم')
+    // A blank name sends nothing.
+    fireEvent.click(within(dialog).getByText(sub.create).closest('button')!)
+    expect(await within(dialog).findByText(sub.validation.nameRequired)).toBeInTheDocument()
+    await userEvent.type(within(dialog).getByLabelText(sub.fields.name), 'العلوم')
+    await userEvent.type(within(dialog).getByLabelText(sub.fields.description), 'الطبيعة')
     fireEvent.click(within(dialog).getByText(sub.create).closest('button')!)
 
-    expect(await screen.findByText('SCI')).toBeInTheDocument()
-    expect(writesOf(calls)).toEqual([{ method: 'POST', url: '/api/subjects', body: { code: 'SCI', name: { ar: 'العلوم' } } }])
+    expect(await screen.findByText('العلوم')).toBeInTheDocument()
+    expect(writesOf(calls)).toEqual([{ method: 'POST', url: '/api/subjects', body: { name: { ar: 'العلوم' }, description: { ar: 'الطبيعة' } } }])
     expect(bodyRows()).toHaveLength(4)
     expect(await screen.findByText('تم إنشاء المادة «العلوم»')).toBeInTheDocument()
   })
@@ -94,76 +96,76 @@ describe('SubjectsManager (PORTAL-04)', () => {
     const subjects = THREE_SUBJECTS()
     const { calls } = mockSubjectsApi(subjects, (_method, _url, body) => jsonResponse(200, { ...subjects[1]!, ...(body as object), updatedAt: '2026-11-24T12:00:00.000Z' }))
     renderManager()
-    await screen.findByText('MATH')
+    await screen.findByText('الرياضيات')
 
-    fireEvent.click(screen.getByLabelText(`${ar.common.edit}: MATH`))
+    fireEvent.click(screen.getByLabelText(`${ar.common.edit}: الرياضيات`))
     let dialog = (await screen.findByText('تعديل المادة «الرياضيات»')).closest('[role="dialog"]') as HTMLElement
-    const english = within(dialog).getByLabelText(sub.fields.nameEn)
-    await userEvent.clear(english)
-    await userEvent.type(english, 'Maths')
+    const name = within(dialog).getByLabelText(sub.fields.name)
+    await userEvent.clear(name)
+    await userEvent.type(name, 'الحساب')
     fireEvent.click(within(dialog).getByText(ar.common.save).closest('button')!)
     expect(await screen.findByText(sub.saved)).toBeInTheDocument()
-    expect(writesOf(calls)).toEqual([{ method: 'PATCH', url: `/api/subjects/${SUBJECT_IDS[1]}`, body: { name: { ar: 'الرياضيات', en: 'Maths' } } }])
+    // The English name the form does not show travels with the new Arabic one.
+    expect(writesOf(calls)).toEqual([{ method: 'PATCH', url: `/api/subjects/${SUBJECT_IDS[1]}`, body: { name: { ar: 'الحساب', en: 'Mathematics' } } }])
 
-    fireEvent.click(screen.getByLabelText(`${ar.common.edit}: ART`))
+    fireEvent.click(screen.getByLabelText(`${ar.common.edit}: الفنون`))
     dialog = (await screen.findByText('تعديل المادة «الفنون»')).closest('[role="dialog"]') as HTMLElement
     fireEvent.click(within(dialog).getByText(ar.common.save).closest('button')!)
     expect(await screen.findByText(sub.nothingChanged)).toBeInTheDocument()
     expect(writesOf(calls)).toHaveLength(1)
   })
 
-  it('shows a taken code on the code field and keeps the modal open', async () => {
-    mockSubjectsApi(THREE_SUBJECTS(), () => jsonResponse(409, { statusCode: 409, code: 'subject_code_taken', subjectCode: 'MATH', message: 'taken' }))
+  it('shows a refusal inside the modal and keeps it open with what was typed', async () => {
+    mockSubjectsApi(THREE_SUBJECTS(), () => jsonResponse(403, { statusCode: 403, code: 'permission_denied', missing: ['courses.manage'], message: 'no' }))
     renderManager()
-    await screen.findByText('MATH')
+    await screen.findByText('الرياضيات')
 
     fireEvent.click(screen.getByText(sub.add).closest('button')!)
     const dialog = (await screen.findByText(sub.createTitle)).closest('[role="dialog"]') as HTMLElement
-    await userEvent.type(within(dialog).getByLabelText(sub.fields.code), 'math')
-    await userEvent.type(within(dialog).getByLabelText(sub.fields.nameAr), 'رياضيات')
+    await userEvent.type(within(dialog).getByLabelText(sub.fields.name), 'العلوم')
     fireEvent.click(within(dialog).getByText(sub.create).closest('button')!)
-    expect(await within(dialog).findByText(ar.courses.errors.subject_code_taken)).toBeInTheDocument()
+    expect(await within(dialog).findByRole('alert')).toBeInTheDocument()
+    expect(within(dialog).getByLabelText(sub.fields.name)).toHaveValue('العلوم')
   })
 
   it('moves a subject down by sending the complete new order and shows the order the server returns', async () => {
     const [prog, math, art] = THREE_SUBJECTS()
     const { calls } = mockSubjectsApi([prog!, math!, art!], () => jsonResponse(200, { items: [math!, prog!, art!] }))
     renderManager()
-    await screen.findByText('MATH')
+    await screen.findByText('الرياضيات')
 
-    fireEvent.click(screen.getByLabelText(`${sub.moveDown}: PROG`))
+    fireEvent.click(screen.getByLabelText(`${sub.moveDown}: البرمجة`))
     await waitFor(() => expect(writesOf(calls)).toEqual([{ method: 'PUT', url: '/api/subjects/order', body: { subjectIds: [SUBJECT_IDS[1], SUBJECT_IDS[0], SUBJECT_IDS[2]] } }]))
-    await waitFor(() => expect(codesOnScreen()).toEqual(['MATH', 'PROG', 'ART']))
+    await waitFor(() => expect(namesOnScreen()).toEqual(['الرياضيات', 'البرمجة', 'الفنون']))
     expect(await screen.findByText(sub.reordered)).toBeInTheDocument()
   })
 
   it('deletes an unused subject after confirmation and drops its row', async () => {
     const { calls } = mockSubjectsApi(THREE_SUBJECTS(), () => jsonResponse(204))
     renderManager()
-    await screen.findByText('MATH')
+    await screen.findByText('الرياضيات')
 
-    fireEvent.click(screen.getByLabelText(`${sub.delete}: MATH`))
+    fireEvent.click(screen.getByLabelText(`${sub.delete}: الرياضيات`))
     const popup = (await screen.findByText('حذف المادة «الرياضيات» نهائياً؟')).closest('.ant-popover') as HTMLElement
     fireEvent.click(within(popup).getByText(sub.delete).closest('button')!)
 
-    await waitFor(() => expect(screen.queryByText('MATH')).not.toBeInTheDocument())
+    await waitFor(() => expect(bodyRows()).toHaveLength(2))
     expect(writesOf(calls)).toEqual([{ method: 'DELETE', url: `/api/subjects/${SUBJECT_IDS[1]}`, body: undefined }])
     expect(await screen.findByText(sub.deleted)).toBeInTheDocument()
   })
 
-  it('shows the subject_in_use refusal with its count when the local count was stale, then reloads the list', async () => {
+  it('shows the subject_in_use refusal when the local count was stale, then reloads the list', async () => {
     const { calls, state } = mockSubjectsApi(THREE_SUBJECTS(), () => jsonResponse(409, { statusCode: 409, code: 'subject_in_use', courseCount: 2, message: 'in use' }))
     renderManager()
-    await screen.findByText('MATH')
-    state.current = THREE_SUBJECTS().map((subject) => (subject.code === 'MATH' ? { ...subject, courseCount: 2 } : subject))
+    await screen.findByText('الرياضيات')
+    state.current = THREE_SUBJECTS().map((subject) => (subject.code === 'MATH' ? { ...subject, sectionCount: 2 } : subject))
 
-    fireEvent.click(screen.getByLabelText(`${sub.delete}: MATH`))
+    fireEvent.click(screen.getByLabelText(`${sub.delete}: الرياضيات`))
     const popup = (await screen.findByText('حذف المادة «الرياضيات» نهائياً؟')).closest('.ant-popover') as HTMLElement
     fireEvent.click(within(popup).getByText(sub.delete).closest('button')!)
 
-    // The count in its Arabic plural form: 2 → «دورتان».
-    expect(await screen.findByText('لا تُحذف هذه المادة: تستخدمها دورتان. عطّلها بدلاً من ذلك.')).toBeInTheDocument()
+    expect(await screen.findByText(ar.courses.errors.subject_in_use)).toBeInTheDocument()
     await waitFor(() => expect(calls.filter((call) => call.method === 'GET')).toHaveLength(2))
-    await waitFor(() => expect(screen.getByLabelText(`${sub.delete}: MATH`)).toBeDisabled())
+    await waitFor(() => expect(screen.getByLabelText(`${sub.delete}: الرياضيات`)).toBeDisabled())
   })
 })

@@ -10,11 +10,15 @@ import { deviceTimeZone } from '../timetable/timetable.settings'
  * The frontend path in `data.link`, when it is one: an absolute path of this
  * app (`/my-assignments`), never another origin (`//evil`, `https:`) — the
  * server writes only its own paths, the screen trusts no other.
+ *
+ * MOD-21 gave `/my-school` to the school. The notifications about a course's new lessons that were stored before it
+ * still name that path; they open «دوراتي», where the course is, like the ones stored since (`/my-courses`).
  */
-export function notificationLink(data: Record<string, unknown> | null | undefined): string | null {
+export function notificationLink(data: Record<string, unknown> | null | undefined, eventKey?: string): string | null {
   const link = data?.link
   if (typeof link !== 'string') return null
   if (!link.startsWith('/') || link.startsWith('//') || link.includes('\\')) return null
+  if (eventKey === 'curriculum.lessons_published' && link === '/my-school') return '/my-classes'
   return link
 }
 

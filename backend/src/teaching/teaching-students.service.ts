@@ -4,6 +4,7 @@ import { readLocalizedText } from '../authorization/localized-text.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { GradebookService } from '../grades/gradebook.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { taughtClassWhere } from '../school/school.policy.js';
 import { escapeLikePattern } from '../users/users.validation.js';
 import type {
   ListTeachingStudentsQueryDto,
@@ -65,7 +66,7 @@ function addRecord(tally: AttendanceTally, status: string): void {
 
 /** Enrollments in the classes the caller teaches (lead or assistant), of a student who is not deleted. */
 function taughtWhere(callerId: string): Prisma.EnrollmentWhereInput {
-  return { class: { teachers: { some: { teacherUserId: callerId } } }, student: { deletedAt: null } };
+  return { class: taughtClassWhere(callerId), student: { deletedAt: null } };
 }
 
 /**

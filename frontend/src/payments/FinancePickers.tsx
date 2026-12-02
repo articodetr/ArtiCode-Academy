@@ -52,7 +52,8 @@ export function FinanceClassPicker({ initial, ...props }: FinancePickerProps) {
   const toOption = useToOption()
   const fetchOptions = useCallback(
     (q: string, signal: AbortSignal) =>
-      listClasses({ q, limit: OPTIONS_LIMIT }, signal).then((list) =>
+      // MOD-21: the subjects of the school are not billed as classes.
+      listClasses({ q, school: 'exclude', limit: OPTIONS_LIMIT }, signal).then((list) =>
         withInitial(
           list.items.map((cls) => ({ id: cls.id, code: cls.code, name: cls.name, courseId: cls.course.id })),
           q,

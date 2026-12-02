@@ -5,6 +5,7 @@
 // (D-R16) — the server decides.
 import { apiRequest } from './client'
 import type { CourseStatus } from './courses'
+import type { SchoolScope } from './school'
 import type { LocalizedLabel } from './users'
 
 export const CLASS_STATUSES = ['planned', 'open', 'running', 'completed', 'cancelled'] as const
@@ -71,6 +72,8 @@ export interface ListClassesParams {
   status?: ClassStatus
   /** Classes this user teaches (lead or assistant). */
   teacherId?: string
+  /** MOD-21: every class (default), without the classes of the school's subjects, or those alone. */
+  school?: SchoolScope
   sort?: ClassSortField
   order?: 'asc' | 'desc'
   /** 1–100, server default 20. */
@@ -129,6 +132,7 @@ export function classesListPath(params: ListClassesParams = {}): string {
   if (params.courseId) query.set('courseId', params.courseId)
   if (params.status) query.set('status', params.status)
   if (params.teacherId) query.set('teacherId', params.teacherId)
+  if (params.school) query.set('school', params.school)
   if (params.sort) query.set('sort', params.sort)
   if (params.order) query.set('order', params.order)
   if (params.limit !== undefined) query.set('limit', String(params.limit))

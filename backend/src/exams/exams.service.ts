@@ -17,6 +17,7 @@ import type { NotificationBatch } from '../notifications/notifications.service.j
 import { formatNumber } from '../notifications/notifications.templates.js';
 import { AutoCertificatesService } from '../certificates/auto-certificates.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { teachingRowWhere } from '../school/school.policy.js';
 import { toLocalizedText } from '../roles/roles.dto.js';
 import { displayTimeZone } from '../schedule/timetable.policy.js';
 import { ExamGradingService, GRADING_TX } from './exam-grading.service.js';
@@ -528,7 +529,7 @@ export class ExamsService {
     const klass = locked[0];
     if (!klass) throw gradesError.classNotFound(classId);
     if (!seesEveryClass(caller)) {
-      const assigned = await tx.classTeacher.findFirst({ where: { classId, teacherUserId: caller.id }, select: { classId: true } });
+      const assigned = await tx.classTeacher.findFirst({ where: { classId, ...teachingRowWhere(caller.id) }, select: { classId: true } });
       if (!assigned) throw gradesError.classNotFound(classId);
     }
     return klass;

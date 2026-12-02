@@ -4,6 +4,7 @@ import { readLocalizedText } from '../authorization/localized-text.js';
 import { relationOf, seesChildren } from '../enrollments/my-classes.policy.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { teachingRowWhere } from '../school/school.policy.js';
 import { SLOT_SELECT, toSlotDto } from './class-schedule.service.js';
 import { calendarDateIn } from './schedule.time.js';
 import type { AcademyScheduleDto, AcademyScheduleQueryDto, MyScheduleDto, MyScheduleItemDto, MyScheduleQueryDto, TimetableClassDto, TimetableSlotDto } from './timetable.dto.js';
@@ -115,7 +116,7 @@ export class TimetableService {
         where: { status: 'active', OR: owned },
         select: { classId: true, studentUserId: true, student: { select: { id: true, fullName: true, displayName: true } } },
       }),
-      this.prisma.db.classTeacher.findMany({ where: { teacherUserId: caller.id }, select: { classId: true } }),
+      this.prisma.db.classTeacher.findMany({ where: teachingRowWhere(caller.id), select: { classId: true } }),
     ]);
     return [
       ...enrollments.map((row) => ({ classId: row.classId, relation: relationOf(row.studentUserId, caller.id), student: row.student })),

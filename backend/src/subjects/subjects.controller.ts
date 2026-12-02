@@ -112,13 +112,13 @@ export class SubjectsController {
   @ApiOperation({
     summary: 'Delete a subject',
     description:
-      'Deletes a subject that no course uses, with the audit event `subjects.deleted` in the same transaction; a subject in use answers `subject_in_use` ' +
+      'Deletes a subject that no course and no school section uses, with the audit event `subjects.deleted` in the same transaction; a subject in use answers `subject_in_use` ' +
       '(deactivate it instead). Requires `courses.manage`.',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiNoContentResponse({ description: 'Deleted' })
   @ApiNotFoundResponse({ description: 'subject_not_found' })
-  @ApiConflictResponse({ description: 'subject_in_use — `courseCount` courses still use it' })
+  @ApiConflictResponse({ description: 'subject_in_use — `courseCount` courses and school sections still use it' })
   remove(@Param('id', new ParseUUIDPipe()) id: string, @CurrentUser() caller: AuthPrincipal, @Req() req: Request): Promise<void> {
     return this.subjects.remove(id, caller, requestContext(req));
   }

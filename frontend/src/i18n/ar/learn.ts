@@ -177,7 +177,8 @@ export const learn = {
     courses: 'الدورات',
   },
   completion: {
-    markComplete: 'تحديد كمكتمل',
+    // D-R178: under a text, PDF, image or file lesson (CompletionPanel).
+    complete: 'إكمال الدرس',
     completed: 'مكتمل',
     completedOn: 'أُكمل في {{date}}',
     playbackRule: 'يكتمل الدرس بعد مشاهدة {{percent}}٪ منه',
@@ -237,5 +238,6 @@ export const learn = {
     rate_limited: 'طلبات كثيرة في وقت قصير. انتظر قليلاً ثم حاول مرة أخرى.',
     network: 'تعذّر الاتصال بالخادم. تحقّق من الاتصال ثم حاول مرة أخرى.',
     level_not_open: 'هذا الدرس في مستوى لم يُفتح بعد.',
+    unavailable: 'لم يعد هذا الدرس متاحاً لك.',
   },
 }

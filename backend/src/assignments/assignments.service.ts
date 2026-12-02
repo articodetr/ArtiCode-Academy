@@ -10,6 +10,7 @@ import { toInstant, toIso } from '../lessons/lessons.time.js';
 import { titleSearchWhere } from '../lessons/title-search.js';
 import { EMPTY_BATCH, NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { teachingRowWhere } from '../school/school.policy.js';
 import { toLocalizedText } from '../roles/roles.dto.js';
 import { displayTimeZone } from '../schedule/timetable.policy.js';
 import { isEmptyAssignmentPatch, latePolicyProblem, planAssignmentUpdate, toDecimalText } from './assignments.changes.js';
@@ -373,7 +374,7 @@ export class AssignmentsService {
     const klass = locked[0];
     if (!klass) throw assignmentsError.classNotFound(classId);
     if (!seesEveryClass(caller)) {
-      const assigned = await tx.classTeacher.findFirst({ where: { classId, teacherUserId: caller.id }, select: { classId: true } });
+      const assigned = await tx.classTeacher.findFirst({ where: { classId, ...teachingRowWhere(caller.id) }, select: { classId: true } });
       if (!assigned) throw assignmentsError.classNotFound(classId);
     }
     return klass;

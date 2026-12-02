@@ -27,7 +27,8 @@
 //   -- PORTAL-04: the school subjects (/api/subjects) and the course subject --
 //   subject_not_found     404  — no subject with this id ({ subjectId })
 //   subject_code_taken    409  — another subject already uses the code ({ subjectCode })
-//   subject_in_use        409  — courses still point at the subject ({ courseCount })
+//   subject_in_use        409  — courses or school sections still point at the
+//                                subject ({ courseCount } counts both — MOD-21)
 //   subject_order_invalid 400  — the order list is not a permutation of every
 //                                subject ({ missing, unknown, duplicates })
 //   subject_inactive      422  — a course may not be given a deactivated subject ({ subjectId })

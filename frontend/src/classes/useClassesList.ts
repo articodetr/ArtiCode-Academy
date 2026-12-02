@@ -25,7 +25,9 @@ export const DEFAULT_CLASS_FILTERS: ClassesListFilters = {
   limit: 20,
 }
 
-const loadClasses: KeysetLoader<AcademyClass, ClassesListFilters> = (filters, cursor, signal) => listClasses({ ...filters, cursor }, signal)
+// MOD-21: the classes of the school's subjects are reached through the school pages («موادي الدراسية»).
+const loadClasses: KeysetLoader<AcademyClass, ClassesListFilters> = (filters, cursor, signal) =>
+  listClasses({ ...filters, school: 'exclude', cursor }, signal)
 
 export function useClassesList(initialFilters: ClassesListFilters = DEFAULT_CLASS_FILTERS) {
   return useKeysetList(loadClasses, initialFilters)

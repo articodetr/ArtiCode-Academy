@@ -292,15 +292,34 @@ const RENDERERS: { [K in NotificationEventKey]: Renderer<K> } = {
     return w.pick({
       ar: {
         title: one ? `درس جديد في ${course}` : `دروس جديدة في ${course}`,
-        body: `نُشر في دورة «${course}» ${arabicNewLessons(p.count)}. افتح «مدرستي» لمتابعة التعلّم.`,
+        body: `نُشر في دورة «${course}» ${arabicNewLessons(p.count)}. افتح «دوراتي» لمتابعة التعلّم.`,
       },
       en: {
         title: one ? `New lesson in ${course}` : `New lessons in ${course}`,
-        body: `${one ? 'A new lesson was' : `${p.count} new lessons were`} published in the course “${course}”. Open “My School” to continue learning.`,
+        body: `${one ? 'A new lesson was' : `${p.count} new lessons were`} published in the course “${course}”. Open “My courses” to continue learning.`,
       },
       tr: {
         title: one ? `Yeni ders: ${course}` : `Yeni dersler: ${course}`,
-        body: `“${course}” kursunda ${one ? 'yeni bir ders' : `${p.count} yeni ders`} yayımlandı. Öğrenmeye devam etmek için “Okulum” sayfasını açın.`,
+        body: `“${course}” kursunda ${one ? 'yeni bir ders' : `${p.count} yeni ders`} yayımlandı. Öğrenmeye devam etmek için “Kurslarım” sayfasını açın.`,
+      },
+    });
+  },
+  // MOD-21: the same for a subject of a school section («القرآن الكريم — الصف الأول — الشعبة أ»).
+  'school.lessons_published': (p, w) => {
+    const subject = w.text(p.courseName);
+    const one = p.count === 1;
+    return w.pick({
+      ar: {
+        title: one ? `درس جديد في ${subject}` : `دروس جديدة في ${subject}`,
+        body: `نُشر في مادة «${subject}» ${arabicNewLessons(p.count)}. افتح «مدرستي» لمتابعة التعلّم.`,
+      },
+      en: {
+        title: one ? `New lesson in ${subject}` : `New lessons in ${subject}`,
+        body: `${one ? 'A new lesson was' : `${p.count} new lessons were`} published in the subject “${subject}”. Open “My School” to continue learning.`,
+      },
+      tr: {
+        title: one ? `Yeni ders: ${subject}` : `Yeni dersler: ${subject}`,
+        body: `“${subject}” dersinde ${one ? 'yeni bir konu' : `${p.count} yeni konu`} yayımlandı. Öğrenmeye devam etmek için “Okulum” sayfasını açın.`,
       },
     });
   },

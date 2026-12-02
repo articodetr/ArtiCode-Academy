@@ -11,6 +11,7 @@ import { Prisma } from '../generated/prisma/client.js';
 import { EMPTY_BATCH, NotificationsService } from '../notifications/notifications.service.js';
 import type { NotificationBatch } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { teachingRowWhere } from '../school/school.policy.js';
 import { READ_CONTACT_PERMISSION } from '../users/users.policy.js';
 import type { UsersProjection } from '../users/users.service.js';
 import { paymentSettled, refundLeftNothingPaid, requestPayment } from './enrollment-requests.policy.js';
@@ -35,6 +36,7 @@ import {
   takesSeat,
 } from './enrollments.status.js';
 import { ROSTER_STUDENT_SELECT, toRosterStudentDto } from './roster-student.js';
+import { assertNotSchoolClass } from '../school/school.access.js';
 
 export const ENROLLMENTS_AUDIT_ACTIONS = {
   created: 'enrollments.created',
@@ -198,6 +200,8 @@ export class EnrollmentsService {
       ({ enrollmentId, batches } = await this.prisma.db.$transaction(async (tx) => {
         const klass = await lockJoinClass(tx, classId);
         if (!klass) throw classesError.classNotFound(classId);
+        // MOD-21: a student joins a school class by being placed in its section.
+        await assertNotSchoolClass(tx, classId);
         const student = await assertEnrollableStudent(tx, studentId);
         return this.writer.join(tx, klass, student, caller.id, 'admin', ctx);
       }));
@@ -236,6 +240,8 @@ export class EnrollmentsService {
       if (!klass) throw classesError.enrollmentNotFound(id);
       const current = await tx.enrollment.findUnique({ where: { id }, select: { status: true, studentUserId: true, activatedAt: true } });
       if (!current) throw classesError.enrollmentNotFound(id);
+      // MOD-21: and leaves it by leaving the section (a transfer or a removal there).
+      await assertNotSchoolClass(tx, classId);
       const to = nextEnrollmentStatus(input.action, current.status);
       if (to === null) throw enrollmentsError.invalidTransition(current.status, input.action, allowedEnrollmentActions(current.status));
 
@@ -325,13 +331,11 @@ export class EnrollmentsService {
   private async assertRosterReadable(classId: string, caller: AuthPrincipal): Promise<boolean> {
     const klass = await this.prisma.db.class.findUnique({
       where: { id: classId },
-      select: {
-        teachers: { where: { teacherUserId: caller.id }, select: { teacherUserId: true } },
-        course: { select: { enrollmentFeePlanId: true } },
-      },
+      select: { course: { select: { enrollmentFeePlanId: true } } },
     });
     const manages = caller.permissions.includes(MANAGE_ENROLLMENTS_PERMISSION);
-    if (!klass || !canReadRoster(manages, klass.teachers.length > 0)) throw classesError.classNotFound(classId);
+    const teaches = (await this.prisma.db.classTeacher.count({ where: { classId, ...teachingRowWhere(caller.id) } })) > 0;
+    if (!klass || !canReadRoster(manages, teaches)) throw classesError.classNotFound(classId);
     return klass.course.enrollmentFeePlanId !== null;
   }
 

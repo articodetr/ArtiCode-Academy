@@ -70,6 +70,8 @@ const SAMPLES: { [K in NotificationEventKey]: NotificationEventParams[K] } = {
   'enrollment.rejected': { enrollmentId: LESSON_ID, courseName: ARABIC_COURSE, className: lesson.className },
   // MOD-20 LRN-T06 (D-R146, TEST-261).
   'curriculum.lessons_published': { courseId: OTHER_ID, courseName: ARABIC_COURSE, count: 3 },
+  // MOD-21: the same for a subject of a school section.
+  'school.lessons_published': { courseId: OTHER_ID, courseName: ARABIC_COURSE, count: 3 },
 };
 
 const ARABIC_LETTER = /[؀-ۿ]/;
@@ -79,7 +81,7 @@ const LEAK = /undefined|null|\[object |NaN|\$\{/;
 const render = <K extends NotificationEventKey>(key: K, locale: TemplateLocale) => renderNotification(key, SAMPLES[key], locale);
 
 describe('notification events (D-R80, TEST-175)', () => {
-  it('lists the twenty automatic events in six categories, each with a scope and a link of this app', () => {
+  it('lists the twenty-one automatic events in six categories, each with a scope and a link of this app', () => {
     expect(NOTIFICATION_EVENT_KEYS).toEqual([
       'lesson.cancelled',
       'lesson.rescheduled',
@@ -101,11 +103,12 @@ describe('notification events (D-R80, TEST-175)', () => {
       'enrollment.activated',
       'enrollment.rejected',
       'curriculum.lessons_published',
+      'school.lessons_published',
     ]);
     const perCategory = (category: string) => NOTIFICATION_EVENT_KEYS.filter((key) => NOTIFICATION_EVENTS[key].category === category).length;
     expect(NOTIFICATION_CATEGORIES.map((category) => [category, perCategory(category)])).toEqual([
-      // MOD-20 (D-R146): the «new lessons» class event shares the lessons switch.
-      ['lessons', 4],
+      // MOD-20 (D-R146) and MOD-21: the «new lessons» class events share the lessons switch.
+      ['lessons', 5],
       ['assignments', 3],
       ['exams', 2],
       ['grades', 3],
@@ -122,6 +125,7 @@ describe('notification events (D-R80, TEST-175)', () => {
       'assignment.published',
       'exam.scheduled',
       'curriculum.lessons_published',
+      'school.lessons_published',
     ]);
     // MOD-19: the one office event reaches the holders of enrollments.manage.
     expect(NOTIFICATION_EVENT_KEYS.filter((key) => NOTIFICATION_EVENTS[key].scope === 'staff')).toEqual(['enrollment.request_received']);
@@ -142,7 +146,9 @@ describe('notification events (D-R80, TEST-175)', () => {
     expect(notificationData('enrollment.request_received', SAMPLES['enrollment.request_received'])).toEqual({ link: '/enrollment-requests', enrollmentId: LESSON_ID });
     expect(notificationData('enrollment.activated', SAMPLES['enrollment.activated'])).toEqual({ link: '/my-courses', enrollmentId: LESSON_ID, classId: CLASS_ID });
     // MOD-20: the course id only — neither its name nor the count.
-    expect(notificationData('curriculum.lessons_published', SAMPLES['curriculum.lessons_published'])).toEqual({ link: '/my-school', courseId: OTHER_ID });
+    expect(notificationData('curriculum.lessons_published', SAMPLES['curriculum.lessons_published'])).toEqual({ link: '/my-courses', courseId: OTHER_ID });
+    // MOD-21: the lessons of a school subject open «مدرستي».
+    expect(notificationData('school.lessons_published', SAMPLES['school.lessons_published'])).toEqual({ link: '/my-school', courseId: OTHER_ID });
     // A single child is the row's own student; several are named in `data`.
     expect(notificationData('lesson.cancelled', lesson, [OTHER_ID])).toEqual({ link: '/my-lessons', lessonId: LESSON_ID, classId: CLASS_ID });
     expect(notificationData('lesson.cancelled', lesson, [OTHER_ID, LESSON_ID])).toEqual({ link: '/my-lessons', lessonId: LESSON_ID, classId: CLASS_ID, studentIds: [OTHER_ID, LESSON_ID] });
@@ -222,24 +228,28 @@ describe('notification wording (D-R83, TEST-175)', () => {
     expect(render('payment.reversed', 'ar')).toEqual({ title: 'عُكست دفعة: RCPT-2026-00052', body: 'عُكست الدفعة ذات الإيصال RCPT-2026-00052 على الفاتورة INV-2026-00082.' });
   });
 
-  it('words the «new lessons» event of «My School» with its count in the body, singular and plural (D-R146, TEST-261)', () => {
-    expect(render('curriculum.lessons_published', 'ar')).toEqual({ title: 'دروس جديدة في اللغة العربية', body: 'نُشر في دورة «اللغة العربية» 3 دروس جديدة. افتح «مدرستي» لمتابعة التعلّم.' });
+  it('words the «new lessons» events with their count in the body, singular and plural (D-R146, TEST-261)', () => {
+    expect(render('curriculum.lessons_published', 'ar')).toEqual({ title: 'دروس جديدة في اللغة العربية', body: 'نُشر في دورة «اللغة العربية» 3 دروس جديدة. افتح «دوراتي» لمتابعة التعلّم.' });
     expect(render('curriculum.lessons_published', 'en')).toEqual({
       title: 'New lessons in Arabic',
-      body: '3 new lessons were published in the course “Arabic”. Open “My School” to continue learning.',
+      body: '3 new lessons were published in the course “Arabic”. Open “My courses” to continue learning.',
     });
     expect(render('curriculum.lessons_published', 'tr')).toEqual({
       title: 'Yeni dersler: Arapça',
-      body: '“Arapça” kursunda 3 yeni ders yayımlandı. Öğrenmeye devam etmek için “Okulum” sayfasını açın.',
+      body: '“Arapça” kursunda 3 yeni ders yayımlandı. Öğrenmeye devam etmek için “Kurslarım” sayfasını açın.',
     });
     const one = { ...SAMPLES['curriculum.lessons_published'], count: 1 };
-    expect(renderNotification('curriculum.lessons_published', one, 'ar')).toEqual({ title: 'درس جديد في اللغة العربية', body: 'نُشر في دورة «اللغة العربية» درس جديد. افتح «مدرستي» لمتابعة التعلّم.' });
-    expect(renderNotification('curriculum.lessons_published', one, 'en').body).toBe('A new lesson was published in the course “Arabic”. Open “My School” to continue learning.');
+    expect(renderNotification('curriculum.lessons_published', one, 'ar')).toEqual({ title: 'درس جديد في اللغة العربية', body: 'نُشر في دورة «اللغة العربية» درس جديد. افتح «دوراتي» لمتابعة التعلّم.' });
+    expect(renderNotification('curriculum.lessons_published', one, 'en').body).toBe('A new lesson was published in the course “Arabic”. Open “My courses” to continue learning.');
     expect(renderNotification('curriculum.lessons_published', one, 'en').title).toBe('New lesson in Arabic');
     expect(renderNotification('curriculum.lessons_published', one, 'tr')).toEqual({
       title: 'Yeni ders: Arapça',
-      body: '“Arapça” kursunda yeni bir ders yayımlandı. Öğrenmeye devam etmek için “Okulum” sayfasını açın.',
+      body: '“Arapça” kursunda yeni bir ders yayımlandı. Öğrenmeye devam etmek için “Kurslarım” sayfasını açın.',
     });
+    // MOD-21: a subject of a school section says «مادة» and opens «مدرستي».
+    expect(render('school.lessons_published', 'ar')).toEqual({ title: 'دروس جديدة في اللغة العربية', body: 'نُشر في مادة «اللغة العربية» 3 دروس جديدة. افتح «مدرستي» لمتابعة التعلّم.' });
+    expect(render('school.lessons_published', 'en').body).toBe('3 new lessons were published in the subject “Arabic”. Open “My School” to continue learning.');
+    expect(render('school.lessons_published', 'tr').body).toContain('“Okulum”');
     // The Arabic counted noun follows the number.
     expect([1, 2, 3, 10, 11, 99, 100, 101, 102, 103, 110, 111, 200].map(arabicNewLessons)).toEqual([
       'درس جديد',

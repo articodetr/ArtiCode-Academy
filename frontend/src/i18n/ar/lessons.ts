@@ -301,6 +301,8 @@ export const myLessons = {
       label: 'دروس {{course}}',
       title: 'دروس:',
       hint: 'جميع الدروس المباشرة والمسجلة في هذه الدورة.',
+      // MOD-21: the same panel for a school subject («_subject» — i18next context).
+      hint_subject: 'جميع دروس هذه المادة واختباراتها.',
       resume: 'تابع من حيث توقفت',
       start: 'ابدأ أول درس',
     },
@@ -360,12 +362,15 @@ export const myLessons = {
     // J-F68: every exam of the class at the end of a course's lessons — what is not taken or passed yet.
     courseExams: {
       title: 'اختبارات الدورة',
+      title_subject: 'اختبارات المادة',
       summary: 'تم اجتياز {{passed}} من {{total}}. اجتيازها كلها مع إكمال الدروس يُصدر الشهادة.',
+      summary_subject: 'تم اجتياز {{passed}} من {{total}}.',
       passed: 'ناجح',
       take: 'ابدأ الاختبار',
       resume: 'متابعة الاختبار',
       lesson: 'الدرس: {{title}}',
       loadFailed: 'تعذّر تحميل اختبارات الدورة.',
+      loadFailed_subject: 'تعذّر تحميل اختبارات المادة.',
       retry: 'إعادة المحاولة',
     },
     // J-F67: the exam of a lesson in a popup.
@@ -378,13 +383,19 @@ export const myLessons = {
     // J-F81: the lessons the class's teacher adds (API-101) at the top of a course's panel on «دوراتي».
     classLessons: {
       title: 'دروس الفصل',
+      title_subject: 'الحصص المباشرة',
       curriculum: 'منهج الدورة',
+      curriculum_subject: 'دروس المادة',
       failed: 'تعذّر تحميل دروس الفصل التي يضيفها المعلم.',
+      failed_subject: 'تعذّر تحميل حصص المادة.',
       all: 'عرض كل دروس الفصل ({{n}})',
+      all_subject: 'عرض كل الحصص ({{n}})',
       less: 'عرض أحدث الدروس فقط',
     },
     emptyCourse: 'لا توجد دروس في هذه الدورة حالياً.',
+    emptyCourse_subject: 'لم تُنشر دروس في هذه المادة بعد.',
     emptyFilter: 'لا توجد دروس من هذا النوع في هذه الدورة.',
+    emptyFilter_subject: 'لا توجد دروس من هذا النوع في هذه المادة.',
     empty: {
       title: 'لا توجد دورات مسجلة حالياً',
       text: 'عند تفعيل اشتراكك في أي دورة ستظهر هنا مع دروسها.',

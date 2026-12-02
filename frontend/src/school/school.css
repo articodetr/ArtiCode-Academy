@@ -1,0 +1,117 @@
+/* The office's and the teacher's school pages (MOD-21). Logical properties only, so the layout follows the page's
+   direction; every grid shrinks to one column on a 320 px phone and long names wrap inside their card. */
+
+.school-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-block-end: 20px;
+}
+
+.school-heading__main {
+  min-inline-size: 0;
+}
+
+.school-heading .ant-typography,
+.school-card .ant-typography {
+  overflow-wrap: anywhere;
+}
+
+.school-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
+}
+
+.school-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 12px;
+  margin-block-end: 20px;
+}
+
+.school-card {
+  block-size: 100%;
+}
+
+.school-card .ant-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  block-size: 100%;
+}
+
+.school-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.school-card__title {
+  min-inline-size: 0;
+}
+
+.school-card__counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+/* The buttons stay at the card's end whatever its text. */
+.school-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: auto;
+}
+
+.school-card--inactive {
+  opacity: 0.75;
+}
+
+.school-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: rgb(0 0 0 / 65%);
+  font-size: 13px;
+}
+
+.school-group + .school-group {
+  margin-block-start: 28px;
+}
+
+.school-student-list {
+  display: flex;
+  flex-direction: column;
+  max-block-size: 46vh;
+  overflow-y: auto;
+  border: 1px solid rgb(0 0 0 / 10%);
+  border-radius: 8px;
+}
+
+.school-student-list__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 10px 12px;
+  border-block-end: 1px solid rgb(0 0 0 / 6%);
+}
+
+.school-student-list__row:last-child {
+  border-block-end: 0;
+}
+
+.school-student-list__row .ant-checkbox-wrapper {
+  flex: 1 1 200px;
+  min-inline-size: 0;
+}
+
+/* The student's name stays beside the marks while the subjects scroll. */
+.school-results .ant-table-cell {
+  vertical-align: top;
+}

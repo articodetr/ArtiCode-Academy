@@ -1,29 +1,31 @@
 // PORTAL-04 — the school subjects' form helpers (a mirror of levels.form.test.ts) and the course form's subject choices.
 import { describe, expect, it } from 'vitest'
 import { THREE_SUBJECTS, makeSubject } from '../test/subjects'
-import { SUBJECT_CODE_PATTERN, buildCreateSubjectInput, moveSubject, planSubjectPatch, subjectChoicesFor, subjectFormValuesOf } from './subjects.form'
+import { buildCreateSubjectInput, moveSubject, planSubjectPatch, subjectChoicesFor, subjectFormValuesOf, subjectUses } from './subjects.form'
 
 describe('subject form helpers (PORTAL-04)', () => {
   it('builds the create body from what was filled in only; isActive travels only to create an inactive subject', () => {
-    expect(buildCreateSubjectInput({ code: ' math ', nameAr: ' الرياضيات ', nameEn: '', isActive: true })).toEqual({ code: 'MATH', name: { ar: 'الرياضيات' } })
-    expect(buildCreateSubjectInput({ code: 'ART', nameAr: 'الفنون', nameEn: 'Arts', isActive: false })).toEqual({ code: 'ART', name: { ar: 'الفنون', en: 'Arts' }, isActive: false })
+    // No code: the server generates it (MOD-21).
+    expect(buildCreateSubjectInput({ name: ' الرياضيات ', description: '  ', isActive: true })).toEqual({ name: { ar: 'الرياضيات' } })
+    expect(buildCreateSubjectInput({ name: 'الفنون', description: ' رسم ', isActive: false })).toEqual({ name: { ar: 'الفنون' }, description: { ar: 'رسم' }, isActive: false })
   })
 
-  it('sends no PATCH without a difference, and only the changed fields otherwise (keeping the Turkish name)', () => {
+  it('sends no PATCH without a difference, and only the changed fields otherwise (keeping the other languages)', () => {
     const subject = makeSubject({ name: { ar: 'البرمجة', en: 'Programming', tr: 'Programlama' } })
     expect(planSubjectPatch(subject, subjectFormValuesOf(subject))).toBeNull()
-    // The code is normalised before comparing: «prog» is the stored «PROG».
-    expect(planSubjectPatch(subject, { ...subjectFormValuesOf(subject), code: 'prog' })).toBeNull()
-    expect(planSubjectPatch(subject, { ...subjectFormValuesOf(subject), nameEn: 'Coding', isActive: false })).toEqual({
-      name: { ar: 'البرمجة', en: 'Coding', tr: 'Programlama' },
+    expect(planSubjectPatch(subject, { ...subjectFormValuesOf(subject), name: 'البرمجة ' })).toBeNull()
+    expect(planSubjectPatch(subject, { ...subjectFormValuesOf(subject), name: 'الحاسوب', isActive: false })).toEqual({
+      name: { ar: 'الحاسوب', en: 'Programming', tr: 'Programlama' },
       isActive: false,
     })
-    expect(planSubjectPatch(subject, { ...subjectFormValuesOf(subject), code: 'cs' })).toEqual({ code: 'CS' })
+    const described = makeSubject({ description: { ar: 'وصف', en: 'About' } })
+    expect(planSubjectPatch(described, { ...subjectFormValuesOf(described), description: 'وصف جديد' })).toEqual({ description: { ar: 'وصف جديد', en: 'About' } })
+    expect(planSubjectPatch(described, { ...subjectFormValuesOf(described), description: ' ' })).toEqual({ description: null })
   })
 
-  it('mirrors the server code rule: 1–16 Latin letters, digits and . _ -, starting with a letter or digit', () => {
-    for (const good of ['M', 'MATH', 'CS-101', 'A.B_C', 'X'.repeat(16)]) expect(SUBJECT_CODE_PATTERN.test(good), good).toBe(true)
-    for (const bad of ['', '-A', 'X'.repeat(17), 'رياضيات', 'A B']) expect(SUBJECT_CODE_PATTERN.test(bad), bad).toBe(false)
+  it('counts the courses and the school sections that use a subject', () => {
+    expect(subjectUses({ courseCount: 2, sectionCount: 3 })).toBe(5)
+    expect(subjectUses({ courseCount: null, sectionCount: null })).toBe(0)
   })
 
   it('moves one subject up or down as a full permutation, and refuses the edges', () => {

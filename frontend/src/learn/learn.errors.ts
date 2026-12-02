@@ -54,6 +54,8 @@ export function actionFailureKey(error: unknown): string {
     if (error.code === 'completion_by_playback') return 'learn.errors.completion_by_playback'
     if (error.code === 'completion_by_attendance') return 'learn.errors.completion_by_attendance'
     if (error.code === 'level_not_open') return 'learn.errors.level_not_open'
+    // The enrollment ended or the lesson was unpublished while it was open here: trying again would not help.
+    if (error.code === 'not_enrolled' || error.code === 'lesson_not_found') return 'learn.errors.unavailable'
     if (error.status === 429) return 'learn.errors.rate_limited'
     return 'learn.completion.failed'
   }

@@ -36,7 +36,6 @@ export function generateUniqueCode(prefix: string, taken: Iterable<string>, rand
   }
 }
 
-export const SUBJECT_CODE_PREFIX = 'SUB'
 export const LEVEL_CODE_PREFIX = 'LVL'
 export const COURSE_CODE_PREFIX = 'CRS'
 export const CLASS_CODE_PREFIX = 'CLS'

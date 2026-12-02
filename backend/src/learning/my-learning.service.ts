@@ -35,6 +35,8 @@ import type {
   WorkspaceItemExamDto,
   WorkspaceSessionDto,
 } from './my-learning.dto.js';
+import { classScopeWhere, OPEN_CLASS } from '../school/school.policy.js';
+import type { SchoolScope } from '../school/school.policy.js';
 import { compareMyLearning, completionPercentOf, lastActivityOf, learningAccessOf, MY_LEARNING_ITEMS_MAX, watchedPercentOf } from './my-learning.policy.js';
 
 type Db = PrismaService['db'] | Prisma.TransactionClient;
@@ -207,10 +209,14 @@ export class MyLearningService {
   // API-229 — «مدرستي»
   // -------------------------------------------------------------------------
 
-  async list(caller: AuthPrincipal): Promise<MyLearningListDto> {
+  /**
+   * `school` (MOD-21): every enrollment (default), without the school subjects, or the school subjects alone. A
+   * school subject that is not taught now is left out of them all, as API-230 does not open it.
+   */
+  async list(caller: AuthPrincipal, school?: SchoolScope): Promise<MyLearningListDto> {
     const db = this.prisma.db;
     const enrollments = await db.enrollment.findMany({
-      where: ownedEnrollmentsWhere(caller),
+      where: { AND: [ownedEnrollmentsWhere(caller), { class: { AND: [classScopeWhere(school), OPEN_CLASS] } }] },
       orderBy: [{ enrolledAt: 'desc' }, { id: 'desc' }],
       take: MY_LEARNING_ITEMS_MAX,
       select: ENROLLMENT_SELECT,
@@ -336,7 +342,7 @@ export class MyLearningService {
 
   async workspace(courseId: string, caller: AuthPrincipal): Promise<LearningWorkspaceDto> {
     const db = this.prisma.db;
-    const course = await db.course.findUnique({ where: { id: courseId }, select: { id: true, code: true, name: true, coverImageUrl: true } });
+    const course = await db.course.findUnique({ where: { id: courseId }, select: { id: true, code: true, name: true, coverImageUrl: true, sectionSubject: { select: { id: true } } } });
     if (!course) throw learningError.courseNotFound(courseId);
     const access = await this.requireAccess(db, caller.id, courseId);
     const view = await this.courseView(db, caller.id, courseId);
@@ -365,6 +371,7 @@ export class MyLearningService {
 
     return {
       course: { id: course.id, code: course.code, name: readLocalizedText(course.name) ?? { ar: course.code }, coverImageUrl: course.coverImageUrl },
+      isSchoolSubject: course.sectionSubject !== null,
       enrollment: {
         id: access.enrollment.id,
         status: ownedStatus(access.enrollment.status),
@@ -696,7 +703,8 @@ export class MyLearningService {
 
   /** The caller's own enrollment that opens the course (D-R132), else `403 not_enrolled { reason }`. */
   private async requireAccess(db: Db, callerId: string, courseId: string): Promise<{ enrollment: AccessRow; owned: AccessRow[] }> {
-    const rows = await db.enrollment.findMany({ where: { studentUserId: callerId, class: { courseId } }, select: ACCESS_SELECT });
+    // MOD-21: the lessons of a school subject are open only while it is taught.
+    const rows = await db.enrollment.findMany({ where: { studentUserId: callerId, class: { AND: [{ courseId }, OPEN_CLASS] } }, select: ACCESS_SELECT });
     const access = learningAccessOf(rows);
     if (!access.allowed) throw learningError.notEnrolled(courseId, access.reason);
     return { enrollment: access.enrollment, owned: access.owned };

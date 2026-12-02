@@ -12,6 +12,7 @@ import type { FinalGradeState } from '../grades/gradebook.service.js';
 import type { NotificationEventParams } from '../notifications/notifications.events.js';
 import { EMPTY_BATCH, NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { assertNotSchoolClass } from '../school/school.access.js';
 import { decodeKeysetCursor, encodeKeysetCursor } from '../common/keyset-cursor.js';
 import { escapeLikePattern } from '../users/users.validation.js';
 import { CERTIFICATES_PAGE_DEFAULT } from './certificates.dto.js';
@@ -373,6 +374,8 @@ export class CertificatesService {
   private async lockClass(tx: Tx, classId: string): Promise<ClassRow> {
     const rows = await tx.$queryRaw<ClassRow[]>`SELECT id, code, status FROM classes WHERE id = ${classId}::uuid FOR NO KEY UPDATE`;
     if (!rows[0]) throw certificatesError.classNotFound(classId);
+    // MOD-21: the class of a school subject is completed only while the subject is deactivated — never a finished course.
+    await assertNotSchoolClass(tx, classId);
     return rows[0];
   }
 

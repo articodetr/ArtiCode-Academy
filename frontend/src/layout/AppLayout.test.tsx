@@ -557,7 +557,8 @@ describe('AppLayout — the grouped side menu (Admin Dashboard Modern Redesign, 
     // J-F72: «الفصول والمجموعات» reads «فصولي» for a teacher (J-F72, CH-0375).
     const academics = sections(menu).find(([heading]) => heading === ar.nav.groups.academics)!
     // CH-0374: the lessons are inside each class's page, so no «الدروس» entry.
-    expect(academics[1]).toEqual([ar.nav.classesForTeacher, ar.nav.myStudents, ar.nav.schedule])
+    // MOD-21: a teacher’s school subjects come first.
+    expect(academics[1]).toEqual([ar.nav.mySubjects, ar.nav.classesForTeacher, ar.nav.myStudents, ar.nav.schedule])
     const mine = sections(menu).find(([heading]) => heading === ar.nav.groups.mine)!
     expect(mine[1]).toEqual([ar.nav.myClasses, ar.nav.catalog, ar.nav.myLessons, ar.nav.myAssignments, ar.nav.myExams, ar.nav.myGrades, ar.nav.myCertificates])
   })
@@ -569,7 +570,7 @@ describe('AppLayout — the grouped side menu (Admin Dashboard Modern Redesign, 
     expect(labelsIn(menu)).not.toContain(ar.nav.assignments)
     expect(sections(menu)).toEqual([
       // CH-0374: the lessons and exams are inside each class's page; CH-0370: «طلابي».
-      [ar.nav.groups.academics, [ar.nav.classesForTeacher, ar.nav.myStudents, ar.nav.schedule]],
+      [ar.nav.groups.academics, [ar.nav.mySubjects, ar.nav.classesForTeacher, ar.nav.myStudents, ar.nav.schedule]],
       [ar.nav.groups.assessment, [ar.nav.questionBanks]],
       [ar.nav.groups.followUp, [ar.nav.notifications]],
     ])
@@ -584,7 +585,8 @@ describe('AppLayout — the grouped side menu (Admin Dashboard Modern Redesign, 
     const student = makeUser({ role: 'student', roles: ['student'], permissions: ['courses.read', 'schedule.read', 'lessons.read', 'assignments.read', 'exams.read'] })
     renderShell(student, { route: '/schedule' })
     // J-F67: «واجباتي», «اختباراتي» and «درجاتي» are off the learner's menu (their pages stay).
-    const flat = [ar.nav.dashboard, ar.nav.myClasses, ar.nav.schedule, ar.nav.myLessons, ar.nav.myCertificates, ar.nav.notifications]
+    // MOD-21: «مدرستي» comes before «دوراتي».
+    const flat = [ar.nav.dashboard, ar.nav.mySchool, ar.nav.myClasses, ar.nav.schedule, ar.nav.myLessons, ar.nav.myCertificates, ar.nav.notifications]
 
     expect(document.querySelector('.app-sider')).toBeNull()
     expect(document.querySelector('.ant-layout-sider')).toBeNull()

@@ -16,7 +16,7 @@ import { AuthErrorDto } from '../auth/auth.dto.js';
 import { requestContext } from '../auth/cookies.js';
 import { CurrentUser, RequirePermissions } from '../auth/decorators.js';
 import type { AuthPrincipal } from '../auth/principal.js';
-import { MANAGE_COURSES_PERMISSION, READ_COURSES_PERMISSION } from '../courses/courses.policy.js';
+import { READ_COURSES_PERMISSION } from '../courses/courses.policy.js';
 import { CurriculumDto, CurriculumItemDto, ReplaceCurriculumDto, ReplaceLessonContentDto } from './curriculum.dto.js';
 import { CurriculumService } from './curriculum.service.js';
 
@@ -25,7 +25,8 @@ import { CurriculumService } from './curriculum.service.js';
  * D-R130..D-R135): API-226 reads the levels and lessons with their content
  * (`courses.read` + `courses.manage` or a teacher of a class of the course),
  * API-227 replaces the whole structure and API-228 one lesson's content (both
- * `courses.manage`).
+ * `courses.manage` — or, for the hidden course of a school subject, a teacher
+ * of its class while the subject is taught: MOD-21, checked by the service).
  */
 @ApiTags('courses')
 @ApiBearerAuth()
@@ -33,7 +34,7 @@ import { CurriculumService } from './curriculum.service.js';
 @RequirePermissions(READ_COURSES_PERMISSION)
 @ApiParam({ name: 'id', format: 'uuid', description: 'Course id' })
 @ApiUnauthorizedResponse({ type: AuthErrorDto, description: 'unauthenticated | token_expired | token_invalid | session_invalid' })
-@ApiForbiddenResponse({ type: AuthErrorDto, description: 'permission_denied — `courses.read` to read, `courses.manage` to write; origin_forbidden' })
+@ApiForbiddenResponse({ type: AuthErrorDto, description: 'permission_denied — `courses.read` to read, `courses.manage` to write (or teaching the school subject whose course this is); origin_forbidden' })
 export class CurriculumController {
   constructor(private readonly curriculum: CurriculumService) {}
 
@@ -51,8 +52,9 @@ export class CurriculumController {
     return this.curriculum.get(id, caller);
   }
 
+  // No key at the guard: `courses.manage` alone writes every curriculum, as before, and the service checks it.
   @Put()
-  @RequirePermissions(MANAGE_COURSES_PERMISSION)
+  @RequirePermissions()
   @ApiOperation({
     summary: 'Replace a course curriculum (API-227)',
     description:
@@ -80,7 +82,7 @@ export class CurriculumController {
   }
 
   @Put('items/:itemId/content')
-  @RequirePermissions(MANAGE_COURSES_PERMISSION)
+  @RequirePermissions()
   @ApiParam({ name: 'itemId', format: 'uuid', description: 'Lesson (syllabus item) id of this course' })
   @ApiOperation({
     summary: 'Replace a lesson’s content (API-228)',

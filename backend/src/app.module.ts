@@ -33,6 +33,7 @@ import { QuestionsModule } from './questions/questions.module.js';
 import { ReportsModule } from './reports/reports.module.js';
 import { RolesModule } from './roles/roles.module.js';
 import { ScheduleModule } from './schedule/schedule.module.js';
+import { SchoolModule } from './school/school.module.js';
 import { SubjectsModule } from './subjects/subjects.module.js';
 import { UsersModule } from './users/users.module.js';
 
@@ -68,6 +69,7 @@ import { UsersModule } from './users/users.module.js';
     AcademyModule,
     // MOD-04-T02: course levels.
     LevelsModule,
+    SchoolModule, // MOD-21: the school — grades, sections, the subjects of a section and its students.
     SubjectsModule, // PORTAL-04: the school subjects of the courses (a mirror of the levels).
     // MOD-04-T03: courses.
     CoursesModule,

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Put, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Put, Query, UseGuards } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -23,6 +23,7 @@ import {
   LearningPlaybackResultDto,
   LearningVisitResultDto,
   LearningWorkspaceDto,
+  ListMyLearningQueryDto,
   MyLearningListDto,
   SavePlaybackDto,
 } from './my-learning.dto.js';
@@ -58,8 +59,8 @@ export class MyLearningController {
       '`self` first, then the latest activity, then the newest enrollment; at most 200; no pagination. No permission key; no audit event.',
   })
   @ApiOkResponse({ type: MyLearningListDto })
-  list(@CurrentUser() caller: AuthPrincipal): Promise<MyLearningListDto> {
-    return this.learning.list(caller);
+  list(@Query() query: ListMyLearningQueryDto, @CurrentUser() caller: AuthPrincipal): Promise<MyLearningListDto> {
+    return this.learning.list(caller, query.school);
   }
 
   @Get('courses/:courseId')

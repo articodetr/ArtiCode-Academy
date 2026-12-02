@@ -33,10 +33,13 @@ export interface CourseExamsProps {
   onClosed: () => void
   /** J-F81: the class's exams as the panel already read them (for its class lessons' «الاختبار»); absent = read here. */
   source?: Reloadable<MyExamItem[]>
+  /** MOD-21: the exams of a school subject — «المادة», and no certificate behind them. */
+  schoolSubject?: boolean
 }
 
-export function CourseExams({ classId, studentId, own, refresh, focus, onClosed, source }: CourseExamsProps) {
+export function CourseExams({ classId, studentId, own, refresh, focus, onClosed, source, schoolSubject = false }: CourseExamsProps) {
   const { t } = useTranslation()
+  const context = schoolSubject ? { context: 'subject' } : {}
   const { language } = useLocalized()
   const read = useLoad(`courseExams:${classId}:${studentId}:${refresh}`, source === undefined, (signal) => readClassExams(classId, studentId, signal))
   const exams = source ?? read
@@ -60,7 +63,7 @@ export function CourseExams({ classId, studentId, own, refresh, focus, onClosed,
         className="hub-exams"
         type="error"
         showIcon
-        title={t('myLessons.hub.courseExams.loadFailed')}
+        title={t('myLessons.hub.courseExams.loadFailed', context)}
         action={
           <Button size="small" onClick={exams.retry}>
             {t('myLessons.hub.courseExams.retry')}
@@ -76,9 +79,9 @@ export function CourseExams({ classId, studentId, own, refresh, focus, onClosed,
   return (
     <section ref={sectionRef} className="hub-level hub-exams" aria-labelledby={`hub-exams-${classId}`} data-testid="course-exams">
       <h3 id={`hub-exams-${classId}`} className="hub-level__title">
-        <FileTextOutlined aria-hidden /> {t('myLessons.hub.courseExams.title')}
+        <FileTextOutlined aria-hidden /> {t('myLessons.hub.courseExams.title', context)}
       </h3>
-      <p className="hub-exams__summary">{t('myLessons.hub.courseExams.summary', { passed, total: gaps.length })}</p>
+      <p className="hub-exams__summary">{t('myLessons.hub.courseExams.summary', { passed, total: gaps.length, ...context })}</p>
       <ol className="hub-list">
         {gaps.map(({ gap, lesson }) => {
           const title = localizedLabel(gap.title, language)

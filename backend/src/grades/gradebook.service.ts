@@ -11,6 +11,7 @@ import type { NotificationEventParams } from '../notifications/notifications.eve
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { formatNumber } from '../notifications/notifications.templates.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { teachingRowWhere } from '../school/school.policy.js';
 import type { UsersProjection } from '../users/users.service.js';
 import { bandOf, percentText } from './grade-schemes.changes.js';
 import { canonicalJson, cellOutcome, isReady, isWeighted, readinessOf, weightedPercent } from './gradebook.calc.js';
@@ -368,7 +369,7 @@ export class GradebookService {
     const klass = await db.class.findUnique({ where: { id: classId }, select: { id: true } });
     if (!klass) throw gradesError.classNotFound(classId);
     if (canManageClasses(caller.permissions)) return;
-    const assigned = await db.classTeacher.findFirst({ where: { classId, teacherUserId: caller.id }, select: { classId: true } });
+    const assigned = await db.classTeacher.findFirst({ where: { classId, ...teachingRowWhere(caller.id) }, select: { classId: true } });
     if (!assigned) throw gradesError.classNotFound(classId);
   }
 
