@@ -12,11 +12,11 @@
 #                (the `tools` target of deploy/api.Dockerfile — D-R91). A failure keeps `api` stopped.
 #   api          the `runtime` target; healthy = readiness 200 (database up AND schema not
 #                behind the image — `GET /api/health/ready`, API-004). The pictures the
-#                administration uploads (Settings → Homepage Images) live on the `media`
+#                administration uploads (Settings → Homepage Images) live in the database
+#                (`media_files`, CH-0412), so the nightly backup covers them. The `media`
 #                volume, mounted on this service only at /var/lib/articode/media
-#                (MEDIA_STORAGE_DIR): they survive a new image, a restart and a redeploy.
-#                The nightly backup covers the database only — back the volume up by hand
-#                (the runbook, master doc 14.14).
+#                (MEDIA_STORAGE_DIR), is a legacy fallback: a picture an older image wrote
+#                there is served from it and moved into the database on its first read.
 #   web          Caddy serving the built frontend and proxying /api to `api` on the same
 #                origin; automatic HTTPS for a real domain (deploy/web.Dockerfile, deploy/Caddyfile).
 #   backup       nightly pg_dump + retention + optional encrypted offsite copy + monthly

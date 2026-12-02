@@ -34,8 +34,8 @@
 // and publish it. A cover URL of that kind is not copied (the course gets no cover).
 // The copied courses take the places after the target's own courses, in the source's order (the
 // API sets a place only by moving a course one step). A home picture the target already shows
-// is never replaced, and an uploaded one is lost by a backend without a persistent disk at
-// MEDIA_STORAGE_DIR. --with-classes creates classes without a teacher or a schedule; a class it
+// is never replaced; a target from CH-0412 on keeps an uploaded one in its database (media_files),
+// an older one as a file under MEDIA_STORAGE_DIR (lost without a persistent disk). --with-classes creates classes without a teacher or a schedule; a class it
 // could not open is listed at the end, to open by hand.
 //
 // Exit codes: 0 done (warnings included); 2 refused, nothing written (arguments, origins, the
@@ -59,9 +59,9 @@ export const USAGE = `usage: node deploy/scripts/copy-academy-content.mjs --from
                        an existing draft is skipped like any existing course
   --open-catalog       let visitors browse the target's published courses (settings.catalog.publicBrowsing)
   --with-home-images   copy the source's home page pictures to the places the target has none.
-                       WARNING: the pictures are files on the target backend's disk (MEDIA_STORAGE_DIR);
-                       a backend without a persistent disk there (e.g. a Render web service without a
-                       disk) loses them at its next deploy or restart
+                       A target from CH-0412 on keeps them in its database (media_files). WARNING: an
+                       older target keeps them as files on its disk (MEDIA_STORAGE_DIR), and without a
+                       persistent disk there (e.g. a Render web service) it loses them at its next deploy
   --with-classes       for each copied course, one class per source class open to self-enrollment
                        (same code, name, capacity and dates; no teacher, no schedule)
   --help               this text
@@ -902,8 +902,8 @@ function describeCourse(course, curriculum) {
 export class StoppedAfterWrites extends Error {}
 
 export const HOME_IMAGES_WARNING =
-  "--with-home-images: the pictures are files on the target backend's disk (MEDIA_STORAGE_DIR); a backend without a persistent disk there " +
-  '(e.g. a Render web service without a disk) loses them at its next deploy or restart';
+  "--with-home-images: a target from CH-0412 on keeps the pictures in its database (media_files); an older target keeps them as files " +
+  'on its disk (MEDIA_STORAGE_DIR), and without a persistent disk there (e.g. a Render web service) it loses them at its next deploy';
 
 /**
  * Reads both academies, prints the plan and, with `options.apply`, copies. Returns the exit code.
