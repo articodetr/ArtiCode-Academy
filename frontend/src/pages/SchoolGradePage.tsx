@@ -1,7 +1,7 @@
 // One grade of the school (MOD-21): its sections as cards — add (starting with the grade's subjects), edit, manage and
 // delete an unused one — and its subjects, with adding one to every section at once.
 import { BookOutlined, DeleteOutlined, EditOutlined, PlusOutlined, SettingOutlined, TeamOutlined, UserOutlined } from '@ant-design/icons'
-import { Alert, App, Button, Card, Empty, Flex, Popconfirm, Skeleton, Tag, Typography } from 'antd'
+import { Alert, App, Button, Card, Empty, Flex, Popconfirm, Skeleton, Statistic, Tag, Typography } from 'antd'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router'
@@ -74,7 +74,7 @@ function GradeContent({ grade, onReload }: { grade: SchoolGradeDetail; onReload:
   }
 
   return (
-    <>
+    <div className="school-admin">
       <SchoolHeading
         title={name}
         subtitle={grade.description ? localizedLabel(grade.description, language) : null}
@@ -96,7 +96,10 @@ function GradeContent({ grade, onReload }: { grade: SchoolGradeDetail; onReload:
       />
       {grade.isActive ? null : <Alert type="warning" showIcon title={t('school.grade.inactive')} style={{ marginBottom: 16 }} />}
 
-      <Flex wrap gap={8} align="center" style={{ marginBottom: 20 }}>
+      <div className="school-stats school-detail-stats">
+        {(['sections', 'students', 'subjects'] as const).map((key) => <Card className="school-stat-card" key={key}><Statistic title={t(`school.stats.${key}`)} value={grade.counts[key]} /></Card>)}
+      </div>
+      <Card className="school-admin-panel school-grade-subjects"><Flex wrap gap={8} align="center">
         <Typography.Text strong>{t('school.grade.subjects')}:</Typography.Text>
         {grade.subjects.length === 0 ? <Typography.Text type="secondary">{t('school.grade.noSubjects')}</Typography.Text> : null}
         {grade.subjects.map((subject) => (
@@ -104,7 +107,7 @@ function GradeContent({ grade, onReload }: { grade: SchoolGradeDetail; onReload:
             <bdi>{localizedLabel(subject.name, language)}</bdi>
           </Tag>
         ))}
-      </Flex>
+      </Flex></Card>
 
       <Typography.Title level={4}>{t('school.grade.sections')}</Typography.Title>
       {grade.sections.length === 0 ? (
@@ -116,6 +119,7 @@ function GradeContent({ grade, onReload }: { grade: SchoolGradeDetail; onReload:
             return (
               <Card key={section.id} size="small" className={`school-card${section.isActive ? '' : ' school-card--inactive'}`} data-testid={`section-${section.id}`}>
                 <div className="school-card__head">
+                  <span className="school-unit-icon" aria-hidden><TeamOutlined /></span>
                   <Typography.Title level={5} style={{ margin: 0 }} className="school-card__title">
                     <bdi>{label}</bdi>
                   </Typography.Title>
@@ -156,6 +160,6 @@ function GradeContent({ grade, onReload }: { grade: SchoolGradeDetail; onReload:
       {dialog?.kind === 'newSection' ? <CreateSectionModal grade={grade} subjects={subjects} onClose={close} onCreated={saved} /> : null}
       {dialog?.kind === 'section' ? <EditSectionModal section={dialog.section} onClose={close} onSaved={saved} /> : null}
       {dialog?.kind === 'subject' ? <AddSubjectModal target={{ kind: 'grade', grade }} subjects={subjects} onClose={close} onAdded={saved} /> : null}
-    </>
+    </div>
   )
 }

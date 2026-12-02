@@ -2,21 +2,20 @@
 // order, manage, delete an empty one) and, beside them, the subjects list every section draws from. A grade opens its
 // sections, a section its subjects, students, teachers and grades. `classes.manage`; the subjects need
 // `courses.manage` too (the key every write of /api/subjects requires).
-import { ApartmentOutlined, ArrowDownOutlined, ArrowUpOutlined, BookOutlined, DeleteOutlined, EditOutlined, PlusOutlined, SettingOutlined, TeamOutlined, UserOutlined } from '@ant-design/icons'
-import { App, Button, Card, Empty, Popconfirm, Skeleton, Statistic, Tabs, Typography } from 'antd'
+import { AppstoreOutlined, ApartmentOutlined, ArrowDownOutlined, ArrowUpOutlined, BookOutlined, BarsOutlined, DeleteOutlined, EditOutlined, PlusOutlined, SearchOutlined, SettingOutlined, TeamOutlined, UserOutlined } from '@ant-design/icons'
+import { App, Button, Card, Empty, Input, Popconfirm, Select, Skeleton, Statistic, Table, Tabs, Tooltip, Typography } from 'antd'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router'
 import { deleteGrade, getSchoolOverview, listGrades, moveGrade } from '../api/school'
 import type { SchoolGrade, SchoolOverview } from '../api/school'
 import { useAuth } from '../auth/auth-context'
-import { PageHeader } from '../components/PageHeader'
 import { StatusTag } from '../components/StatusTag'
 import { SubjectsManager } from '../courses/SubjectsManager'
 import { useSubjects } from '../courses/useSubjects'
 import { useLoad } from '../dashboard/useLoad'
 import { useLocalized } from '../i18n/useLocalized'
-import { Count, LoadFailure } from '../school/SchoolParts'
+import { Count, LoadFailure, SchoolHeading } from '../school/SchoolParts'
 import { GradeModal } from '../school/SchoolUnitModals'
 import { TAB_PARAM, gradePagePath, schoolFailureKey, tabOf } from '../school/school.view'
 import { localizedLabel } from '../users/users.format'
@@ -36,11 +35,12 @@ export function SchoolPage() {
   const overview = useLoad<SchoolOverview>(`school:overview:${version}`, true, getSchoolOverview)
 
   return (
-    <>
-      <PageHeader title={t('school.title')} subtitle={t('school.subtitle')} />
+    <div className="school-admin">
+      <SchoolHeading title={t('school.title')} subtitle={t('school.subtitle')} crumbs={[{ title: t('school.title') }]} />
       <OverviewStats overview={overview.data} loading={overview.loading} />
       {managesSubjects ? (
         <Tabs
+          className="school-admin-tabs"
           activeKey={tab}
           onChange={(key) => setParams(key === 'grades' ? {} : { [TAB_PARAM]: key }, { replace: true })}
           items={[
@@ -51,7 +51,7 @@ export function SchoolPage() {
       ) : (
         <GradesTab onChanged={changed} />
       )}
-    </>
+    </div>
   )
 }
 
@@ -67,9 +67,10 @@ function OverviewStats({ overview, loading }: { overview: SchoolOverview | null;
   return (
     <div className="school-stats">
       {stats.map((stat) => (
-        <Card key={stat.key} size="small" data-testid={`school-stat-${stat.key}`}>
+        <Card key={stat.key} className="school-stat-card" data-testid={`school-stat-${stat.key}`}>
           {/* A failed read shows a dash: the counts are extra, the cards below have their own error. */}
-          <Statistic title={t(`school.stats.${stat.key}`)} value={stat.value ?? '—'} loading={loading && overview === null} prefix={stat.icon} />
+          <span className="school-stat-icon" aria-hidden>{stat.icon}</span>
+          <Statistic title={t(`school.stats.${stat.key}`)} value={stat.value ?? '—'} loading={loading && overview === null} />
         </Card>
       ))}
     </div>
@@ -92,6 +93,13 @@ function GradesTab({ onChanged }: { onChanged: () => void }) {
   const [editing, setEditing] = useState<SchoolGrade | 'new' | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const items = moved ?? grades.data ?? []
+  const [query, setQuery] = useState('')
+  const [status, setStatus] = useState('all')
+  const [view, setView] = useState<'grid' | 'list'>('grid')
+  const visible = items.filter((grade) => {
+    const matches = Object.values(grade.name).some((name) => name?.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
+    return matches && (status === 'all' || grade.isActive === (status === 'active'))
+  })
 
   const reload = () => {
     setMoved(null)
@@ -124,12 +132,56 @@ function GradesTab({ onChanged }: { onChanged: () => void }) {
     }
   }
 
-  return (
-    <>
-      <div className="school-card__actions" style={{ justifyContent: 'flex-end', marginBottom: 16 }}>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing('new')}>
-          {t('school.grades.add')}
+  const actions = (grade: SchoolGrade) => {
+    const name = localizedLabel(grade.name, language)
+    const index = items.findIndex((item) => item.id === grade.id)
+    return (
+      <div className="school-card__actions">
+        <Button type="primary" size="small" icon={<SettingOutlined />} aria-label={`${t('school.grades.manage')}: ${name}`} onClick={() => void navigate(gradePagePath(grade.id))}>
+          {t('school.grades.manage')}
         </Button>
+        <Button size="small" icon={<EditOutlined />} aria-label={`${t('common.edit')}: ${name}`} onClick={() => setEditing(grade)}>
+          {t('common.edit')}
+        </Button>
+        <Button size="small" icon={<ArrowUpOutlined />} aria-label={t('school.grades.moveUp', { name })} disabled={busy !== null || index === 0} onClick={() => void move(grade, 'up')} />
+        <Button
+          size="small"
+          icon={<ArrowDownOutlined />}
+          aria-label={t('school.grades.moveDown', { name })}
+          disabled={busy !== null || index === items.length - 1}
+          onClick={() => void move(grade, 'down')}
+        />
+        {grade.counts.sections === 0 ? (
+          <Popconfirm
+            title={t('school.grades.deleteConfirm', { name })}
+            okText={t('school.grades.delete')}
+            okButtonProps={{ danger: true }}
+            cancelText={t('common.cancel')}
+            onConfirm={() => remove(grade)}
+          >
+            <Button size="small" danger icon={<DeleteOutlined />} aria-label={`${t('school.grades.delete')}: ${name}`} disabled={busy !== null} />
+          </Popconfirm>
+        ) : null}
+      </div>
+    )
+  }
+
+  return (
+    <Card className="school-admin-panel">
+      <div className="school-toolbar">
+        <div className="school-toolbar__filters">
+          <Input allowClear prefix={<SearchOutlined />} placeholder={t('school.ui.searchGrades')} aria-label={t('school.ui.searchGrades')} value={query} onChange={(event) => setQuery(event.target.value)} />
+          <Select aria-label={t('school.ui.filterStatus')} value={status} onChange={setStatus} options={[
+            { value: 'all', label: t('school.ui.allStatuses') },
+            { value: 'active', label: t('labels.active') },
+            { value: 'inactive', label: t('labels.inactive') },
+          ]} />
+        </div>
+        <div className="school-toolbar__actions">
+          <Tooltip title={t('school.ui.grid')}><Button aria-label={t('school.ui.grid')} aria-pressed={view === 'grid'} type={view === 'grid' ? 'primary' : 'default'} icon={<AppstoreOutlined />} onClick={() => setView('grid')} /></Tooltip>
+          <Tooltip title={t('school.ui.list')}><Button aria-label={t('school.ui.list')} aria-pressed={view === 'list'} type={view === 'list' ? 'primary' : 'default'} icon={<BarsOutlined />} onClick={() => setView('list')} /></Tooltip>
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing('new')}>{t('school.grades.add')}</Button>
+        </div>
       </div>
       {grades.error && !moved ? (
         <LoadFailure error={grades.error} onRetry={grades.retry} />
@@ -137,14 +189,24 @@ function GradesTab({ onChanged }: { onChanged: () => void }) {
         <Skeleton active paragraph={{ rows: 5 }} />
       ) : items.length === 0 ? (
         <Empty description={t('school.grades.empty')} />
+      ) : visible.length === 0 ? (
+        <Empty description={t('school.ui.noMatches')} />
+      ) : view === 'list' ? (
+        <Table<SchoolGrade> rowKey="id" dataSource={visible} pagination={visible.length > 10 ? { pageSize: 10, showSizeChanger: false } : false} scroll={{ x: 760 }} columns={[
+          { title: t('school.tabs.grades'), key: 'name', render: (_, row) => <bdi>{localizedLabel(row.name, language)}</bdi> },
+          ...(['sections', 'students', 'subjects'] as const).map((key) => ({ title: t(`school.stats.${key}`), key, render: (_: unknown, row: SchoolGrade) => row.counts[key] })),
+          { title: t('school.ui.filterStatus'), key: 'status', render: (_, row) => <StatusTag value={row.isActive ? 'active' : 'inactive'} /> },
+          { title: t('common.actions'), key: 'actions', render: (_, row) => actions(row) },
+        ]} />
       ) : (
         <div className="school-grid">
-          {items.map((grade, index) => {
+          {visible.map((grade) => {
             const name = localizedLabel(grade.name, language)
             const description = grade.description ? localizedLabel(grade.description, language) : null
             return (
               <Card key={grade.id} size="small" className={`school-card${grade.isActive ? '' : ' school-card--inactive'}`} data-testid={`grade-${grade.id}`}>
                 <div className="school-card__head">
+                  <span className="school-unit-icon" aria-hidden><ApartmentOutlined /></span>
                   <div className="school-card__title">
                     <Typography.Title level={5} style={{ margin: 0 }}>
                       <bdi>{name}</bdi>
@@ -156,34 +218,9 @@ function GradesTab({ onChanged }: { onChanged: () => void }) {
                 <div className="school-card__counts">
                   <Count kind="sections" count={grade.counts.sections} icon={<ApartmentOutlined aria-hidden />} />
                   <Count kind="students" count={grade.counts.students} icon={<TeamOutlined aria-hidden />} />
+                  <Count kind="subjects" count={grade.counts.subjects} icon={<BookOutlined aria-hidden />} />
                 </div>
-                <div className="school-card__actions">
-                  <Button type="primary" size="small" icon={<SettingOutlined />} aria-label={`${t('school.grades.manage')}: ${name}`} onClick={() => void navigate(gradePagePath(grade.id))}>
-                    {t('school.grades.manage')}
-                  </Button>
-                  <Button size="small" icon={<EditOutlined />} aria-label={`${t('common.edit')}: ${name}`} onClick={() => setEditing(grade)}>
-                    {t('common.edit')}
-                  </Button>
-                  <Button size="small" icon={<ArrowUpOutlined />} aria-label={t('school.grades.moveUp', { name })} disabled={busy !== null || index === 0} onClick={() => void move(grade, 'up')} />
-                  <Button
-                    size="small"
-                    icon={<ArrowDownOutlined />}
-                    aria-label={t('school.grades.moveDown', { name })}
-                    disabled={busy !== null || index === items.length - 1}
-                    onClick={() => void move(grade, 'down')}
-                  />
-                  {grade.counts.sections === 0 ? (
-                    <Popconfirm
-                      title={t('school.grades.deleteConfirm', { name })}
-                      okText={t('school.grades.delete')}
-                      okButtonProps={{ danger: true }}
-                      cancelText={t('common.cancel')}
-                      onConfirm={() => remove(grade)}
-                    >
-                      <Button size="small" danger icon={<DeleteOutlined />} aria-label={`${t('school.grades.delete')}: ${name}`} disabled={busy !== null} />
-                    </Popconfirm>
-                  ) : null}
-                </div>
+                {actions(grade)}
               </Card>
             )
           })}
@@ -200,6 +237,6 @@ function GradesTab({ onChanged }: { onChanged: () => void }) {
           }}
         />
       ) : null}
-    </>
+    </Card>
   )
 }

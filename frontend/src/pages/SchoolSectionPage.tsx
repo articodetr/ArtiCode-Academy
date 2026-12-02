@@ -1,7 +1,7 @@
 // One section of a grade (MOD-21) in five tabs — overview, students, subjects, teachers, grades. The open tab lives in
 // the address (`?tab=`), so a reload keeps it. The section is read once; a write answers with it or has it read again.
 import { EditOutlined } from '@ant-design/icons'
-import { Alert, Button, Card, Skeleton, Tabs } from 'antd'
+import { Alert, Button, Card, Skeleton, Statistic, Tabs } from 'antd'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams, useSearchParams } from 'react-router'
@@ -60,7 +60,7 @@ function SectionContent({ section, onChanged, onReload }: SectionContentProps) {
   const shared = { section, open, onChanged, onReload }
 
   return (
-    <>
+    <div className="school-admin">
       <SchoolHeading
         title={`${gradeName} — ${name}`}
         crumbs={[{ title: t('school.title'), to: SCHOOL_PAGE_PATH }, { title: gradeName, to: gradePagePath(section.grade.id) }, { title: name }]}
@@ -73,7 +73,10 @@ function SectionContent({ section, onChanged, onReload }: SectionContentProps) {
       />
       {section.grade.isActive ? null : <Alert type="warning" showIcon title={t('school.grade.inactive')} style={{ marginBottom: 16 }} />}
       {section.isActive ? null : <Alert type="warning" showIcon title={t('school.sections.inactive')} style={{ marginBottom: 16 }} />}
-      <Card>
+      <div className="school-stats school-detail-stats">
+        {(['students', 'subjects', 'teachers'] as const).map((key) => <Card className="school-stat-card" key={key}><Statistic title={t(`school.stats.${key}`)} value={section.counts[key]} /></Card>)}
+      </div>
+      <Card className="school-admin-panel">
         <Tabs
           activeKey={tab}
           onChange={(key) => setParams(key === SECTION_TABS[0] ? {} : { [TAB_PARAM]: key }, { replace: true })}
@@ -98,6 +101,6 @@ function SectionContent({ section, onChanged, onReload }: SectionContentProps) {
           }}
         />
       ) : null}
-    </>
+    </div>
   )
 }

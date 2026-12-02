@@ -52,6 +52,17 @@ const namesOnScreen = () => bodyRows().map((row) => within(row).getByText(/^(ا�
 const writesOf = (calls: Call[]) => calls.filter((call) => call.method !== 'GET')
 
 describe('SubjectsManager (PORTAL-04)', () => {
+  it('filters subjects but retains their original ordering actions', async () => {
+    const { calls } = mockSubjectsApi(THREE_SUBJECTS(), () => jsonResponse(500, {}))
+    renderManager()
+    await screen.findByText('الرياضيات')
+    await userEvent.type(screen.getByRole('textbox', { name: ar.school.ui.searchSubjects }), 'الرياضيات')
+    expect(namesOnScreen()).toEqual(['الرياضيات'])
+    expect(screen.getByLabelText(`${sub.moveUp}: الرياضيات`)).toBeEnabled()
+    expect(screen.getByLabelText(`${sub.moveDown}: الرياضيات`)).toBeEnabled()
+    expect(writesOf(calls)).toEqual([])
+  })
+
   it('lists the subjects from GET /api/subjects in order with their description, state and uses; one in use cannot be deleted', async () => {
     const [prog, math, art] = THREE_SUBJECTS()
     const { calls } = mockSubjectsApi([prog!, { ...math!, description: { ar: 'الأعداد والهندسة' } }, { ...art!, sectionCount: 2 }], () => jsonResponse(500, {}))
