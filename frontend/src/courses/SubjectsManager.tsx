@@ -3,8 +3,8 @@
 // /api/subjects, the manager view with its uses), create/edit through SubjectModal, up/down arrows that send the whole
 // new order (PUT /api/subjects/order), and delete — refused for a subject in use: the button is disabled with the
 // reason, and a stale count still gets the server's `subject_in_use` message. Rows come from server answers only.
-import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
-import { Alert, App, Button, Card, Flex, Popconfirm, Space, Table, Tooltip, Typography } from 'antd'
+import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
+import { Alert, App, Button, Card, Flex, Input, Popconfirm, Select, Space, Table, Tooltip, Typography } from 'antd'
 import type { TableProps } from 'antd'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -31,6 +31,9 @@ export function SubjectsManager({ state, onChanged }: SubjectsManagerProps) {
   const { subjects, loading, error, reload, setSubjects } = state
   const [editing, setEditing] = useState<Subject | 'new' | null>(null)
   const [busy, setBusy] = useState(false)
+  const [query, setQuery] = useState('')
+  const [status, setStatus] = useState('all')
+  const visible = subjects.filter((subject) => Object.values(subject.name).some((name) => name?.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())) && (status === 'all' || subject.isActive === (status === 'active')))
 
   const fail = (caught: unknown) => {
     message.error(failureMessage(t, describeCoursesFailure(caught)))
@@ -75,7 +78,7 @@ export function SubjectsManager({ state, onChanged }: SubjectsManagerProps) {
   }
 
   const columns: TableProps<Subject>['columns'] = [
-    { title: t('courses.subjects.columns.order'), key: 'order', width: 56, render: (_, _row, index) => index + 1 },
+    { title: t('courses.subjects.columns.order'), key: 'order', width: 56, render: (_, row) => subjects.findIndex((subject) => subject.id === row.id) + 1 },
     {
       title: t('courses.subjects.columns.name'),
       key: 'name',
@@ -94,7 +97,8 @@ export function SubjectsManager({ state, onChanged }: SubjectsManagerProps) {
     {
       title: t('common.actions'),
       key: 'actions',
-      render: (_, row, index) => {
+      render: (_, row) => {
+        const index = subjects.findIndex((subject) => subject.id === row.id)
         const inUse = subjectUses(row) > 0
         const name = localizedLabel(row.name, language)
         const deleteLabel = `${t('courses.subjects.delete')}: ${name}`
@@ -139,28 +143,34 @@ export function SubjectsManager({ state, onChanged }: SubjectsManagerProps) {
   ]
 
   return (
-    <Card>
-      <Flex justify="space-between" align="center" wrap gap={12} style={{ marginBottom: 16 }}>
-        <Typography.Text type="secondary">{t('courses.subjects.hint')}</Typography.Text>
-        <Space>
-          <Button icon={<ReloadOutlined />} onClick={reload} aria-label={t('courses.refresh')} />
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing('new')}>
-            {t('courses.subjects.add')}
-          </Button>
-        </Space>
-      </Flex>
+    <Card className="school-admin-panel school-subjects-panel">
+      <Typography.Paragraph type="secondary">{t('courses.subjects.hint')}</Typography.Paragraph>
+      <div className="school-toolbar">
+        <div className="school-toolbar__filters">
+          <Input allowClear prefix={<SearchOutlined />} placeholder={t('school.ui.searchSubjects')} aria-label={t('school.ui.searchSubjects')} value={query} onChange={(event) => setQuery(event.target.value)} />
+          <Select aria-label={t('school.ui.filterStatus')} value={status} onChange={setStatus} options={[
+            { value: 'all', label: t('school.ui.allStatuses') },
+            { value: 'active', label: t('labels.active') },
+            { value: 'inactive', label: t('labels.inactive') },
+          ]} />
+        </div>
+        <div className="school-toolbar__actions">
+          <Tooltip title={t('courses.refresh')}><Button icon={<ReloadOutlined />} onClick={reload} aria-label={t('courses.refresh')} /></Tooltip>
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing('new')}>{t('courses.subjects.add')}</Button>
+        </div>
+      </div>
 
       {error ? <Alert type="error" showIcon message={failureMessage(t, describeCoursesFailure(error))} style={{ marginBottom: 16 }} /> : null}
 
       <Table<Subject>
         rowKey="id"
         columns={columns}
-        dataSource={subjects}
+        dataSource={visible}
         loading={loading || busy}
-        pagination={false}
+        pagination={visible.length > 10 ? { pageSize: 10, showSizeChanger: false } : false}
         // On a phone the table scrolls inside its own box instead of widening the page (KI-095).
         scroll={{ x: true }}
-        locale={{ emptyText: t('courses.subjects.empty') }}
+        locale={{ emptyText: t(subjects.length ? 'school.ui.noMatches' : 'courses.subjects.empty') }}
       />
 
       {/* Mounted per session: its form starts from the chosen subject, never from the values of an earlier session. */}

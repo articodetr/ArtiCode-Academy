@@ -3,7 +3,8 @@
 
 export const school = {
   title: 'School classes',
-  subtitle: 'Grades → Sections → Subjects → Teachers and students',
+  subtitle: 'Manage grades, sections, subjects, teachers and students',
+  ui: { searchGrades: 'Search grades', searchSubjects: 'Search subjects', filterStatus: 'Filter by status', allStatuses: 'All statuses', grid: 'Card view', list: 'List view', noMatches: 'No matching results' },
   retry: 'Try again',
   loadError: 'The data could not be loaded.',
   back: 'Back',

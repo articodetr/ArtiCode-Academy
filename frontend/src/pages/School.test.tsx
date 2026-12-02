@@ -70,6 +70,22 @@ const dialogOf = async (title: string) => (await screen.findByText(title)).close
 const button = (within_: HTMLElement, text: string) => within(within_).getByText(text).closest('button')!
 
 describe('«الفصول الدراسية» — the grades (TEST-363)', () => {
+  it('filters grades and switches to list view without writing data', async () => {
+    const { writes } = mockApi({
+      'GET /api/school/overview': OVERVIEW,
+      'GET /api/school/grades': { items: [makeGrade(), makeGrade({ id: 'g2', name: { ar: 'الصف الثاني' }, isActive: false })] },
+    })
+    renderWithProviders(<SchoolPage />, { auth: admin(), route: '/school' })
+    await screen.findByTestId(`grade-${GRADE_ID}`)
+    await userEvent.type(screen.getByRole('textbox', { name: s.ui.searchGrades }), 'الثاني')
+    expect(screen.queryByTestId(`grade-${GRADE_ID}`)).not.toBeInTheDocument()
+    expect(screen.getByTestId('grade-g2')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: s.ui.list }))
+    expect(within(screen.getByRole('table')).getByText('الصف الثاني')).toBeInTheDocument()
+    expect(screen.getByLabelText(s.grades.moveUp.replace('{{name}}', 'الصف الثاني'))).toBeEnabled()
+    expect(writes()).toEqual([])
+  })
+
   it('shows the counts and a card per grade with its sections and students, and creates a grade from a name', async () => {
     const answers: Answers = {
       'GET /api/school/overview': OVERVIEW,
