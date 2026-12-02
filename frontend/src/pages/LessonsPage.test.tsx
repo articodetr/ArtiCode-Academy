@@ -141,10 +141,10 @@ describe('LessonsPage', () => {
     expect(screen.queryByLabelText(ar.lessons.columns.teacher)).not.toBeInTheDocument()
   })
 
-  it('points a student to «my lessons» (J-F11), with no add button and no class filter; without the student/guardian role the hint has no link', async () => {
+  it('points a guardian to «my lessons» (J-F11), with no add button and no class filter; a student (CH-0402) or a viewer without the guardian role gets the hint without a link', async () => {
     const api = mockLessonsApi(makeLessonList([]))
     const { unmount } = renderWithProviders(<LessonsPage />, {
-      auth: makeAuth({ user: makeUser({ role: 'student', roles: ['student'], permissions: LESSON_LEARNER_PERMISSIONS }) }),
+      auth: makeAuth({ user: makeUser({ role: 'guardian', roles: ['guardian'], permissions: LESSON_LEARNER_PERMISSIONS }) }),
       route: '/lessons',
       routes: { '/my-lessons': <p>my lessons page</p> },
     })
@@ -160,6 +160,15 @@ describe('LessonsPage', () => {
     fireEvent.click(screen.getByText(ar.lessons.myLessonsLink))
     expect(await screen.findByText('my lessons page')).toBeInTheDocument()
     unmount()
+
+    // A student's lessons are in «مدرستي», «دوراتي» and the timetable, which the hint names: no «دروسي» link (CH-0402).
+    const shown = renderWithProviders(<LessonsPage />, {
+      auth: makeAuth({ user: makeUser({ role: 'student', roles: ['student'], permissions: LESSON_LEARNER_PERMISSIONS }) }),
+      route: '/lessons',
+    })
+    expect(await screen.findByText(ar.lessons.learnerHint)).toBeInTheDocument()
+    expect(screen.queryByText(ar.lessons.myLessonsLink)).not.toBeInTheDocument()
+    shown.unmount()
 
     // A custom role holding lessons.read without those role keys keeps the hint; a link would only meet the 403 page.
     renderWithProviders(<LessonsPage />, { auth: makeAuth({ user: makeUser({ role: null, roles: ['auditor'], permissions: ['lessons.read'] }) }), route: '/lessons' })

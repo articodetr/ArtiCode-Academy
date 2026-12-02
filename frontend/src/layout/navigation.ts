@@ -69,6 +69,7 @@ interface RoleGatedItem extends NavItemBase {
   permissions?: undefined
   roleKeys?: undefined
   exceptRoleKeysOnly?: undefined
+  exceptRoleKeys?: undefined
 }
 
 /**
@@ -91,6 +92,7 @@ interface PermissionGatedItem extends NavItemBase {
   exceptRoleKeysOnly?: readonly string[]
   roles?: undefined
   roleKeys?: undefined
+  exceptRoleKeys?: undefined
 }
 
 /**
@@ -102,6 +104,11 @@ interface PermissionGatedItem extends NavItemBase {
  */
 interface RoleKeyGatedItem extends NavItemBase {
   roleKeys: readonly string[]
+  /**
+   * Hidden from a viewer who holds ANY of these server role keys, whatever else they hold (CH-0402): «my lessons» is a
+   * guardian's page, and a guardian who also studies finds their own lessons in «مدرستي», «دوراتي» and the timetable.
+   */
+  exceptRoleKeys?: readonly string[]
   roles?: undefined
   permissions?: undefined
   exceptRoleKeysOnly?: undefined
@@ -161,12 +168,16 @@ export const NAV_ITEMS: readonly NavItem[] = [
   // MOD-06 (J-F09): the lessons API is real — gated by the one key every read of `/api/lessons` requires (`lessons.read` at
   // controller level; `lessons.manage` only adds writes). Staff gain the entry (the seed grants them lessons.read); a student
   // holds it too but is assigned to no class, so the server would answer an empty list there — learner-only viewers are
-  // excepted (`exceptRoleKeysOnly`); their own lessons are in «my lessons».
+  // excepted (`exceptRoleKeysOnly`); their own lessons are in «مدرستي», «دوراتي» and the timetable, a guardian's
+  // children's in «my lessons» (CH-0402).
   { key: 'lessons', path: '/lessons', labelKey: 'nav.lessons', icon: createElement(PlayCircleOutlined), permissions: ['lessons.read'], exceptRoleKeysOnly: ['teacher', 'student', 'guardian'], module: 'MOD-06' },
-  // MOD-06 (J-F11): «my lessons» (API-101) needs no permission key — ownership, the API-060 rule; shown to whoever holds the
-  // `student` or `guardian` server role, like «my classes» (a teacher who is also a guardian keeps it; a teacher or an admin
-  // alone gets no entry — the server would answer an empty list, and the lessons they teach are on /lessons).
-  { key: 'myLessons', path: '/my-lessons', labelKey: 'nav.myLessons', icon: createElement(PlaySquareOutlined), roleKeys: ['student', 'guardian'], module: 'MOD-06' },
+  // MOD-06 (J-F11): «my lessons» (API-101) needs no permission key — ownership, the API-060 rule. CH-0402: «دروسي» left
+  // the student's interface — a student's lessons live in «مدرستي» per subject, in «دوراتي» per course and in «الجدول
+  // الزمني» by date, so the same lesson is never looked for in two places. A guardian keeps the page: it is the one list
+  // of their children's lessons (a teacher who is also a guardian keeps it too). A viewer holding the `student` key gets
+  // no entry, even when also a guardian; for them the router turns /my-lessons into a resolver (StudentLessonsRedirect)
+  // that opens a class's content — the address the lesson notifications name. A teacher or an admin alone gets no entry.
+  { key: 'myLessons', path: '/my-lessons', labelKey: 'nav.myLessons', icon: createElement(PlaySquareOutlined), roleKeys: ['guardian'], exceptRoleKeys: ['student'], module: 'MOD-06' },
   // MOD-08 (J-F38): the assignments API is real — gated by the one key every read of `/api/assignments` requires
   // (`assignments.read` at controller level; `assignments.manage` only adds writes), with the learners excepted (roadmap
   // §4g T06): students and guardians hold the key by seed but are assigned to no class, so the list would stay empty —
@@ -257,14 +268,18 @@ function holdsOnly(viewer: NavViewer, keys: readonly string[]): boolean {
 
 /**
  * Whether the viewer sees an entry: by permission when the entry names keys (unless every role key the viewer holds
- * is one the entry excepts), by server role keys when it names those, else by the role matrix.
+ * is one the entry excepts), by server role keys when it names those (unless the viewer holds one it excepts), else
+ * by the role matrix.
  */
 export function sees(item: NavItem, viewer: NavViewer): boolean {
   if (item.permissions) {
     if (item.exceptRoleKeysOnly && holdsOnly(viewer, item.exceptRoleKeysOnly)) return false
     return item.permissions.some((key) => viewer.permissions.includes(key))
   }
-  if (item.roleKeys) return item.roleKeys.some((key) => viewer.roles.includes(key))
+  if (item.roleKeys) {
+    if (item.exceptRoleKeys?.some((key) => viewer.roles.includes(key))) return false
+    return item.roleKeys.some((key) => viewer.roles.includes(key))
+  }
   if (item.roles === 'everyone') return true
   return viewer.role !== null && item.roles.includes(viewer.role)
 }

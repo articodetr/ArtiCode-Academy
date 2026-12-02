@@ -233,6 +233,9 @@ export const school = {
     inactive: 'شعبتك غير نشطة حالياً. تظهر موادها هنا عند تنشيطها.',
     noSubjects: 'لم تُضف مواد إلى شعبتك بعد',
     noLessons: 'لم تُنشر دروس بعد',
+    // CH-0402: a subject without a curriculum lesson whose teacher has added lessons to its class (API-101) — named as
+    // its subject page names them.
+    classLessons: 'الحصص المباشرة: {{n}}',
     progress: 'تقدّمك',
     open: 'فتح المادة',
     openSubject: 'فتح مادة {{name}}',

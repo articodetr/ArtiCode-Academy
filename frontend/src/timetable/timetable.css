@@ -427,6 +427,17 @@
   border-inline-start: 3px solid var(--tt-tone-ink);
 }
 
+/* A scheduled exam (CH-0402) keeps its course's tone; a dashed side bar and an icon before the course
+   tell it from a lesson even in a one-line card. */
+.tt-event.is-exam {
+  border-inline-start: 3px dashed var(--tt-tone-ink);
+}
+
+.tt-event__kind {
+  margin-inline-end: 4px;
+  font-size: 0.95em;
+}
+
 .tt-event.is-cancelled {
   opacity: 0.72;
 }
@@ -435,9 +446,10 @@
   text-decoration: line-through;
 }
 
-/* A lesson's title can be long: as a block its isolate ends in an ellipsis inside the card, on the
-   side the card's own direction puts the line. */
-.tt-event.is-lesson .tt-event__sub > bdi {
+/* A lesson's (or an exam's) title can be long: as a block its isolate ends in an ellipsis inside the
+   card, on the side the card's own direction puts the line. */
+.tt-event.is-lesson .tt-event__sub > bdi,
+.tt-event.is-exam .tt-event__sub > bdi {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;

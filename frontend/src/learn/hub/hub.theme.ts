@@ -8,7 +8,7 @@ import type { ThemeConfig } from 'antd'
 export const TABSEET_FONT_FAMILY =
   "'Public Cairo', 'Public Poppins', 'Segoe UI', Tahoma, 'Noto Sans Arabic', 'Noto Sans', system-ui, sans-serif"
 
-/** Scoped Ant Design theme for «دروسي» (hub + sessions table) and `/my-classes/:classId` (J-F66). */
+/** Scoped Ant Design theme of the learner pages in the hub look (J-F66): «دوراتي», `/my-classes/:classId`, «مدرستي» and a guardian's «دروسي». */
 export const HUB_ANTD_THEME: ThemeConfig = {
   token: {
     fontFamily: TABSEET_FONT_FAMILY,

@@ -15,6 +15,8 @@ export interface CourseMaterials {
   failed: number
   /** The course has more lessons than the panel reads. */
   truncated: boolean
+  /** CH-0402: a subject of the student's school section (API-230 `isSchoolSubject`) — its content lives in «مدرستي». */
+  schoolSubject: boolean
 }
 
 async function readLessons(ids: readonly string[], signal: AbortSignal): Promise<{ lessons: LearningItem[]; failed: number }> {
@@ -44,6 +46,6 @@ export function useCourseMaterials(courseId: string | null) {
     const workspace = await getLearningWorkspace(courseId!, signal)
     const { ids, truncated } = materialLessonsOf(workspace)
     const { lessons, failed } = await readLessons(ids, signal)
-    return { rows: materialsOf(workspace, lessons), failed, truncated }
+    return { rows: materialsOf(workspace, lessons), failed, truncated, schoolSubject: workspace.isSchoolSubject === true }
   })
 }

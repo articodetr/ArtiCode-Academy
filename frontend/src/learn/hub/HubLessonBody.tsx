@@ -1,4 +1,4 @@
-// The opened lesson inside the popup of «دوراتي» and «دروسي» (J-F69 — Jallal's reference of the lesson popup): a card
+// The opened lesson inside the popup of «دوراتي» and «مدرستي» (J-F69 — Jallal's reference of the lesson popup): a card
 // of what the lesson is — «المادة» (the course), «المستوى», «المعلم» (the class's lead teacher), «نوع المحاضرة» and
 // «الموعد» (its class session, else «موعد غير محدد») —, the content in its frame (a video in the dark frame with
 // «المشاهدة المحتسبة» under it — YouTubeLesson), where the learner stands in it, with «إكمال الدرس» under a text, PDF,

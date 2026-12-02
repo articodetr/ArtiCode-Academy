@@ -239,13 +239,19 @@ describe('NAV_ITEMS', () => {
     expect(canAccess(viewer('admin', []), 'lessons')).toBe(false)
   })
 
-  it('gates «my lessons» by the student/guardian server role keys since API-101 is ownership without a permission key (J-F11)', () => {
+  it('gates «my lessons» by the guardian server role key with the students excepted — API-101 is ownership without a permission key (J-F11; CH-0402)', () => {
     const myLessons = NAV_ITEMS.find((item) => item.key === 'myLessons')!
-    expect(myLessons.roleKeys).toEqual(['student', 'guardian'])
+    expect(myLessons.roleKeys).toEqual(['guardian'])
+    expect(myLessons.exceptRoleKeys).toEqual(['student'])
     expect(myLessons.path).toBe('/my-lessons')
     expect(myLessons.module).toBe('MOD-06')
-    expect(canAccess(viewer('student'), 'myLessons')).toBe(true)
+    // CH-0402: «دروسي» left the student's interface — their lessons are in «مدرستي», «دوراتي» and the timetable…
+    expect(canAccess(viewer('student'), 'myLessons')).toBe(false)
+    expect(keysFor(viewer('student'))).not.toContain('myLessons')
+    // …even for a student who is also a guardian, while a guardian keeps the one list of their children's lessons.
+    expect(canAccess(viewer('student', [...SEEDED.student, ...SEEDED.guardian], ['student', 'guardian']), 'myLessons')).toBe(false)
     expect(canAccess(viewer('guardian'), 'myLessons')).toBe(true)
+    expect(keysFor(viewer('guardian'))).toContain('myLessons')
     // A teacher gets neither: their lessons are inside each class's page since CH-0374…
     expect(keysFor(viewer('teacher'))).not.toContain('lessons')
     expect(keysFor(viewer('teacher'))).not.toContain('myLessons')
@@ -259,6 +265,21 @@ describe('NAV_ITEMS', () => {
     expect(canAccess(viewer(null, ['lessons.read'], ['auditor']), 'myLessons')).toBe(false)
     // Permissions never open it: the entry mirrors ownership, not a key.
     expect(canAccess(viewer(null, ['lessons.read', 'lessons.manage', 'attendance.read', 'attendance.record']), 'myLessons')).toBe(false)
+    // A teacher who is also a student is excepted like any other student.
+    expect(canAccess(viewer('teacher', [...SEEDED.teacher, ...SEEDED.student], ['teacher', 'student', 'guardian']), 'myLessons')).toBe(false)
+  })
+
+  it('honours `exceptRoleKeys` of a role-key-gated entry: any one of those keys hides it, whatever else the viewer holds (CH-0402)', () => {
+    const myLessons = NAV_ITEMS.find((item) => item.key === 'myLessons')!
+    // Only «my lessons» uses it today; every other role-key-gated entry is unchanged.
+    expect(NAV_ITEMS.filter((item) => item.exceptRoleKeys).map((item) => item.key)).toEqual(['myLessons'])
+    for (const roles of [['student'], ['student', 'guardian'], ['guardian', 'student', 'teacher'], ['academy_admin', 'guardian', 'student']]) {
+      expect(canAccess(viewer(null, [], roles), 'myLessons')).toBe(false)
+    }
+    for (const roles of [['guardian'], ['guardian', 'teacher'], ['guardian', 'academy_admin']]) {
+      expect(canAccess(viewer(null, [], roles), 'myLessons')).toBe(true)
+    }
+    expect(myLessons.roleKeys).not.toContain('student')
   })
 
   it('gates the assignments screen by assignments.read with the teachers and the learners excepted (J-F38; teachers since 2026-11-26) — the route follows the same rule', () => {
@@ -429,7 +450,8 @@ describe('navFor', () => {
     // certificates.read_all/issue, which no learner holds: both see «my certificates» (API-135) instead, right after «my grades».
     // MOD-19 (CH-0302): «explore courses» right after «my classes», by the same server role keys. MOD-21: «مدرستي» — the
     // student's own section — comes before «دوراتي», for the `student` key alone (a guardian is in no section).
-    expect(keysFor(viewer('student'))).toEqual(['dashboard', 'mySchool', 'myClasses', 'catalog', 'schedule', 'myLessons', 'myAssignments', 'myExams', 'myGrades', 'myCertificates', 'payments', 'notifications'])
+    // CH-0402: «دروسي» is a guardian's page only — a student's lessons are in «مدرستي», «دوراتي» and the timetable.
+    expect(keysFor(viewer('student'))).toEqual(['dashboard', 'mySchool', 'myClasses', 'catalog', 'schedule', 'myAssignments', 'myExams', 'myGrades', 'myCertificates', 'payments', 'notifications'])
     expect(keysFor(viewer('guardian'))).toEqual(['dashboard', 'myClasses', 'catalog', 'schedule', 'myLessons', 'myAssignments', 'myExams', 'myGrades', 'myCertificates', 'payments', 'notifications'])
   })
 

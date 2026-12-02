@@ -9,8 +9,8 @@
 // A video, an audio and a live lesson never show the button: a file video or an
 // audio completes by its watched share, a YouTube video through
 // `useYouTubeProgress`, a live lesson by attending its session.
-// Used by the course player (LessonView) and the lesson popup of «مدرستي»,
-// «دوراتي» and «دروسي» (HubLessonBody), so every lesson page completes alike. In
+// Used by the course player (LessonView) and the lesson popup of «مدرستي» and
+// «دوراتي» (HubLessonBody), so every lesson page completes alike. In
 // the author's preview (D-R144) the button shows disabled and nothing is sent.
 // Shows nothing while there is nothing to say.
 import { CheckCircleFilled, CheckOutlined } from '@ant-design/icons'

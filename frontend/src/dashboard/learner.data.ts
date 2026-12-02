@@ -93,7 +93,7 @@ export function todoOf(input: { assignments: readonly MyAssignmentItem[]; invoic
   return items.sort((a, b) => a.tier - b.tier || a.sortAt - b.sortAt)
 }
 
-/** How many lessons the list under the featured one shows; the rest are on «my lessons». */
+/** How many lessons the list under the featured one shows; the rest are on the timetable for a student, on «my lessons» for a guardian (CH-0402). */
 export const LESSON_ROWS_MAX = 5
 /** On a phone the list stays short, so the exams are not a long scroll away. */
 export const LESSON_ROWS_PHONE = 2

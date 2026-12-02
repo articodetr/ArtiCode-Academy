@@ -1,6 +1,8 @@
-// Pure rules of the learner's courses (J-F64; since J-F67 shown on «فصولي», while «دروسي» keeps the summary counts):
-// which courses the learner studies, the summary counts, the lessons of a course as the list shows them, and what a
-// row offers. Every count and state is the server's (D-R133). Unit-tested in hub.view.test.ts.
+// Pure rules of the learner's courses (J-F64; since J-F67 shown on «دوراتي» — /my-classes — and since MOD-21 on a
+// subject page of «مدرستي»): which courses the learner studies, a course's counts, the lessons of a course as its panel
+// shows them, and what a row offers. Every count and state is the server's (D-R133). Since CH-0402 «دروسي» is no
+// longer a student's page, so the summary counts and the single list of every course's lessons it used are gone.
+// Unit-tested in hub.view.test.ts.
 import type { LearningWorkspace, MyLearningCourse, ProgressCounts, WorkspaceItem, WorkspaceSection } from '../../api/learning'
 import { byRecentActivity, isCourseDone } from '../../mySchool/mySchool.view'
 
@@ -13,7 +15,7 @@ export const SESSIONS_VIEW = 'sessions'
 export const COURSE_PARAM = 'course'
 export const LESSON_PARAM = 'lesson'
 
-/** The address of the class-sessions table, which the learner home links to. */
+/** The address of «دروسي», which a guardian's learner home links to; a student's goes to the timetable (CH-0402). */
 export const SESSIONS_PATH = `/my-lessons?${VIEW_PARAM}=${SESSIONS_VIEW}`
 
 /** A course whose lessons a card of «فصولي» shows below the cards (`studyCourses()`): the learner's own, and one they can open. */
@@ -48,52 +50,10 @@ export function countsOf(item: MyLearningCourse, live: Readonly<Record<string, P
   return live[item.course.id] ?? item.progress
 }
 
-export interface HubTotals {
-  courses: number
-  lessons: number
-  completed: number
-}
-
-export function hubTotals(courses: readonly MyLearningCourse[], live: Readonly<Record<string, ProgressCounts>>): HubTotals {
-  return courses.reduce<HubTotals>(
-    (totals, item) => {
-      const counts = countsOf(item, live)
-      return { courses: totals.courses + 1, lessons: totals.lessons + counts.total, completed: totals.completed + counts.completed }
-    },
-    { courses: 0, lessons: 0, completed: 0 },
-  )
-}
-
 export function matchesFilter(item: Pick<WorkspaceItem, 'kind'>, filter: HubFilter): boolean {
   if (filter === 'live') return item.kind === 'live'
   if (filter === 'recorded') return item.kind !== 'live'
   return true
-}
-
-/** One lesson of «دروسي»'s single list (J-F67): the lesson with its course and level. */
-export interface MergedLesson {
-  course: MyLearningCourse
-  section: WorkspaceSection
-  item: WorkspaceItem
-}
-
-/**
- * Every lesson of the given courses' workspaces in one list, newest first by `createdAt` (API-230); a lesson without
- * it goes last. Ties keep the courses' order (the course the learner was on last first) and then the curriculum's.
- * The filter narrows by type as in a course's panel.
- */
-export function mergedLessonsOf(entries: readonly { course: MyLearningCourse; workspace: LearningWorkspace }[], filter: HubFilter): MergedLesson[] {
-  const rows = entries.flatMap(({ course, workspace }, courseIndex) =>
-    workspace.sections.flatMap((section) => section.items.map((item) => ({ course, section, item }))).map((row, position) => ({ row, courseIndex, position })),
-  )
-  const time = (item: WorkspaceItem) => {
-    const value = item.createdAt ? Date.parse(item.createdAt) : Number.NaN
-    return Number.isNaN(value) ? Number.NEGATIVE_INFINITY : value
-  }
-  return rows
-    .filter(({ row }) => matchesFilter(row.item, filter))
-    .sort((a, b) => time(b.row.item) - time(a.row.item) || a.courseIndex - b.courseIndex || a.position - b.position)
-    .map(({ row }) => row)
 }
 
 export interface HubRow {

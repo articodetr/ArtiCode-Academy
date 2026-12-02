@@ -66,7 +66,11 @@ export function LearnerHome({ day, greeting, dateLine }: { day: DayContext; gree
   const { unread } = useUnreadCount()
   const localized = (text: Parameters<typeof labelIn>[0]) => labelIn(text, language)
 
-  const classes = useLoad<MyClassItem[]>('learner:classes', true, (signal) => listMyClasses({}, signal).then((answer) => answer.items))
+  // CH-0402: a student's school subjects live in «مدرستي», so the «دوراتي» panel lists their courses, as the «دوراتي»
+  // page does (MyClassesPage — the same rule); a guardian, also one who studies, reads every class, their children's
+  // school subjects included.
+  const classesScope = user?.roles.includes('student') && !user.roles.includes('guardian') ? 'exclude' : undefined
+  const classes = useLoad<MyClassItem[]>(`learner:classes:${classesScope ?? 'all'}`, true, (signal) => listMyClasses({ school: classesScope }, signal).then((answer) => answer.items))
   const learners = learnersOf(classes.data ?? [])
   const asked = params.get('student')
   const studentId = asked && learners.some((learner) => learner.id === asked) ? asked : undefined
@@ -141,7 +145,7 @@ export function LearnerHome({ day, greeting, dateLine }: { day: DayContext; gree
       ) : null}
 
       <div className="lh-main">
-        <LessonsPanel lessons={lessons} day={day} showStudent={showStudent} studentName={studentName} />
+        <LessonsPanel lessons={lessons} day={day} showStudent={showStudent} studentName={studentName} studies={isStudent} />
         <div className="lh-column">
           <ExamsPanel exams={exams} day={day} showStudent={showStudent} studentName={studentName} />
           <Panel title={t('dashboard.learner.waiting')}>

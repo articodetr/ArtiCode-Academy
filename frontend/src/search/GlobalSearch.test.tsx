@@ -112,6 +112,20 @@ describe('GlobalSearch (redesign)', () => {
     expect(urls.some((url) => url.startsWith('/api/assignments?'))).toBe(true)
   })
 
+  it('finds the timetable for a student typing «دروسي» — «my lessons» and its «next lessons» action are a guardian’s now (CH-0402)', async () => {
+    mockFetch((url) => {
+      const path = new URL(url, 'http://localhost').pathname
+      if (path === '/api/me/notifications/unread-count') return jsonResponse(200, { unread: 0 })
+      return jsonResponse(200, { items: [], nextCursor: null })
+    })
+    renderWithProviders(<GlobalSearch />, { auth: makeAuth({ user: makeUser({ role: 'student', roles: ['student'], permissions: ['schedule.read', 'courses.read', 'lessons.read'] }) }), route: '/' })
+    fireEvent.click(screen.getByLabelText(ar.search.open))
+    fireEvent.change(await screen.findByLabelText(ar.search.placeholder), { target: { value: 'دروسي' } })
+    expect(await screen.findByText(ar.nav.schedule)).toBeInTheDocument()
+    expect(screen.queryByText(ar.nav.myLessons)).not.toBeInTheDocument()
+    expect(screen.queryByText(ar.search.actions.nextLessons)).not.toBeInTheDocument()
+  })
+
   it('finds lessons by title (q, CH-0226) through the lessons list and opens them on their page', async () => {
     const urls: string[] = []
     mockFetch((url) => {

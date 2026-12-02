@@ -94,7 +94,7 @@ type MenuItems = NonNullable<MenuProps['items']>
 /**
  * The entries a learner-only viewer's menu leaves out; their pages stay reachable from their links. «explore courses»
  * since J-F66; «واجباتي», «اختباراتي» and «درجاتي» since J-F67 (Jallal's request — a lesson's exam opens from its
- * row in «دروسي»/«دوراتي», and «اختباراتي» from the exam popup).
+ * row in «مدرستي»/«دوراتي» — in «دروسي» too until CH-0402 — and «اختباراتي» from the exam popup and the timetable).
  */
 const LEARNER_MENU_HIDDEN: ReadonlySet<string> = new Set(['catalog', 'myAssignments', 'myExams', 'myGrades'])
 

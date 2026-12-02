@@ -9,12 +9,16 @@
 // weekday filter keeps the selection on that weekday of its own week (J-F18),
 // so the day view never shows another, empty day. Weekly slots are recurring
 // entries, not confirmed lessons (MOD-06) — the page says so. Reading only:
-// writing a class's slots belongs to the class screen.
+// writing a class's slots belongs to the class screen. «My schedule» also
+// holds the learner's lessons (J-F65) and, since CH-0402 — «my lessons» left
+// the student's interface — their scheduled exams, and a student's own entry
+// leads to its content from the details.
 import { CalendarOutlined, FilterOutlined, LeftOutlined, ReloadOutlined, RightOutlined, UnorderedListOutlined } from '@ant-design/icons'
 import { Alert, Badge, Button, ConfigProvider, Segmented, Spin, Switch, Tooltip } from 'antd'
 import { useMemo, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAcademy } from '../academy/useAcademy'
+import { useAuth } from '../auth/auth-context'
 import { directionOf } from '../i18n/language'
 import { useLocalized } from '../i18n/useLocalized'
 import { DayTimeline, WeekAgenda, WeekStrip } from './MobileViews'
@@ -73,6 +77,9 @@ export function TimetableScreen({ canReadAcademy, canReadMine, canPickTeacher, c
   const { language } = useLocalized()
   const rtl = directionOf(language) === 'rtl'
   const phone = useIsPhone()
+  const { user } = useAuth()
+  // CH-0402: a student's own entries in «my schedule» lead to their content; a guardian cannot study a child's course.
+  const isStudent = user?.roles.includes('student') ?? false
   const academy = useAcademy()
   const settings = useMemo(() => timetableSettingsOf(academy.academy), [academy.academy])
   const settingsReady = academy.academy !== null || academy.error !== null
@@ -352,7 +359,15 @@ export function TimetableScreen({ canReadAcademy, canReadMine, canPickTeacher, c
           {errorAlert}
           {phone ? phoneBody : desktopBody}
         </div>
-        <SlotDrawer opened={opened} onClose={() => setOpened(null)} language={language} academyTimeZone={settings.timeZone} mobile={phone} now={now} />
+        <SlotDrawer
+          opened={opened}
+          onClose={() => setOpened(null)}
+          language={language}
+          academyTimeZone={settings.timeZone}
+          mobile={phone}
+          now={now}
+          contentLinks={mode === 'mine' && isStudent}
+        />
       </div>
     </ConfigProvider>
   )

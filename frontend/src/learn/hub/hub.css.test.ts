@@ -24,7 +24,7 @@ function declarationsOf(css: string, selector: string): Map<string, string> {
   return map
 }
 
-describe('«دروسي» — TabseetCourse Cairo typography and styles (J-F66)', () => {
+describe('the hub look of the learner pages — TabseetCourse Cairo typography and styles (J-F66)', () => {
   it('bundles Cairo locally in publicFonts.css with no external CDN URLs (CSP default-src self)', async () => {
     const fontsCss = await readCss('../../publicCatalog/publicFonts.css')
     expect(fontsCss).toContain("font-family: 'Public Cairo'")

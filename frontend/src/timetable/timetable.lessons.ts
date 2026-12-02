@@ -26,22 +26,31 @@ export function lessonDayWindow(date: CalendarDate): { from: string; to: string 
   return { from: new Date(midnight - 14 * HOUR).toISOString(), to: new Date(midnight + 36 * HOUR).toISOString() }
 }
 
-function entryOfLesson(item: MyLessonItem, date: CalendarDate): TimetableEntry {
-  const startsAt = Date.parse(item.startsAt)
-  const endsAt = Date.parse(item.endsAt)
-  const startMinutes = minutesNowIn(item.timeZone, startsAt)
-  const endClock = minutesNowIn(item.timeZone, endsAt)
+/**
+ * The place on `date`'s column of something dated from `startsAt` to `endsAt` (ISO 8601) in `timeZone` — a lesson,
+ * and since CH-0402 an exam (timetable.exams.ts): its wall-clock times and the minutes the grid draws.
+ */
+export function datedTimes(
+  startsAtIso: string,
+  endsAtIso: string,
+  timeZone: string,
+  date: CalendarDate,
+): Pick<TimetableEntry, 'weekday' | 'startTime' | 'endTime' | 'startMinutes' | 'endMinutes'> {
+  const startsAt = Date.parse(startsAtIso)
+  const endsAt = Date.parse(endsAtIso)
+  const startMinutes = minutesNowIn(timeZone, startsAt)
+  const endClock = minutesNowIn(timeZone, endsAt)
   // The grid holds one day: a lesson past midnight runs to the end of its column and keeps its real end time as text.
-  const wallEnd = calendarDateIn(item.timeZone, endsAt) === date ? endClock : DAY_MINUTES
+  const wallEnd = calendarDateIn(timeZone, endsAt) === date ? endClock : DAY_MINUTES
   // A repeated daylight-saving hour can put the wall-clock end before the start: the real length decides.
   const endMinutes = wallEnd > startMinutes ? wallEnd : Math.min(DAY_MINUTES, startMinutes + Math.max(1, Math.round((endsAt - startsAt) / 60_000)))
+  return { weekday: weekdayOf(date), startTime: clockOfMinutes(startMinutes), endTime: clockOfMinutes(endClock), startMinutes, endMinutes }
+}
+
+function entryOfLesson(item: MyLessonItem, date: CalendarDate): TimetableEntry {
   return {
     id: item.id,
-    weekday: weekdayOf(date),
-    startTime: clockOfMinutes(startMinutes),
-    endTime: clockOfMinutes(endClock),
-    startMinutes,
-    endMinutes,
+    ...datedTimes(item.startsAt, item.endsAt, item.timeZone, date),
     timeZone: item.timeZone,
     effectiveFrom: date,
     effectiveTo: date,

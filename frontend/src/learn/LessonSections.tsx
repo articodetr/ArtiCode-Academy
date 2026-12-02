@@ -30,7 +30,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /**
- * `showExams` false leaves the lesson's exams out: the lesson popup of «دوراتي» and «دروسي» shows them as boxes with
+ * `showExams` false leaves the lesson's exams out: the lesson popup of «دوراتي» and «مدرستي» shows them as boxes with
  * where each stands (J-F69 — HubLessonBody).
  */
 export function LessonSections({ item, examZone, showExams = true }: { item: LearningItem; examZone: string | undefined; showExams?: boolean }) {

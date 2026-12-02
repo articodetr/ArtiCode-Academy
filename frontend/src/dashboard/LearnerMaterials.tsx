@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import type { MyLearningCourse } from '../api/learning'
 import { useLocalized } from '../i18n/useLocalized'
+import { classContentPath, courseLessonContentPath } from '../lessons/classContent'
 import { learnPath } from '../mySchool/mySchool.view'
 import { labelIn } from './dashboard.data'
 import { materialCoursesOf } from './learner.materials'
@@ -18,7 +19,15 @@ import type { Reloadable } from './useLoad'
 
 const KIND_ICONS: Record<MaterialKind, typeof FilePdfOutlined> = { pdf: FilePdfOutlined, file: PaperClipOutlined, link: LinkOutlined }
 
-function MaterialCard({ row, courseId }: { row: MaterialRow; courseId: string }) {
+/**
+ * Where a lesson's title leads: a school subject's lesson opens in its page in «مدرستي» (CH-0402 — the resolver of
+ * `courseLessonContentPath()`), a course's in the course player as before.
+ */
+function lessonPathOf(courseId: string, lessonId: string, schoolSubject: boolean): string {
+  return schoolSubject ? courseLessonContentPath(courseId, lessonId) : `${learnPath(courseId)}/${encodeURIComponent(lessonId)}`
+}
+
+function MaterialCard({ row, courseId, schoolSubject }: { row: MaterialRow; courseId: string; schoolSubject: boolean }) {
   const { t } = useTranslation()
   const { language } = useLocalized()
   const Icon = KIND_ICONS[row.kind]
@@ -31,7 +40,7 @@ function MaterialCard({ row, courseId }: { row: MaterialRow; courseId: string })
         <Icon aria-hidden />
       </span>
       <span className="lh-file__body">
-        <Link to={`${learnPath(courseId)}/${encodeURIComponent(row.lessonId)}`} title={t('dashboard.learner.openLesson', { title: lesson })}>
+        <Link to={lessonPathOf(courseId, row.lessonId, schoolSubject)} title={t('dashboard.learner.openLesson', { title: lesson })}>
           <bdi dir="auto">{title}</bdi>
         </Link>
         <small>
@@ -77,7 +86,17 @@ export function MaterialsPanel({ learning, studentId, ready }: { learning: Reloa
     <Panel
       className="lh-materials"
       title={t('dashboard.learner.materials')}
-      extra={course ? <Link to={learnPath(course.course.id)}>{t('dashboard.learner.allContent')}</Link> : null}
+      extra={
+        // A school subject's whole content is its page in «مدرستي» (CH-0402); a course's, the course player. Which one it
+        // is comes with the course's workspace, so the link waits for it (or its failure).
+        course && (materials.data || materials.error) ? (
+          materials.data?.schoolSubject ? (
+            <Link to={classContentPath(course.class.id)}>{t('dashboard.learner.allSubjectContent')}</Link>
+          ) : (
+            <Link to={learnPath(course.course.id)}>{t('dashboard.learner.allContent')}</Link>
+          )
+        ) : null
+      }
     >
       <Loading loaded={learning}>
         {() => (
@@ -110,7 +129,7 @@ export function MaterialsPanel({ learning, studentId, ready }: { learning: Reloa
                   {found.rows.length ? (
                     <ul className="lh-files">
                       {found.rows.map((row) => (
-                        <MaterialCard key={row.key} row={row} courseId={course!.course.id} />
+                        <MaterialCard key={row.key} row={row} courseId={course!.course.id} schoolSubject={found.schoolSubject} />
                       ))}
                     </ul>
                   ) : found.failed === 0 ? (

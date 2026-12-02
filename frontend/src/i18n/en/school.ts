@@ -232,6 +232,7 @@ export const school = {
     inactive: 'Your section is inactive now. Its subjects show here once it is active again.',
     noSubjects: 'No subjects were added to your section yet',
     noLessons: 'No lessons published yet',
+    classLessons: 'Live sessions: {{n}}',
     progress: 'Your progress',
     open: 'Open subject',
     openSubject: 'Open {{name}}',

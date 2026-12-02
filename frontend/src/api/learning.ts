@@ -144,8 +144,8 @@ export interface WorkspaceItem {
   /** False while its level is not open yet (D-R145): listed, never opened, visited, played or completed. */
   available: boolean
   /**
-   * ISO 8601: when the lesson was added to the curriculum (API-230 since J-F67 — «دروسي» lists every course's lessons
-   * newest first). Not the day it was published: a draft published later keeps the day it was written. Absent from a
+   * ISO 8601: when the lesson was added to the curriculum (API-230 since J-F67 — «دروسي» listed every course's lessons
+   * newest first until CH-0402; the server still sends it, no screen reads it now). Not the day it was published: a draft published later keeps the day it was written. Absent from a
    * workspace built for the author's preview (API-226).
    */
   createdAt?: string

@@ -1,4 +1,5 @@
-/* «دروسي» (J-F64; Cairo typography & TabseetCourse scale refinement J-F66) on the look of «برامجي التعليمية»:
+/* The learner pages in the hub look — «دوراتي», «مدرستي» and a guardian's «دروسي» (J-F64 on «دروسي»; Cairo typography &
+   TabseetCourse scale refinement J-F66) on the look of «برامجي التعليمية»:
    self-hosted Cairo font, navy and gold, white cards, a gradient header. Scoped under .hub / .hub-sessions and
    written in logical properties, so it follows the page's direction; every grid shrinks to a 320 px phone. */
 
@@ -804,24 +805,12 @@ a.hub-btn--live:hover {
   flex: 1 1 140px;
 }
 
-/* --- «دروسي» as rows of the lessons panel (J-F67) --------------------------------------------------------------- */
+/* --- Rows of a lessons panel (J-F67) ----------------------------------------------------------------------------- */
 
-/* «دروسي» is both .hub and .hub-sessions: the navy heading rule of .hub-sessions must not darken the white title of
-   the summary header (it vanished on the navy gradient). */
+/* A page under .hub-sessions with the gradient header («مدرستي» and a subject page): the navy heading rule of
+   .hub-sessions must not darken the white title of that header (it vanished on the navy gradient). */
 .hub-sessions .hub-header__title {
   color: #fff;
-}
-
-/* «دروسي»: one list of every course's lessons; each row names its course and level above the badges (J-F67). */
-.hub-row__origin {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 0 6px;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--hub-gold-text);
-  overflow-wrap: anywhere;
 }
 
 .hub-badge--danger {

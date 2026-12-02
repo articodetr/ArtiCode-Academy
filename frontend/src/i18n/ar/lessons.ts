@@ -7,8 +7,10 @@ export const lessons = {
   // Still used by the dashboard prototype (mockLessons).
   type: 'النوع',
   readOnlyHint: 'تعرض هذه الصفحة دروس الفصول المُسندة إليك فقط.',
-  learnerHint: 'دروسك كطالب أو ولي أمر تظهر في «دروسي»؛ هذه القائمة تعرض دروس الفصول التي تدرّسها فقط.',
+  learnerHint: 'دروسك كطالب في «مدرستي» و«دوراتي» و«الجدول الزمني»، ودروس أبنائك كولي أمر في «دروسي»؛ هذه القائمة تعرض دروس الفصول التي تدرّسها فقط.',
   myLessonsLink: 'افتح «دروسي»',
+  // CH-0402: the short wait of /my-lessons?class=… while a student is sent to the subject or the course.
+  openingClassContent: 'جارٍ فتح محتوى الدرس…',
   refresh: 'تحديث',
   empty: 'لا دروس من اليوم فصاعداً',
   emptyAssigned: 'لا دروس من اليوم فصاعداً في الفصول المُسندة إليك',
@@ -291,12 +293,9 @@ export const attendance = {
 
 // MOD-06 «my lessons» (J-F11, API-101); column, filter, pagination and attendance labels come from `lessons.*`.
 export const myLessons = {
-  // J-F64: the student's courses and their lessons, the video playing inside the page (since J-F67 on «دوراتي»); the
-  // summary header stays on «دروسي» above all of the learner's lessons, newest first.
+  // J-F64: the student's courses and their lessons, the video playing inside the page (since J-F67 on «دوراتي», since
+  // MOD-21 on a subject page of «مدرستي»). «دروسي»'s summary header and single list left with CH-0402.
   hub: {
-    title: 'دروسي',
-    description: 'دروس كل دوراتك، الأحدث في الأعلى. شاهد الدروس داخل المنصة واعرف كم أنجزت.',
-    stats: { courses: 'الدورات المسجلة', lessons: 'إجمالي الدروس', completed: 'الدروس المكتملة' },
     panel: {
       label: 'دروس {{course}}',
       title: 'دروس:',
@@ -396,26 +395,14 @@ export const myLessons = {
     emptyCourse_subject: 'لم تُنشر دروس في هذه المادة بعد.',
     emptyFilter: 'لا توجد دروس من هذا النوع في هذه الدورة.',
     emptyFilter_subject: 'لا توجد دروس من هذا النوع في هذه المادة.',
-    empty: {
-      title: 'لا توجد دورات مسجلة حالياً',
-      text: 'عند تفعيل اشتراكك في أي دورة ستظهر هنا مع دروسها.',
-      action: 'استكشف الدورات',
-    },
   },
-  // J-F67: «دروسي» — every lesson of the learner's classes, drawn like a course's lessons panel.
+  // J-F67: a guardian's «دروسي» (a guardian's only since CH-0402) — every lesson of their children's classes, drawn like
+  // a course's lessons panel. `join` also serves every class-lesson row (`MyLessonRow`).
   feed: {
     title: 'كل دروسي',
-    hint: 'الأحدث في الأعلى، مع حالة كل درس وحضورك فيه.',
+    hint: 'الأحدث في الأعلى، مع حالة كل درس وحضور الطالب فيه.',
     hintUpcoming: 'دروس اليوم والقادمة، الأقرب أولاً.',
-    // A student's single list of every course's lessons, newest first (API-230 createdAt).
-    allHint: 'دروس كل دوراتك في قائمة واحدة، الأحدث في الأعلى.',
-    emptyAll: 'لا توجد دروس في دوراتك حالياً.',
-    emptyFilter: 'لا توجد دروس من هذا النوع في دوراتك.',
-    someFailed: 'تعذّر تحميل دروس: {{courses}}',
     join: 'الانضمام',
-    // J-F80: the class lessons panel of a student's «دروسي» — the lessons their teachers add (API-101).
-    classTitle: 'دروس الفصل',
-    classHint: 'الدروس التي يضيفها معلمك لفصلك مع روابط الانضمام والفيديو والمرفقات، الأحدث في الأعلى.',
   },
   title: 'دروسي',
   subtitle: 'دروس الفصول المسجَّل فيها أنت أو الطلاب المرتبطون بك، مع حالة الحضور في كل درس',

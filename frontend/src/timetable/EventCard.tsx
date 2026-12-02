@@ -7,12 +7,16 @@
 // a button that opens the details; its accessible name says everything the
 // abridged text may leave out. Times sit in a `dir="ltr"` span so Arabic never
 // reverses `09:00 – 10:30`; names and codes sit in `<bdi>` so a Latin name
-// never scrambles an Arabic line (or the reverse).
-import { EnvironmentOutlined, UserOutlined } from '@ant-design/icons'
+// never scrambles an Arabic line (or the reverse). A scheduled exam (CH-0402)
+// keeps its course's tone and is told apart by a dashed side bar, an icon
+// before the course and an «اختبار» chip; it names no room and no teacher, and
+// shows its start alone when it names no duration.
+import { EnvironmentOutlined, FileDoneOutlined, UserOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
 import type { Language } from '../i18n/language'
 import { localizedLabel } from '../users/users.format'
 import type { CalendarDate } from './timetable.dates'
+import { examStartOnly } from './timetable.exams'
 import { personName, relationLabel, roomLabel, slotLabel, timeRange } from './timetable.format'
 import type { CardDensity } from './timetable.layout'
 import { toneOf } from './timetable.model'
@@ -42,43 +46,58 @@ export function EventCard({ entry, date, language, density, academyTimeZone, onO
   const relations = entry.relations.map((relation) => relationLabel(t, relation))
   // A real lesson (J-F65) names itself where a weekly slot names its class, and says so when it is cancelled.
   const lessonTitle = entry.lesson ? localizedLabel(entry.lesson.title, language) : null
+  const { exam } = entry
+  const examTitle = exam ? localizedLabel(exam.title, language) : null
+  // An exam without a duration, or an online one (whose window outlasts one attempt), shows its start alone.
+  const startOnly = examStartOnly(exam)
   const cancelled = entry.lesson?.status === 'cancelled'
   const otherZone = entry.timeZone !== academyTimeZone ? entry.timeZone : null
   // A one-line card and a card beside overlapping slots show the course and the time only.
   const showExtras = density === 'card' || (!narrow && density !== 'tiny')
+  const chips = [...(exam ? [t('schedule.calendar.examChip')] : []), ...relations]
   const label = slotLabel(t, language, {
     courseName: course,
     classCode: entry.class.code,
     date,
     startTime: entry.startTime,
-    endTime: entry.endTime,
-    room,
-    teacher: entry.teacher ? teacher : null,
-    relations: [...(lessonTitle ? [lessonTitle] : []), ...(cancelled ? [t('labels.cancelled')] : []), ...relations],
+    endTime: startOnly ? null : entry.endTime,
+    // An exam names no room and no teacher: its label leaves both out.
+    room: exam ? undefined : room,
+    teacher: exam ? undefined : entry.teacher ? teacher : null,
+    relations: [
+      ...(exam ? [t('schedule.calendar.examChip')] : []),
+      ...(lessonTitle ? [lessonTitle] : []),
+      ...(examTitle ? [examTitle] : []),
+      ...(cancelled ? [t('labels.cancelled')] : []),
+      ...relations,
+    ],
   })
   // In the grid the range is compact (`09:00–10:30`); a free-standing card has room for spaces.
-  const range = density === 'card' ? timeRange(entry.startTime, entry.endTime) : `${entry.startTime}–${entry.endTime}`
+  const range = startOnly ? entry.startTime : density === 'card' ? timeRange(entry.startTime, entry.endTime) : `${entry.startTime}–${entry.endTime}`
 
   return (
     <button
       type="button"
-      className={`tt-event tt-tone-${toneOf(entry.class.course.id)} is-${density}${narrow ? ' is-narrow' : ''}${entry.lesson ? ' is-lesson' : ''}${cancelled ? ' is-cancelled' : ''}`}
+      className={`tt-event tt-tone-${toneOf(entry.class.course.id)} is-${density}${narrow ? ' is-narrow' : ''}${entry.lesson ? ' is-lesson' : ''}${exam ? ' is-exam' : ''}${cancelled ? ' is-cancelled' : ''}`}
       aria-label={label}
       onClick={() => onOpen(entry, date)}
       data-day={navDay}
       data-start={entry.startMinutes}
     >
-      <span className="tt-event__title">{course}</span>
+      <span className="tt-event__title">
+        {exam ? <FileDoneOutlined className="tt-event__kind" aria-hidden="true" /> : null}
+        {course}
+      </span>
       {showExtras ? (
         // In DOM order = the order the lines give way in a short card (the last first).
         <span className="tt-event__extras">
           <span className="tt-event__info">
             <span className="tt-event__sub">
-              <bdi>{lessonTitle ?? entry.class.code}</bdi>
+              <bdi>{lessonTitle ?? examTitle ?? entry.class.code}</bdi>
             </span>
-            {relations.length > 0 ? (
+            {chips.length > 0 ? (
               <span className="tt-event__relations">
-                {relations.map((text) => (
+                {chips.map((text) => (
                   <span key={text} className="tt-chip">
                     {text}
                   </span>
@@ -100,10 +119,12 @@ export function EventCard({ entry, date, language, density, academyTimeZone, onO
                 ) : null}
               </span>
             ) : null}
-            <span className="tt-event__meta is-teacher">
-              <UserOutlined aria-hidden="true" />
-              <bdi className="tt-event__text">{teacher}</bdi>
-            </span>
+            {exam ? null : (
+              <span className="tt-event__meta is-teacher">
+                <UserOutlined aria-hidden="true" />
+                <bdi className="tt-event__text">{teacher}</bdi>
+              </span>
+            )}
           </span>
         </span>
       ) : null}

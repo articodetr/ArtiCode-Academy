@@ -22,7 +22,12 @@ interface LessonsPanelProps {
   day: DayContext
   showStudent: boolean
   studentName: StudentName
+  /** The viewer holds the `student` key: «دروسي» left their interface (CH-0402), so «all» opens the timetable. */
+  studies: boolean
 }
+
+/** The dated view of a student's lessons — the timetable (CH-0402); a guardian keeps the sessions of «دروسي». */
+const STUDENT_ALL_LESSONS_PATH = '/schedule'
 
 function useLessonText(day: DayContext, showStudent: boolean, studentName: StudentName) {
   const { t } = useTranslation()
@@ -70,11 +75,12 @@ function AttendanceTag({ lesson }: { lesson: MyLessonItem }) {
   return <Tag color={ATTENDANCE_STATUS_COLORS[lesson.attendance.status]}>{t(`lessons.attendance.${lesson.attendance.status}`)}</Tag>
 }
 
-export function LessonsPanel({ lessons, day, showStudent, studentName }: LessonsPanelProps) {
+export function LessonsPanel({ lessons, day, showStudent, studentName, studies }: LessonsPanelProps) {
   const { t, language, localized, dayLabel, meta } = useLessonText(day, showStudent, studentName)
   const phone = useIsPhone()
+  const allPath = studies ? STUDENT_ALL_LESSONS_PATH : SESSIONS_PATH
   return (
-    <Panel title={t('dashboard.learner.lessons')} extra={<Link to={SESSIONS_PATH}>{t('dashboard.learner.allLessons')}</Link>}>
+    <Panel title={t('dashboard.learner.lessons')} extra={<Link to={allPath}>{t(studies ? 'nav.schedule' : 'dashboard.learner.allLessons')}</Link>}>
       <Loading loaded={lessons}>
         {(items) => {
           const board = lessonBoardOf(items, day.now, day.zone, phone ? LESSON_ROWS_PHONE : LESSON_ROWS_MAX)
@@ -131,7 +137,7 @@ export function LessonsPanel({ lessons, day, showStudent, studentName }: Lessons
                 </ol>
               ) : null}
               {board.hidden > 0 ? (
-                <Link className="lh-more-link" to={SESSIONS_PATH}>
+                <Link className="lh-more-link" to={allPath}>
                   {t('dashboard.learner.more', { count: board.hidden })}
                 </Link>
               ) : null}

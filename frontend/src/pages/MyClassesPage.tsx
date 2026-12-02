@@ -133,6 +133,32 @@ function scrollToStart(element: HTMLElement | null) {
   element?.scrollIntoView?.({ behavior: calm ? 'auto' : 'smooth', block: 'start' })
 }
 
+/**
+ * Scrolls to the panel's start. On the first choice the panel is still empty and the page too short to scroll
+ * (KI-160), so the scroll is repeated while the panel grows — until the reader scrolls or types themselves, or
+ * REVEAL_FOLLOW_MS has passed. Returns the function that stops following (an effect's cleanup).
+ */
+function followPanel(panel: HTMLElement | null): (() => void) | undefined {
+  if (!panel) return undefined
+  scrollToStart(panel)
+  if (typeof ResizeObserver !== 'function') return undefined
+  let height = panel.offsetHeight
+  const observer = new ResizeObserver(() => {
+    if (panel.offsetHeight === height) return
+    height = panel.offsetHeight
+    scrollToStart(panel)
+  })
+  const stop = () => {
+    observer.disconnect()
+    window.clearTimeout(timer)
+    for (const type of USER_SCROLL_EVENTS) window.removeEventListener(type, stop)
+  }
+  const timer = window.setTimeout(stop, REVEAL_FOLLOW_MS)
+  observer.observe(panel)
+  for (const type of USER_SCROLL_EVENTS) window.addEventListener(type, stop, { passive: true })
+  return stop
+}
+
 function MyClassCards() {
   const { t } = useTranslation()
   const { user } = useAuth()
@@ -163,30 +189,21 @@ function MyClassCards() {
     setLive((previous) => (previous[courseId] === counts ? previous : { ...previous, [courseId]: counts }))
   }, [])
 
-  // After a choice, scroll to the panel's start. On the first choice the panel is still empty and the page
-  // too short to scroll (KI-160), so the scroll is repeated while the panel grows — until the reader
-  // scrolls or types themselves, or REVEAL_FOLLOW_MS has passed.
+  // After a choice, scroll to the panel's start (followPanel()).
   useEffect(() => {
-    const panel = panelRef.current
-    if (reveal === 0 || !panel) return
-    scrollToStart(panel)
-    if (typeof ResizeObserver !== 'function') return
-    let height = panel.offsetHeight
-    const observer = new ResizeObserver(() => {
-      if (panel.offsetHeight === height) return
-      height = panel.offsetHeight
-      scrollToStart(panel)
-    })
-    const stop = () => {
-      observer.disconnect()
-      window.clearTimeout(timer)
-      for (const type of USER_SCROLL_EVENTS) window.removeEventListener(type, stop)
-    }
-    const timer = window.setTimeout(stop, REVEAL_FOLLOW_MS)
-    observer.observe(panel)
-    for (const type of USER_SCROLL_EVENTS) window.addEventListener(type, stop, { passive: true })
-    return stop
+    if (reveal === 0) return
+    return followPanel(panelRef.current)
   }, [reveal])
+
+  // CH-0402: an address that names a course — a lesson notification or an old link through the /my-lessons resolver,
+  // a bookmark — brings that course's panel into view once it shows, as a click on its card does; the cards stay above.
+  const arrivedOnCourse = useRef(params.has(COURSE_PARAM))
+  const selectedId = selected?.course.id ?? null
+  useEffect(() => {
+    if (!arrivedOnCourse.current || selectedId === null) return
+    arrivedOnCourse.current = false
+    return followPanel(panelRef.current)
+  }, [selectedId])
 
   const selectCourse = (courseId: string, target: 'lessons' | 'exams' = 'lessons') => {
     // The teacher may have added a lesson since the page was read (J-F81).
