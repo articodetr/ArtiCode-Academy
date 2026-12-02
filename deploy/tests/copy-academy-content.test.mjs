@@ -155,11 +155,11 @@ describe('parseArgs', () => {
     assert.throws(() => parseArgs([...BASE_ARGS, '--resume', 'A', '--skip', 'a']), /--resume and --skip both name A/);
   });
 
-  it('documents --resume and warns in --help that home pictures need a persistent disk (items 2, 10)', () => {
+  it('documents --resume and, in --help, where the home pictures are kept (items 2, 10; CH-0412)', () => {
     assert.match(USAGE, /--resume CODE\[,CODE\]/);
+    assert.match(USAGE, /keeps them in its database \(media_files\)/);
     assert.match(USAGE, /persistent disk/);
-    assert.match(USAGE, /Render web service without a\s+disk\) loses them/);
-    assert.match(HOME_IMAGES_WARNING, /MEDIA_STORAGE_DIR.*persistent disk.*Render web service without a disk.*next deploy or restart/);
+    assert.match(HOME_IMAGES_WARNING, /media_files.*MEDIA_STORAGE_DIR.*persistent disk.*Render web service.*next deploy/);
   });
 
   it('refuses missing, unknown, repeated and contradictory options', () => {
@@ -1031,7 +1031,7 @@ describe('run against fake academies', () => {
     assert.match(lines[heading + 1], /K-A \(course C\): left planned — open it by hand/);
   });
 
-  it('warns at run time that uploaded home pictures need a persistent disk (item 10)', async () => {
+  it('says at run time where uploaded home pictures are kept (item 10; CH-0412)', async () => {
     const academies = fakeAcademies({
       source: { routes: { 'GET /api/academy/public': () => respond(200, { homepageImages: {} }) } },
       target: { routes: { 'GET /api/academy/homepage-images': () => respond(200, { items: [] }) } },

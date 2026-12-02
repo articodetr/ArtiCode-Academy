@@ -25,7 +25,8 @@
 #            by default, `node dist/platform/main.js` / `dist/platform/probe.js` for the
 #            platform (deploy/compose.platform.yaml, D-R97 — one image, two entries);
 #            an empty /var/lib/articode/media owned by `node` — the mount point of the
-#            academy's `media` volume (the uploaded homepage images, MEDIA_STORAGE_DIR).
+#            academy's `media` volume (MEDIA_STORAGE_DIR — since CH-0412 only a legacy
+#            fallback: uploaded homepage images live in the database, media_files).
 #
 # Nothing secret is baked in: every setting comes from the environment at run
 # time (`NODE_ENV=production` requires JWT_SECRET and DATABASE_URL — env.schema.ts).
@@ -90,7 +91,8 @@ COPY --from=build /app/package.json ./package.json
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/prisma/migrations ./prisma/migrations
 COPY --from=build /app/prisma/platform/migrations ./prisma/platform/migrations
-# The homepage images (MEDIA_STORAGE_DIR, the `media` volume of deploy/compose.academy.yaml):
+# The legacy homepage images (MEDIA_STORAGE_DIR, the `media` volume of deploy/compose.academy.yaml;
+# since CH-0412 new uploads go to the database and this is a read-only fallback):
 # the one directory the process user owns outside its home (TEST-200 checks it). Docker
 # gives a new, empty named volume the owner and mode of the image directory it is
 # mounted on, so the API (cap_drop ALL) can write there; an empty directory where
