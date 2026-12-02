@@ -219,6 +219,12 @@ export async function runSeed(client: PrismaClient, academy: AcademySeed): Promi
     const academyResult = await seedAcademy(tx, academy);
     const gradeScheme = await seedGradeScheme(tx);
     return { ...catalog, academy: academyResult, gradeScheme };
+  }, {
+    // A remote database (the production Neon one, CH-0410) answers each of the seed's many statements over the network:
+    // Prisma's default interactive limits (2 s to get a connection, 5 s for the whole transaction) end the first seed
+    // there half-way. The seed is one idempotent transaction, so a longer limit changes nothing else.
+    maxWait: 30000,
+    timeout: 120000,
   });
 }
 
