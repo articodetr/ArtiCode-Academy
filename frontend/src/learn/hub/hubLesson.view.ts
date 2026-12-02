@@ -1,4 +1,4 @@
-// What the lesson popup of «دوراتي» and «دروسي» says about the opened lesson (J-F69 — Jallal's reference: a card of
+// What the lesson popup of «دوراتي» and «مدرستي» says about the opened lesson (J-F69 — Jallal's reference: a card of
 // «المادة / المعلم / نوع المحاضرة / الموعد» above the video). Pure — no React, no i18next instance; every value comes
 // from the server's answers (API-229 the course card, API-230 the workspace, API-231 the lesson). Unit-tested in
 // hubLesson.view.test.ts.

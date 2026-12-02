@@ -69,7 +69,7 @@ export const schedule = {
     nonWorkingDay: 'ليس يوم عمل',
     now: 'الآن',
     recurring: 'حصص أسبوعية متكررة من جداول الفصول، وليست دروساً مؤكدة.',
-    recurringMine: 'الدروس المؤكدة بخط جانبي ملوّن، والبقية حصص أسبوعية متكررة من جداول الفصول.',
+    recurringMine: 'الدروس المؤكدة بخط جانبي ملوّن، والاختبارات بخط جانبي متقطّع وأيقونة، والبقية حصص أسبوعية متكررة من جداول الفصول.',
     zone: 'وقت كل حصة بتوقيتها المحلي؛ «اليوم» و«الآن» بتوقيت الأكاديمية ({{zone}}).',
     loading: 'جارٍ تحميل الجدول…',
     emptyWeek: 'لا حصص سارية في هذا الأسبوع',
@@ -82,6 +82,10 @@ export const schedule = {
     pickDate: 'اختيار تاريخ',
     weekStrip: 'أيام الأسبوع',
     slotLabel: '{{course}}، الفصل {{class}}، {{day}}، من {{start}} إلى {{end}}',
+    // CH-0402: an exam that names no duration has a start time alone.
+    slotLabelAt: '{{course}}، الفصل {{class}}، {{day}}، الساعة {{start}}',
+    // CH-0402: the mark of a scheduled exam on its card.
+    examChip: 'اختبار',
     slotRoom: 'القاعة {{room}}',
     slotTeacher: 'المعلم {{name}}',
     slotCount: 'الحصص: {{count}}',
@@ -124,6 +128,22 @@ export const schedule = {
     relations: 'سبب ظهورها في جدولك',
     child: 'ابني/ابنتي: {{name}}',
     recurring: 'حصة أسبوعية متكررة من جدول الفصل؛ لا تعني أن درساً انعقد أو سينعقد في هذا التاريخ.',
+    // CH-0402: a scheduled exam, and the ways from the timetable into the learner's pages.
+    examTitle: 'تفاصيل الاختبار',
+    exam: 'الاختبار',
+    examType: 'نوع الاختبار',
+    duration: 'المدة',
+    durationUnset: 'غير محددة',
+    // The six Arabic plural forms (KI-117); the plain key serves 0.
+    minutes: '{{count}} دقيقة',
+    minutes_one: 'دقيقة واحدة',
+    minutes_two: 'دقيقتان',
+    minutes_few: '{{count}} دقائق',
+    minutes_many: '{{count}} دقيقة',
+    minutes_other: '{{count}} دقيقة',
+    closesAt: 'يُغلق الاختبار',
+    goToExam: 'الذهاب إلى الاختبار',
+    openContent: 'عرض محتوى المادة / الدورة',
   },
 }
 

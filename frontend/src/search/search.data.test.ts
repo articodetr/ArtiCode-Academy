@@ -38,6 +38,12 @@ describe('global search rules (redesign)', () => {
     expect(PAGE_KEYWORDS).not.toHaveProperty('classes')
   })
 
+  it('finds the timetable by the words of «my lessons», which a student no longer has (CH-0402)', () => {
+    for (const query of ['دروسي', 'الدروس القادمة', 'حصصي', 'next lessons', 'upcoming']) expect(matchScore(query, PAGE_KEYWORDS.schedule!)).toBeGreaterThan(0)
+    // The «next lessons» action still opens a guardian's «my lessons».
+    expect(SEARCH_ACTIONS.find((action) => action.key === 'nextLessons')?.navKey).toBe('myLessons')
+  })
+
   it('keeps the recent searches newest first, once each, at most six', () => {
     for (let index = 0; index < 8; index += 1) rememberRecent('u1', { title: `T${index}`, path: `/p${index}`, group: 'users' })
     rememberRecent('u1', { title: 'T3', path: '/p3', group: 'users' })

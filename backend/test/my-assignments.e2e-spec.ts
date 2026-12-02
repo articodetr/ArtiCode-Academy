@@ -178,12 +178,14 @@ describe.skipIf(!available)('MOD-08 «my assignments» (e2e, TEST-125)', () => {
     await enroll('B', 's2');
     await enroll('C', 's1', 'completed');
 
-    await createAssignment('A1', 'A', '2026-12-01T10:00:00Z');
-    await createAssignment('A2', 'A', '2026-12-05T10:00:00Z');
-    await createAssignment('A3', 'A', '2026-12-02T10:00:00Z', []); // draft — never listed
+    // Due dates in 2030: the suite submits to A1 and A2, so they must still be open on the day it runs (it was written
+    // with 2026-12 days, which passed on 2026-12-02 and turned the submissions into 409 assignment_closed).
+    await createAssignment('A1', 'A', '2030-12-01T10:00:00Z');
+    await createAssignment('A2', 'A', '2030-12-05T10:00:00Z');
+    await createAssignment('A3', 'A', '2030-12-02T10:00:00Z', []); // draft — never listed
     await createAssignment('A4', 'A', null, ['publish', 'close']);
-    await createAssignment('B1', 'B', '2026-12-03T10:00:00Z');
-    await createAssignment('C1', 'C', '2026-11-30T10:00:00Z');
+    await createAssignment('B1', 'B', '2030-12-03T10:00:00Z');
+    await createAssignment('C1', 'C', '2030-11-30T10:00:00Z');
 
     // s1 submits A1 and is graded with feedback; s2 submits A2.
     const sub = await api().post(`${ASSIGNMENTS}/${assignments['A1']}/submissions`).set(bearer('s1')).send({ textAnswer: 'إجابة s1' }).expect(201);
@@ -217,7 +219,7 @@ describe.skipIf(!available)('MOD-08 «my assignments» (e2e, TEST-125)', () => {
     const a1 = items[1]!;
     expect(a1).toMatchObject({
       status: 'open',
-      dueAt: '2026-12-01T10:00:00.000Z',
+      dueAt: '2030-12-01T10:00:00.000Z',
       attempts: 1,
       attemptsAllowed: 1,
       latest: { attemptNo: 1, status: 'graded', score: 16, feedback: 'أحسنت' },
@@ -262,7 +264,7 @@ describe.skipIf(!available)('MOD-08 «my assignments» (e2e, TEST-125)', () => {
     expect(pending.filter((item) => item.id === assignments['A2']).map((item) => item.student.id)).toEqual([id('s1')]);
     expect((await mine('s1', { classId: classes['B']! }).expect(200)).body.items).toEqual([]); // a class s1 does not own
     expect((await mine('s1', { studentId: id('s2') }).expect(200)).body.items).toEqual([]); // a student s1 does not own
-    expect(names((await mine('s1', { dueFrom: '2026-12-01T00:00:00Z', dueTo: '2026-12-04T23:59:59Z' }).expect(200)).body.items)).toEqual(['A1']);
+    expect(names((await mine('s1', { dueFrom: '2030-12-01T00:00:00Z', dueTo: '2030-12-04T23:59:59Z' }).expect(200)).body.items)).toEqual(['A1']);
 
     async function pages(as: string, query: Record<string, string>): Promise<string[]> {
       const seen: string[] = [];

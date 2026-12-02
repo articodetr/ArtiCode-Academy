@@ -3,8 +3,9 @@ import type { ComponentProps } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { ar } from '../i18n/ar'
 import { renderWithProviders } from '../test/render'
-import { makeSlot } from '../test/timetable'
+import { makeCalendarExam, makeSlot } from '../test/timetable'
 import { weekdayOf } from './timetable.dates'
+import { examEntriesOn } from './timetable.exams'
 import { formatLongDate } from './timetable.format'
 import { entryOfSlot } from './timetable.model'
 import type { TimetableEntry } from './timetable.model'
@@ -188,5 +189,21 @@ describe('WeekGrid', () => {
     expect(document.activeElement).toBe(card('10:00', '11:00'))
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' })
     expect(document.activeElement).toBe(card('09:00', '10:00'))
+  })
+
+  it('places a scheduled exam (CH-0402) like any card — by its start and duration, beside an overlapping slot', () => {
+    const nine = at('nine', '09:00', '11:00')
+    // 06:30Z is 09:30 in Riyadh; 90 minutes.
+    const [exam] = examEntriesOn([makeCalendarExam({ scheduledAt: '2026-11-08T06:30:00.000Z' })], '2026-11-08')
+    const { onOpen } = renderGrid([gridDay('2026-11-08', [nine, exam!]), gridDay('2026-11-09', [])])
+    const examCard = screen.getByRole('button', { name: /من 09:30 إلى 11:00/ })
+    expect(examCard).toHaveClass('is-exam')
+    expect(examCard).toHaveAccessibleName(/اختبار منتصف الفصل/)
+    const examSlot = examCard.closest('li')!
+    expect(examSlot.style.top).toBe('228px')
+    expect(examSlot.style.height).toBe('36px')
+    expect([card('09:00', '11:00').closest('li')!.style.width, examSlot.style.width]).toEqual(['50%', '50%'])
+    fireEvent.click(examCard)
+    expect(onOpen).toHaveBeenCalledWith(exam, '2026-11-08')
   })
 })

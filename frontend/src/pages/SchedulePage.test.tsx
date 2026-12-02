@@ -66,6 +66,7 @@ function mockApi(options: ApiOptions = {}) {
         return jsonResponse(200, makeMySchedule((options.mine ?? []).filter((item) => effectiveOn(item, on)), on))
       }
       case '/api/me/lessons':
+      case '/api/me/exams':
         return jsonResponse(200, { items: [], nextCursor: null })
       case '/api/branches':
         return jsonResponse(200, { items: [makeBranchOption()] })

@@ -9,7 +9,7 @@ import { TITLES, makeCounts, makeItem, makeProgress, makeWorkspace } from '../le
 import { makeLearningCourse } from '../mySchool/mySchool.fixtures'
 import { makeAcademy } from '../test/academy'
 import { jsonResponse, mockFetch } from '../test/http'
-import { makeMyLessonList } from '../test/myLessons'
+import { CHILD_ONE, SELF_STUDENT, makeMyLesson, makeMyLessonList } from '../test/myLessons'
 import { makeAuth, makeUser, renderWithProviders } from '../test/render'
 import {
   GRADE_ID,
@@ -501,6 +501,77 @@ describe('«مدرستي» of a student (TEST-363)', () => {
     expect(within(card).getByText('درسان')).toBeInTheDocument()
     expect(within(card).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50')
     expect(within(card).getByRole('link', { name: 'فتح مادة القرآن الكريم' })).toHaveAttribute('href', `/my-school/${LINK_ID}`)
+  })
+
+  // CH-0402: «مدرستي» is the one place of a school student's lessons — a card counts its curriculum lessons (API-341)
+  // and the lessons the teacher adds to the subject's class (API-101, not cancelled), as «دوراتي» does.
+  const MATH_LINK_ID = '0193b000-0000-7000-8000-00000000b202'
+  const MATH_CLASS_ID = '0193b000-0000-7000-8000-00000000b402'
+  /** The Quran subject of makeMySchool() (2 curriculum lessons) and a maths subject whose teacher only adds class lessons. */
+  const twoSubjects = () => {
+    const quran = makeMySchool().subjects[0]!
+    const maths = {
+      ...quran,
+      id: MATH_LINK_ID,
+      subject: { ...quran.subject, id: '0193a000-0000-7000-8000-00000000a002', code: 'SUB-00002', name: { ar: 'الرياضيات' }, description: null },
+      classId: MATH_CLASS_ID,
+      lessonsPublished: 0,
+      exams: 0,
+      progress: { percent: null, completed: 0, required: 0 },
+    }
+    return makeMySchool({ subjects: [quran, maths] })
+  }
+  const classLesson = (id: string, classId: string, overrides: Partial<ReturnType<typeof makeMyLesson>> = {}) =>
+    makeMyLesson({ id, class: { ...makeMyLesson().class, id: classId }, student: { ...SELF_STUDENT, id: student.user!.id }, ...overrides })
+
+  it('counts the lessons the teacher adds to a subject’s class beside its curriculum lessons (CH-0402)', async () => {
+    const { calls } = mockApi({
+      'GET /api/me/school': twoSubjects(),
+      'GET /api/me/lessons': makeMyLessonList([
+        classLesson('l1', SCHOOL_CLASS_ID),
+        classLesson('l2', MATH_CLASS_ID),
+        classLesson('l3', MATH_CLASS_ID),
+        classLesson('l4', MATH_CLASS_ID, { status: 'cancelled' }),
+        // A child's lesson (API-101 lists a guardian's children too) and a lesson of another class count nowhere.
+        classLesson('l5', MATH_CLASS_ID, { relation: 'child', student: CHILD_ONE }),
+        classLesson('l6', '0193b000-0000-7000-8000-00000000b403'),
+      ]),
+    })
+    renderWithProviders(<MySchoolPage />, { auth: student, route: '/my-school' })
+
+    const maths = await screen.findByTestId(`my-school-subject-${MATH_LINK_ID}`)
+    await waitFor(() => expect(within(maths).getByTestId(`my-school-lessons-${MATH_LINK_ID}`)).toHaveTextContent('درسان'))
+    expect(within(maths).getByText('الحصص المباشرة: 2')).toBeInTheDocument()
+    expect(within(maths).queryByText(s.mySchool.noLessons)).not.toBeInTheDocument()
+    expect(within(maths).queryByRole('progressbar')).not.toBeInTheDocument()
+
+    const quran = screen.getByTestId(`my-school-subject-${LINK_ID}`)
+    expect(within(quran).getByTestId(`my-school-lessons-${LINK_ID}`)).toHaveTextContent('3 دروس')
+    // The progress bar stays the curriculum's (the server's numbers).
+    expect(within(quran).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50')
+    expect(within(quran).queryByText(/الحصص المباشرة/)).not.toBeInTheDocument()
+
+    // «الدروس» = (2 + 1) + (0 + 2); one read of API-101 for the whole page.
+    expect(screen.getByTestId('my-school-stat-lessons')).toHaveTextContent(/^5$/)
+    expect(calls.filter((call) => call.path.startsWith('/api/me/lessons'))).toHaveLength(1)
+  })
+
+  it('keeps the cards and their curriculum counts when the class lessons cannot be read (CH-0402)', async () => {
+    const { calls } = mockApi({ 'GET /api/me/school': twoSubjects(), 'GET /api/me/lessons': refusal(500, 'internal_error') })
+    renderWithProviders(<MySchoolPage />, { auth: student, route: '/my-school' })
+
+    const maths = await screen.findByTestId(`my-school-subject-${MATH_LINK_ID}`)
+    await waitFor(() => expect(calls.some((call) => call.path.startsWith('/api/me/lessons'))).toBe(true))
+    // Let the refused read settle.
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(within(maths).getByTestId(`my-school-lessons-${MATH_LINK_ID}`)).toHaveTextContent('لا دروس')
+    expect(within(maths).getByText(s.mySchool.noLessons)).toBeInTheDocument()
+    const quran = screen.getByTestId(`my-school-subject-${LINK_ID}`)
+    expect(within(quran).getByTestId(`my-school-lessons-${LINK_ID}`)).toHaveTextContent('درسان')
+    expect(within(quran).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50')
+    expect(screen.getByTestId('my-school-stat-lessons')).toHaveTextContent(/^2$/)
+    // No error banner on the card page.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('sends a student outside any section to «دوراتي», and words an inactive section', async () => {

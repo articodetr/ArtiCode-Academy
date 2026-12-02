@@ -1,9 +1,9 @@
 // One class lesson of a learner (API-101) as a row in the look of a course's lessons panel (`learn/hub/hub.css`): its
 // kind and status, the student's OWN attendance, the day and times in the lesson's own zone, and — unless it is
 // cancelled — the join link while it is scheduled, the lesson's video and its books and links (J-F77).
-// Drawn by a guardian's «دروسي» and a student's «دروس الفصل» there (`MyLessonsFeed` — J-F67/J-F80), and since J-F81 by
-// the course panel under the cards of «دوراتي» (`learn/hub/HubLessons.tsx`), which leaves out the class line its
-// heading already names (`showClass: false`).
+// Drawn by a guardian's «دروسي» (`MyLessonsFeed` — J-F67; a student's «دروس الفصل» there left with «دروسي» in CH-0402),
+// and since J-F81 by the lessons panel of a course in «دوراتي» and of a subject in «مدرستي» (`learn/hub/HubLessons.tsx`),
+// which leaves out the class line its heading already names (`showClass: false`).
 // Since J-F81 (Jallal's request) every button sits beside «الانضمام», as on a curriculum row: the video, the lesson's
 // exam («الاختبار» — the exam popup, when the panel hands the row its exams) and its attachments («المرفق», or a menu
 // «المرفقات (n)», each in a new tab) — none for a cancelled lesson.

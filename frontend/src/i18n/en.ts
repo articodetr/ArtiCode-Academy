@@ -678,6 +678,7 @@ export const en: Translation = {
       startExam: 'Start exam',
       materials: 'Learning materials',
       allContent: 'All course content',
+      allSubjectContent: 'All subject content',
       materialsCourse: 'Choose a course',
       materialsEmpty: 'No books or files in this course yet.',
       materialsNoneYet: 'No files in the current lessons. Open the course content to see the rest.',
@@ -1762,7 +1763,7 @@ export const en: Translation = {
       nonWorkingDay: 'Not a working day',
       now: 'Now',
       recurring: 'Recurring weekly slots from the class schedules, not confirmed lessons.',
-      recurringMine: 'Confirmed lessons carry a coloured side bar; the rest are recurring weekly slots from the class schedules.',
+      recurringMine: 'Confirmed lessons carry a coloured side bar, exams a dashed side bar and an icon; the rest are recurring weekly slots from the class schedules.',
       zone: 'Each slot shows its local time; “today” and “now” follow the academy’s time zone ({{zone}}).',
       loading: 'Loading the schedule…',
       emptyWeek: 'No slots are effective this week',
@@ -1775,6 +1776,10 @@ export const en: Translation = {
       pickDate: 'Pick a date',
       weekStrip: 'Days of the week',
       slotLabel: '{{course}}, class {{class}}, {{day}}, {{start}} to {{end}}',
+      // CH-0402: an exam that names no duration has a start time alone.
+      slotLabelAt: '{{course}}, class {{class}}, {{day}}, at {{start}}',
+      // CH-0402: the mark of a scheduled exam on its card.
+      examChip: 'Exam',
       slotRoom: 'room {{room}}',
       slotTeacher: 'teacher {{name}}',
       slotCount: 'Slots: {{count}}',
@@ -1817,6 +1822,22 @@ export const en: Translation = {
       relations: 'Why it is in your schedule',
       child: 'My child: {{name}}',
       recurring: 'A recurring weekly slot from the class schedule; it does not mean a lesson was or will be held on this date.',
+      // CH-0402: a scheduled exam, and the ways from the timetable into the learner's pages.
+      examTitle: 'Exam details',
+      exam: 'Exam',
+      examType: 'Exam type',
+      duration: 'Duration',
+      durationUnset: 'Not set',
+      // The same keys as the six Arabic plural forms (KI-117).
+      minutes: '{{count}} min',
+      minutes_one: '{{count}} min',
+      minutes_two: '{{count}} min',
+      minutes_few: '{{count}} min',
+      minutes_many: '{{count}} min',
+      minutes_other: '{{count}} min',
+      closesAt: 'The exam closes',
+      goToExam: 'Go to the exam',
+      openContent: 'Open the subject / course content',
     },
   },
   lessons: {
@@ -1826,8 +1847,10 @@ export const en: Translation = {
     // Still used by the dashboard prototype (mockLessons).
     type: 'Type',
     readOnlyHint: 'This page shows only the lessons of the classes assigned to you.',
-    learnerHint: 'Your lessons as a student or guardian are in “My lessons”; this list shows only the lessons of the classes you teach.',
+    learnerHint: 'Your lessons as a student are in “My School”, “My courses” and “Schedule”, and your children’s as a guardian in “My lessons”; this list shows only the lessons of the classes you teach.',
     myLessonsLink: 'Open “My lessons”',
+    // CH-0402: the short wait of /my-lessons?class=… while a student is sent to the subject or the course.
+    openingClassContent: 'Opening the lesson content…',
     refresh: 'Refresh',
     empty: 'No lessons from today on',
     emptyAssigned: 'No lessons from today on in the classes assigned to you',
@@ -4086,9 +4109,6 @@ export const en: Translation = {
   // MOD-06 «my lessons» (J-F11, API-101); column, filter, pagination and attendance labels come from `lessons.*`.
   myLessons: {
     hub: {
-      title: 'My lessons',
-      description: 'The lessons of all your courses, newest first. Watch them inside the platform and see how much you have done.',
-      stats: { courses: 'Enrolled courses', lessons: 'Total lessons', completed: 'Completed lessons' },
       panel: {
         label: 'Lessons of {{course}}',
         title: 'Lessons:',
@@ -4182,24 +4202,13 @@ export const en: Translation = {
       emptyCourse_subject: 'No lessons are published in this subject yet.',
       emptyFilter: 'This course has no lessons of this type.',
       emptyFilter_subject: 'This subject has no lessons of this type.',
-      empty: {
-        title: 'No enrolled courses yet',
-        text: 'Once your enrollment in a course is active, it shows here with its lessons.',
-        action: 'Explore courses',
-      },
     },
+    // A guardian's «my lessons» (a guardian's only since CH-0402); `join` also serves every class-lesson row.
     feed: {
       title: 'All my lessons',
-      hint: 'Newest first, with each lesson’s state and your attendance.',
+      hint: 'Newest first, with each lesson’s state and the student’s attendance.',
       hintUpcoming: 'Today’s and upcoming lessons, the nearest first.',
-      allHint: 'The lessons of all your courses in one list, newest first.',
-      emptyAll: 'Your courses have no lessons yet.',
-      emptyFilter: 'Your courses have no lessons of this type.',
-      someFailed: 'The lessons of {{courses}} could not be loaded',
       join: 'Join',
-      // J-F80: the class lessons panel of a student's «my lessons» — the lessons their teachers add (API-101).
-      classTitle: 'Class lessons',
-      classHint: 'The lessons your teacher adds to your class, with their join links, videos and attachments — newest first.',
     },
     title: 'My lessons',
     subtitle: 'Lessons of the classes you or the students linked to you are enrolled in, with the attendance of each lesson',

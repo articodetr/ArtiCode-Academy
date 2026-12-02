@@ -7,6 +7,7 @@ import { InvitationPage } from '../account/InvitationPage'
 import { ResetPasswordPage } from '../account/ResetPasswordPage'
 import { RequireAccess, RequireAuth } from '../auth/RequireAuth'
 import { AppLayout } from '../layout/AppLayout'
+import { StudentLessonsRedirect } from '../lessons/StudentLessonsRedirect'
 import { AssignmentsPage } from '../pages/AssignmentsPage'
 import { AuditLogPage } from '../pages/AuditLogPage'
 import { CatalogCoursePage } from '../pages/CatalogCoursePage'
@@ -75,6 +76,18 @@ function MySchoolRoute() {
   const { user } = useAuth()
   if (user && user.roles.includes('guardian') && !user.roles.includes('student')) return <ToMyClasses />
   return guarded('mySchool', <MySchoolPage />)
+}
+
+/**
+ * CH-0402: «دروسي» left the student's interface — a student's lessons live in «مدرستي» per subject, «دوراتي» per course
+ * and the timetable by date. For a user holding the `student` key (also one who is a guardian) /my-lessons is only a
+ * resolver: `?class=` opens that class's subject or course (the lesson notifications name it), else the timetable.
+ * Anyone else meets the page's own gate — a guardian gets their children's lessons, everyone else the 403 page.
+ */
+function MyLessonsRoute() {
+  const { user } = useAuth()
+  if (user && user.roles.includes('student')) return <StudentLessonsRedirect />
+  return guarded('myLessons', <MyLessonsPage />)
 }
 
 // Paths mirror NAV_ITEMS in ../layout/navigation.ts.
@@ -151,7 +164,8 @@ const router = createBrowserRouter([
       { path: 'lessons', element: guarded('lessons', <LessonsPage />) },
       { path: 'my-students', element: guarded('myStudents', <MyStudentsPage />) }, // CH-0370: the `teacher` role key (API-301 — the classes the caller teaches)
       { path: 'my-students/:studentId', element: guarded('myStudents', <MyStudentPage />) }, // CH-0370: one student (API-302)
-      { path: 'my-lessons', element: guarded('myLessons', <MyLessonsPage />) }, // `student`/`guardian` role keys (J-F11, API-101 — ownership)
+      // A guardian's list of their children's lessons (J-F11, API-101 — ownership); a student's resolver (CH-0402).
+      { path: 'my-lessons', element: <MyLessonsRoute /> },
       { path: 'assignments', element: guarded('assignments', <AssignmentsPage />) },
       { path: 'my-assignments', element: guarded('myAssignments', <MyAssignmentsPage />) }, // `student`/`guardian` role keys (J-F42, API-112 — ownership)
       { path: 'my-exams', element: guarded('myExams', <MyExamsPage />) }, // `student`/`guardian` role keys (J-F50, API-121 — ownership)

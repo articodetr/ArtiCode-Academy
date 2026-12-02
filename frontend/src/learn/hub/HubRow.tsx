@@ -1,10 +1,11 @@
-// One lesson row of a lessons panel (J-F64; shared since J-F67 by a course's panel in «دوراتي» and by the list of every
-// course's lessons in «دروسي», which names the lesson's course and level above its title). The badges, the watched
+// One lesson row of a lessons panel (J-F64; a course's panel in «دوراتي» since J-F67 and a subject's in «مدرستي» since
+// MOD-21; until CH-0402 also the list of every course's lessons in «دروسي», which named the lesson's course and level
+// above its title — that list and its `origin` line are gone). The badges, the watched
 // share and the main button are the course player's: a medium plays, a live lesson shows its sessions, anything else
 // opens; a lesson of a level not open yet shows the day it opens instead (D-R145). Beside the main button (J-F67,
 // Jallal's request) the lesson's exam — «الاختبار», which opens the exam in a popup (LessonExamModal) — and its attachments — «المرفق»,
 // each opened in a new tab — as API-230 lists them; more than one of either is a small menu.
-import { BookOutlined, CheckCircleFilled, LockOutlined, PaperClipOutlined, PlayCircleFilled, VideoCameraOutlined } from '@ant-design/icons'
+import { CheckCircleFilled, LockOutlined, PaperClipOutlined, PlayCircleFilled, VideoCameraOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
 import type { WorkspaceItem } from '../../api/learning'
 import { useAuth } from '../../auth/auth-context'
@@ -23,13 +24,11 @@ interface HubRowProps {
   current: boolean
   opensOn: string | null
   onOpen: (id: string) => void
-  /** «دروسي»: the lesson's course (and level), above its title — a course's own panel names the course in its head. */
-  origin?: string
   /** The exam popup closed: the panel reads the course again, so «تم الاختبار» shows at once. */
   onExamClosed?: () => void
 }
 
-export function HubRow({ item, number, current, opensOn, onOpen, origin, onExamClosed }: HubRowProps) {
+export function HubRow({ item, number, current, opensOn, onOpen, onExamClosed }: HubRowProps) {
   const { t } = useTranslation()
   const { language } = useLocalized()
   const { user } = useAuth()
@@ -51,11 +50,6 @@ export function HubRow({ item, number, current, opensOn, onOpen, origin, onExamC
         {completed ? <CheckCircleFilled /> : number}
       </span>
       <div className="hub-row__main">
-        {origin ? (
-          <p className="hub-row__origin">
-            <BookOutlined aria-hidden /> {origin}
-          </p>
-        ) : null}
         {/* Fewer words on screen (Jallal's request, J-F67): a recorded lesson says so by its «تشغيل الدرس» and a
             completed one by the tick beside it — neither has a badge any more; a live lesson, another kind, a lesson
             in progress and an optional one still do. */}

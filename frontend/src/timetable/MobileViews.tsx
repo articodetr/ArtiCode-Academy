@@ -10,6 +10,7 @@ import type { Language } from '../i18n/language'
 import { EventCard } from './EventCard'
 import { weekdayOf } from './timetable.dates'
 import type { CalendarDate } from './timetable.dates'
+import { examStartOnly } from './timetable.exams'
 import { formatDayMonth, formatLongDate, weekdayKey } from './timetable.format'
 import { nowMarkerIndex } from './timetable.layout'
 import type { TimetableEntry } from './timetable.model'
@@ -81,7 +82,8 @@ export function DayTimeline({ date, entries, nowMinutes, language, academyTimeZo
       <li key={entry.id} className="tt-timeline__item">
         <div className="tt-timeline__time" aria-hidden="true">
           <span className="tt-timeline__start">{entry.startTime}</span>
-          <span className="tt-timeline__end">{entry.endTime}</span>
+          {/* An exam without a duration, or an online one (CH-0402), has a start time alone. */}
+          {examStartOnly(entry.exam) ? null : <span className="tt-timeline__end">{entry.endTime}</span>}
         </div>
         <EventCard entry={entry} date={date} language={language} density="card" academyTimeZone={academyTimeZone} onOpen={onOpen} />
       </li>,

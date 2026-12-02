@@ -2,13 +2,27 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '../api/client'
 import { jsonResponse, mockFetch } from '../test/http'
-import { LESSON_ID, SLOT_ID, makeAcademySchedule, makeCalendarLesson, makeCalendarLessons, makeMyItem, makeMySchedule, makeSlot } from '../test/timetable'
+import {
+  EXAM_ID,
+  LESSON_ID,
+  SLOT_ID,
+  makeAcademySchedule,
+  makeCalendarExam,
+  makeCalendarExams,
+  makeCalendarLesson,
+  makeCalendarLessons,
+  makeMyItem,
+  makeMySchedule,
+  makeSlot,
+} from '../test/timetable'
+import { EXAM_ENTRY_PREFIX } from './timetable.exams'
 import { requestKey, useTimetable } from './useTimetable'
 
-const isLessons = (raw: string) => new URL(raw, 'http://localhost').pathname === '/api/me/lessons'
+/** «My lessons» (J-F65) and «my exams» (CH-0402): the two lists a date of «my schedule» reads beside API-091. */
+const isLessons = (raw: string) => ['/api/me/lessons', '/api/me/exams'].includes(new URL(raw, 'http://localhost').pathname)
 const noLessons = () => jsonResponse(200, makeCalendarLessons())
 
-/** Records the timetable readings; «my lessons» (J-F65) answers nothing unless a test says otherwise. */
+/** Records the timetable readings; «my lessons» and «my exams» answer nothing unless a test says otherwise. */
 function record(handler: (url: URL) => Response | Promise<Response>) {
   const calls: string[] = []
   mockFetch((raw) => {
@@ -215,6 +229,7 @@ describe('useTimetable', () => {
     mockFetch((raw) => {
       const url = new URL(raw, 'http://localhost')
       if (url.pathname === '/api/me/schedule') return jsonResponse(200, makeMySchedule([], url.searchParams.get('on')!))
+      if (url.pathname === '/api/me/exams') return jsonResponse(200, makeCalendarExams())
       lessonCalls.push(url)
       return jsonResponse(200, url.searchParams.get('cursor') ? makeCalendarLessons([second]) : makeCalendarLessons([TUESDAY_LESSON], 'next-page'))
     })
@@ -231,6 +246,7 @@ describe('useTimetable', () => {
     mockFetch((raw) => {
       const url = new URL(raw, 'http://localhost')
       if (url.pathname === '/api/me/schedule') return jsonResponse(200, makeMySchedule([], url.searchParams.get('on')!))
+      if (url.pathname === '/api/me/exams') return jsonResponse(200, makeCalendarExams())
       return jsonResponse(500, { statusCode: 500, message: 'Internal server error' })
     })
     const dates = [TUESDAY]
@@ -239,7 +255,58 @@ describe('useTimetable', () => {
     expect(result.current.byDate.has(TUESDAY)).toBe(false)
   })
 
-  it('never reads the lessons for the academy schedule', async () => {
+  // ---- CH-0402: the learner's scheduled exams ----------------------------------
+
+  it('adds the caller’s exams to a date of «my schedule» in the lessons’ window, through every page of API-121', async () => {
+    const WEDNESDAY = '2026-11-11'
+    const second = makeCalendarExam({ id: 'second', scheduledAt: '2026-11-11T10:00:00.000Z', durationMinutes: null })
+    // An exam of the window that starts on another day in its zone (Thursday 01:00 in Riyadh) is not Wednesday's.
+    const nextDay = makeCalendarExam({ id: 'next-day', scheduledAt: '2026-11-11T22:00:00.000Z' })
+    const examCalls: URL[] = []
+    mockFetch((raw) => {
+      const url = new URL(raw, 'http://localhost')
+      if (url.pathname === '/api/me/schedule') return jsonResponse(200, makeMySchedule([], url.searchParams.get('on')!))
+      if (url.pathname === '/api/me/lessons') return jsonResponse(200, makeCalendarLessons())
+      examCalls.push(url)
+      return jsonResponse(200, url.searchParams.get('cursor') ? makeCalendarExams([second, nextDay]) : makeCalendarExams([makeCalendarExam()], 'next-page'))
+    })
+    const dates = [WEDNESDAY]
+    const { result } = renderHook(() => useTimetable('mine', {}, dates, true))
+    await waitFor(() => expect(result.current.pending.size).toBe(0))
+    const entries = result.current.byDate.get(WEDNESDAY)!
+    expect(entries.map((entry) => entry.id)).toEqual([`${EXAM_ENTRY_PREFIX}${EXAM_ID}`, `${EXAM_ENTRY_PREFIX}second`])
+    expect(entries[0]).toMatchObject({ startTime: '09:00', endTime: '10:30', timeZone: 'Asia/Riyadh' })
+    expect(entries[1]!.exam).toMatchObject({ id: 'second', durationMinutes: null })
+    expect(examCalls.map((url) => url.searchParams.get('cursor'))).toEqual([null, 'next-page'])
+    expect(examCalls[0]!.searchParams.get('from')).toBe('2026-11-10T10:00:00.000Z')
+    expect(examCalls[0]!.searchParams.get('to')).toBe('2026-11-12T12:00:00.000Z')
+    expect(examCalls[0]!.searchParams.get('order')).toBe('asc')
+  })
+
+  it('fails the date when the exams cannot be read, and a reload asks the schedule, the lessons and the exams again', async () => {
+    let failing = true
+    const paths: string[] = []
+    mockFetch((raw) => {
+      const url = new URL(raw, 'http://localhost')
+      paths.push(url.pathname)
+      if (url.pathname === '/api/me/schedule') return jsonResponse(200, makeMySchedule([], url.searchParams.get('on')!))
+      if (url.pathname === '/api/me/lessons') return jsonResponse(200, makeCalendarLessons())
+      if (failing) return jsonResponse(500, { statusCode: 500, message: 'Internal server error' })
+      return jsonResponse(200, makeCalendarExams([makeCalendarExam({ scheduledAt: '2026-11-10T06:00:00.000Z' })]))
+    })
+    const dates = [TUESDAY]
+    const { result } = renderHook(() => useTimetable('mine', {}, dates, true))
+    await waitFor(() => expect(result.current.failed).toBe(true))
+    expect(result.current.byDate.has(TUESDAY)).toBe(false)
+
+    failing = false
+    act(() => result.current.reload())
+    await waitFor(() => expect(result.current.byDate.get(TUESDAY)).toHaveLength(1))
+    expect(result.current.byDate.get(TUESDAY)![0]!.exam?.id).toBe(EXAM_ID)
+    expect([...paths].sort()).toEqual(['/api/me/exams', '/api/me/exams', '/api/me/lessons', '/api/me/lessons', '/api/me/schedule', '/api/me/schedule'])
+  })
+
+  it('never reads the lessons or the exams for the academy schedule', async () => {
     const paths: string[] = []
     mockFetch((raw) => {
       const url = new URL(raw, 'http://localhost')

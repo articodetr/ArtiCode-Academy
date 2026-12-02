@@ -1,5 +1,5 @@
 // The exam of a lesson in a popup (J-F67 — Jallal's request: «عند الضغط على الاختبار ان تكون فيه قائمة منبثقة تظهر فيه
-// هذه الصفحة من اجل الاختبار»), opened by «الاختبار» of a lesson row in «دروسي» and «دوراتي». It reads the learner's
+// هذه الصفحة من اجل الاختبار»), opened by «الاختبار» of a lesson row in «مدرستي» and «دوراتي» (in «دروسي» until CH-0402). It reads the learner's
 // own row of the exam in «my exams» (API-121 — the same rules as /my-exams), then:
 // - an attempt in progress → the exam screen at once, in the popup (TakeExamScreen, embedded);
 // - a new attempt can start → the very confirmation of «my exams» (StartAttemptModal: the rules, «ابدأ الآن» with the

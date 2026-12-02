@@ -13,15 +13,20 @@
 // and a failed date still shown is asked again (once per change, never in a
 // loop). A disabled reading never calls the server. Access stays with the
 // server: nothing here filters by permission or ownership. Since J-F65
-// (KI-064) a date of «my schedule» also reads the caller's lessons (API-101);
-// either reading failing fails the date, so an empty day is never a guess.
+// (KI-064) a date of «my schedule» also reads the caller's lessons (API-101),
+// and since CH-0402 their exams (API-121) — the three readings of one date
+// share its request key, so a reload asks all three again; any of them
+// failing fails the date, so an empty day is never a guess.
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { listMyExams } from '../api/myExams'
+import type { MyExamItem } from '../api/myExams'
 import { listMyLessons } from '../api/myLessons'
 import type { MyLessonItem } from '../api/myLessons'
 import { academySchedulePath, getAcademySchedule, getMySchedule, mySchedulePath } from '../api/timetable'
 import type { AcademyScheduleParams } from '../api/timetable'
 import { weekdayOf } from './timetable.dates'
 import type { CalendarDate } from './timetable.dates'
+import { examEntriesOn, mergeExams } from './timetable.exams'
 import { lessonDayWindow, lessonEntriesOn, mergeLessons } from './timetable.lessons'
 import { entriesOfMine, entriesOn, entryOfSlot } from './timetable.model'
 import type { TimetableEntry, TimetableMode } from './timetable.model'
@@ -41,12 +46,27 @@ async function readLessonsAround(date: CalendarDate, signal: AbortSignal): Promi
   return items
 }
 
-/** The entries of one date: API-090 with `on` + that date's `weekday` + the filters, or API-091 with `on` + the lessons of API-101. */
+/** Every exam of the caller taking place around `date` (the lessons' window), through all the pages of API-121. */
+async function readExamsAround(date: CalendarDate, signal: AbortSignal): Promise<MyExamItem[]> {
+  const items: MyExamItem[] = []
+  let cursor: string | undefined
+  do {
+    const page = await listMyExams({ ...lessonDayWindow(date), order: 'asc', limit: 100, cursor }, signal)
+    items.push(...page.items)
+    cursor = page.nextCursor ?? undefined
+  } while (cursor)
+  return items
+}
+
+/**
+ * The entries of one date: API-090 with `on` + that date's `weekday` + the filters, or API-091 with `on` + the
+ * lessons of API-101 + the exams of API-121 (the academy schedule reads no lessons and no exams).
+ */
 export async function loadDate(mode: TimetableMode, filters: AcademyFilters, date: CalendarDate, signal: AbortSignal): Promise<TimetableEntry[]> {
   const weekday = weekdayOf(date)
   if (mode === 'mine') {
-    const [answer, lessons] = await Promise.all([getMySchedule({ on: date }, signal), readLessonsAround(date, signal)])
-    return mergeLessons(entriesOn(entriesOfMine(answer.items), date), lessonEntriesOn(lessons, date), date)
+    const [answer, lessons, exams] = await Promise.all([getMySchedule({ on: date }, signal), readLessonsAround(date, signal), readExamsAround(date, signal)])
+    return mergeExams(mergeLessons(entriesOn(entriesOfMine(answer.items), date), lessonEntriesOn(lessons, date), date), examEntriesOn(exams, date))
   }
   // The weekday filter names another day: the server would answer nothing.
   if (filters.weekday !== undefined && filters.weekday !== weekday) return []

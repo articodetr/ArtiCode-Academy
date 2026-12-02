@@ -63,7 +63,8 @@ export const PAGE_KEYWORDS: Readonly<Record<string, string>> = {
   users: 'people students teachers parents staff accounts invite مستخدمين طلاب معلمين اولياء موظفين حسابات دعوه',
   courses: 'catalog syllabus levels دورات مناهج مستويات',
   myClasses: 'my courses my classes دوراتي فصولي',
-  schedule: 'timetable calendar week جدول تقويم اسبوع مواعيد',
+  // CH-0402: «دروسي» left the student's interface — the timetable is where a student's coming lessons are found by date.
+  schedule: 'timetable calendar week next lessons upcoming جدول تقويم اسبوع مواعيد دروسي الدروس القادمه حصصي',
   lessons: 'attendance sessions دروس حضور حصص',
   myLessons: 'my lessons attendance دروسي حضوري',
   assignments: 'homework submissions grading واجبات تسليمات تصحيح',
@@ -99,6 +100,7 @@ export const SEARCH_ACTIONS: readonly SearchAction[] = [
   { key: 'enterResults', navKey: 'exams', path: '/exams', permission: 'exams.grade', keywords: 'exam results scores enter ادخال نتائج الاختبار' },
   { key: 'openReports', navKey: 'reports', path: '/reports', keywords: 'reports attendance rate revenue تقارير نسبه الحضور الايرادات' },
   { key: 'handIn', navKey: 'myAssignments', path: '/my-assignments', keywords: 'hand in submit homework تسليم الواجب' },
+  // A guardian's (the `myLessons` entry is theirs since CH-0402); a student finds the timetable by the same words.
   { key: 'nextLessons', navKey: 'myLessons', path: SESSIONS_PATH, keywords: 'next lesson today دروسي القادمه' },
   { key: 'myResults', navKey: 'myGrades', path: '/my-grades', keywords: 'grades results درجاتي نتائجي' },
   { key: 'payFees', navKey: 'payments', path: '/payments', permission: 'invoices.read_own', keywords: 'my invoices fees pay فواتيري رسوم' },

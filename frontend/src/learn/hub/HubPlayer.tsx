@@ -1,5 +1,6 @@
-// The opened lesson of a lessons panel (J-F64; shared since J-F67 by a course's panel in «دوراتي» and by the list of
-// every course's lessons in «دروسي»). Since J-F67 (Jallal's request) it plays in a popup above the list — closing it
+// The opened lesson of a lessons panel (J-F64; a course's panel in «دوراتي» since J-F67 and a subject's in «مدرستي»
+// since MOD-21 — the list of every course's lessons in «دروسي» that shared it is gone since CH-0402). Since J-F67
+// (Jallal's request) it plays in a popup above the list — closing it
 // (its button, Escape or the mask) closes the lesson and keeps the list where it was. Since J-F69 (Jallal's reference
 // of the popup) the popup's head is the lesson's title with «×», its body is HubLessonBody (a card of the course, the
 // level, the teacher, the kind and the session, then the content), and the previous and the next lesson are two round

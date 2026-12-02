@@ -5,16 +5,28 @@
 // weekly slots belongs to the class screen (API-089), not here. A bottom sheet
 // on phones, a side drawer elsewhere. A real lesson (J-F65) shows its title,
 // status, delivery mode and link instead of the effective period and the
-// «recurring» notice.
-import { Alert, Descriptions, Drawer, Typography } from 'antd'
+// «recurring» notice. A scheduled exam (CH-0402) shows its title, type,
+// status, time, duration (and an online exam's closing time) and a way to
+// «my exams»; it names no teacher and no room. Since «my lessons» left the
+// student's interface (CH-0402), a student's own lesson, exam or weekly slot
+// in «my schedule» also leads to its content — the school subject's page or
+// the course panel, through `classContentPath()`; a guardian, who cannot study
+// a child's course, gets no such link.
+import { FileDoneOutlined, ReadOutlined } from '@ant-design/icons'
+import { Alert, Descriptions, Drawer, Space, Tag, Typography } from 'antd'
 import type { DescriptionsProps } from 'antd'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { StatusTag } from '../components/StatusTag'
 import { lessonLinkOf } from '../dashboard/learner.data'
 import type { Language } from '../i18n/language'
 import { isHttpsUrl } from '../learn/learn.format'
+import { classContentPath } from '../lessons/classContent'
+import { MY_EXAMS_ROUTE } from '../takeExam/takeExam.format'
 import { localizedLabel } from '../users/users.format'
+import { calendarDateIn, clockOfMinutes, minutesNowIn } from './timetable.dates'
 import type { CalendarDate } from './timetable.dates'
+import { examStartOnly } from './timetable.exams'
 import { formatDate, formatLongDate, personName, relationLabel, roomLabel, timeRange } from './timetable.format'
 import { toneOf } from './timetable.model'
 import type { TimetableEntry } from './timetable.model'
@@ -27,23 +39,38 @@ interface SlotDrawerProps {
   mobile: boolean
   /** Epoch ms: whether a lesson's link still says «join». */
   now: number
+  /**
+   * «My schedule» seen by a holder of the `student` role (CH-0402): an entry the viewer attends themselves
+   * (`self`) offers «عرض محتوى المادة / الدورة». False for the academy schedule and for a guardian.
+   */
+  contentLinks?: boolean
 }
 
-export function SlotDrawer({ opened, onClose, language, academyTimeZone, mobile, now }: SlotDrawerProps) {
+export function SlotDrawer({ opened, onClose, language, academyTimeZone, mobile, now, contentLinks = false }: SlotDrawerProps) {
   const { t } = useTranslation()
 
   let content = null
   if (opened) {
     const { entry, date } = opened
     const course = localizedLabel(entry.class.course.name, language)
-    const { lesson } = entry
+    const { lesson, exam } = entry
     const link = lesson ? lessonLinkOf(lesson, now) : null
+    // Another person's class (a child's, or one the viewer teaches) has no content of the viewer's own to open.
+    const offerContent = contentLinks && entry.relations.some((relation) => relation.relation === 'self')
+    const closes = exam?.closesAt ? Date.parse(exam.closesAt) : Number.NaN
     const items: DescriptionsProps['items'] = [
       ...(lesson
         ? [
             { key: 'lesson', label: t('schedule.details.lesson'), children: <bdi>{localizedLabel(lesson.title, language)}</bdi> },
             { key: 'status', label: t('schedule.details.status'), children: <StatusTag value={lesson.status} /> },
             { key: 'delivery', label: t('schedule.details.delivery'), children: <StatusTag value={lesson.deliveryMode} /> },
+          ]
+        : []),
+      ...(exam
+        ? [
+            { key: 'exam', label: t('schedule.details.exam'), children: <bdi>{localizedLabel(exam.title, language)}</bdi> },
+            { key: 'examType', label: t('schedule.details.examType'), children: <Tag>{t(`exams.types.${exam.type}`)}</Tag> },
+            { key: 'status', label: t('schedule.details.status'), children: <StatusTag value={exam.status} /> },
           ]
         : []),
       {
@@ -59,7 +86,8 @@ export function SlotDrawer({ opened, onClose, language, academyTimeZone, mobile,
       {
         key: 'time',
         label: t('schedule.columns.time'),
-        children: <span dir="ltr">{timeRange(entry.startTime, entry.endTime)}</span>,
+        // An exam without a duration, or an online one (its closing time has its own row), has a start time alone.
+        children: <span dir="ltr">{examStartOnly(exam) ? entry.startTime : timeRange(entry.startTime, entry.endTime)}</span>,
       },
       {
         key: 'zone',
@@ -73,12 +101,36 @@ export function SlotDrawer({ opened, onClose, language, academyTimeZone, mobile,
           </span>
         ),
       },
-      { key: 'teacher', label: t('schedule.columns.teacher'), children: entry.teacher ? personName(entry.teacher) : t('schedule.noTeacher') },
-      {
-        key: 'room',
-        label: t('schedule.columns.room'),
-        children: entry.room ? <bdi>{roomLabel(entry.room, language)}</bdi> : t('schedule.noRoom'),
-      },
+      ...(exam
+        ? [
+            {
+              key: 'duration',
+              label: t('schedule.details.duration'),
+              children: exam.durationMinutes === null ? t('schedule.details.durationUnset') : t('schedule.details.minutes', { count: exam.durationMinutes }),
+            },
+            ...(Number.isNaN(closes)
+              ? []
+              : [
+                  {
+                    key: 'closes',
+                    label: t('schedule.details.closesAt'),
+                    children: (
+                      <span>
+                        {formatLongDate(calendarDateIn(entry.timeZone, closes), language)} <span dir="ltr">{clockOfMinutes(minutesNowIn(entry.timeZone, closes))}</span>
+                      </span>
+                    ),
+                  },
+                ]),
+          ]
+        : [
+            // An exam names no teacher and no room: its details leave both out rather than guess.
+            { key: 'teacher', label: t('schedule.columns.teacher'), children: entry.teacher ? personName(entry.teacher) : t('schedule.noTeacher') },
+            {
+              key: 'room',
+              label: t('schedule.columns.room'),
+              children: entry.room ? <bdi>{roomLabel(entry.room, language)}</bdi> : t('schedule.noRoom'),
+            },
+          ]),
       ...(entry.room
         ? [
             {
@@ -107,7 +159,7 @@ export function SlotDrawer({ opened, onClose, language, academyTimeZone, mobile,
             },
           ]
         : []),
-      ...(lesson
+      ...(lesson || exam
         ? []
         : [
             {
@@ -144,16 +196,31 @@ export function SlotDrawer({ opened, onClose, language, academyTimeZone, mobile,
           </div>
         </div>
         <Descriptions column={1} size="small" items={items} />
-        {lesson ? null : <Alert type="info" showIcon style={{ marginTop: 16 }} title={t('schedule.details.recurring')} />}
+        {exam || offerContent ? (
+          <Space wrap size={[16, 8]} style={{ marginTop: 16 }}>
+            {exam ? (
+              <Link to={MY_EXAMS_ROUTE}>
+                <FileDoneOutlined aria-hidden="true" /> {t('schedule.details.goToExam')}
+              </Link>
+            ) : null}
+            {offerContent ? (
+              <Link to={classContentPath(entry.class.id)}>
+                <ReadOutlined aria-hidden="true" /> {t('schedule.details.openContent')}
+              </Link>
+            ) : null}
+          </Space>
+        ) : null}
+        {lesson || exam ? null : <Alert type="info" showIcon style={{ marginTop: 16 }} title={t('schedule.details.recurring')} />}
       </div>
     )
   }
 
+  const kind = opened?.entry.exam ? 'exam' : opened?.entry.lesson ? 'lesson' : 'slot'
   return (
     <Drawer
       open={opened !== null}
       onClose={onClose}
-      title={opened?.entry.lesson ? t('schedule.details.lessonTitle') : t('schedule.details.title')}
+      title={kind === 'exam' ? t('schedule.details.examTitle') : kind === 'lesson' ? t('schedule.details.lessonTitle') : t('schedule.details.title')}
       placement={mobile ? 'bottom' : 'right'}
       size={mobile ? '85vh' : 'default'}
       destroyOnHidden
