@@ -2161,3 +2161,27 @@ model SectionSubject {
   @@index([createdById])
   @@map("section_subjects")
 }
+
+// ---------------------------------------------------------------------------
+// media in the database — the academy's uploaded files (today the four
+// pictures of the public home page, Settings → «صور الصفحة الرئيسية») keep their
+// bytes here instead of on the API server's disk, so a host without a
+// persistent disk (a Render web service) never loses them on a deploy or a
+// restart, and every database backup carries them. `file` is the stored name
+// the references use (`<32 hex>.<extension>`, as `settings.homepageImages`
+// names it); a row is written once and never updated. The hand-written SQL of
+// the migration holds the CHECKs.
+// ---------------------------------------------------------------------------
+
+/// One uploaded file: its stored name, its type, its size and its bytes.
+model MediaFile {
+  /// `<32 random lower-case hex>.<extension>` (CHECK in SQL) — never the uploader's file name.
+  file        String   @id
+  contentType String   @map("content_type")
+  /// The length of `data` (CHECK in SQL: > 0 and = octet_length(data)) — read without reading the bytes (HEAD).
+  bytes       Int
+  data        Bytes
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("media_files")
+}

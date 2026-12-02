@@ -4,17 +4,23 @@
 // and the `homepageImages` field of API-205. Skipped when no database is
 // reachable.
 //
-// The pictures go to a fresh temporary MEDIA_STORAGE_DIR, set BEFORE the
-// application is imported, and deleted at the end. The suite starts from the
-// built-in defaults (it removes `settings.homepageImages` from the shared
+// The pictures are stored in the table `media_files`. The legacy
+// MEDIA_STORAGE_DIR (read only, for the pictures of earlier versions) is a
+// directory inside a fresh temporary folder, set BEFORE the application is
+// imported, that does not exist until a test creates it: an upload never
+// writes to the disk. The folder is deleted at the end. The suite starts from
+// the built-in defaults (it removes `settings.homepageImages` from the shared
 // academy row) and restores the row's original `settings` in afterAll — the
-// development database is shared with a running dev server. Fixture users and
-// roles carry a unique suffix and are deleted at the end; audit events are
-// counted by fixture actor above an id watermark, so other clients of the
-// database never pollute the counts. The app listens on a loopback port once,
-// so concurrent requests share one server (supertest would otherwise open and
+// development database is shared with a running dev server, so the rows of
+// `media_files` that existed before the suite are never counted, swept or
+// deleted (the sweep is narrowed to this run's names). Fixture users and roles
+// carry a unique suffix and are deleted at the end; audit events are counted
+// by fixture actor above an id watermark, so other clients of the database
+// never pollute the counts. The app listens on a loopback port once, so
+// concurrent requests share one server (supertest would otherwise open and
 // close it per request).
-import { mkdtemp, readdir, readFile, rm, utimes, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { mkdir, mkdtemp, readdir, rm, utimes, writeFile } from 'node:fs/promises';
 import { request as httpRequest } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -34,7 +40,9 @@ import { PrismaClient } from '../src/generated/prisma/client.js';
 import type { Prisma } from '../src/generated/prisma/client.js';
 
 loadDotenv({ path: [...ENV_FILE_PATHS], quiet: true });
-const MEDIA_DIR = await mkdtemp(join(tmpdir(), 'articode-homepage-images-e2e-'));
+const MEDIA_ROOT = await mkdtemp(join(tmpdir(), 'articode-homepage-images-e2e-'));
+/** The legacy media directory: absent unless a test creates it. */
+const MEDIA_DIR = join(MEDIA_ROOT, 'media');
 process.env['MEDIA_STORAGE_DIR'] = MEDIA_DIR;
 
 const { AppModule } = await import('../src/app.module.js');
@@ -121,8 +129,8 @@ async function canConnect(url: string): Promise<boolean> {
 }
 
 const available = DATABASE_URL ? await canConnect(DATABASE_URL) : false;
-// Skipped: nothing will use the temporary directory.
-if (!available) await rm(MEDIA_DIR, { recursive: true, force: true });
+// Skipped: nothing will use the temporary folder.
+if (!available) await rm(MEDIA_ROOT, { recursive: true, force: true });
 
 // --- Fixture pictures, built in code ---------------------------------------
 
@@ -224,6 +232,8 @@ describe.skipIf(!available)('homepage images (e2e)', () => {
   let passwords: PasswordService;
   let academyId: string;
   let originalSettings: Prisma.JsonValue;
+  /** The rows of media_files that existed before the suite (a dev server's pictures): never counted or touched. */
+  let preexisting = new Set<string>();
   const createdUserIds: string[] = [];
   const createdRoleIds: string[] = [];
   const fx: Record<string, string> = {};
@@ -238,7 +248,17 @@ describe.skipIf(!available)('homepage images (e2e)', () => {
     if (type !== null) req.set('Content-Type', type);
     return body === undefined ? req : req.send(body);
   };
-  const files = async () => (await readdir(MEDIA_DIR)).sort();
+  /** The stored pictures of this run: the names of the rows of media_files created since the suite began. */
+  const files = async () =>
+    (await prisma.mediaFile.findMany({ select: { file: true } }))
+      .map((row) => row.file)
+      .filter((file) => !preexisting.has(file))
+      .sort();
+  /** One stored row with its bytes as a Buffer, or null. */
+  const storedRow = async (file: string) => {
+    const row = await prisma.mediaFile.findUnique({ where: { file } });
+    return row ? { ...row, data: Buffer.from(row.data) } : null;
+  };
   const storedImages = async () => {
     const row = await prisma.academy.findUniqueOrThrow({ where: { id: academyId }, select: { settings: true } });
     const settings = row.settings as Record<string, unknown> | null;
@@ -290,6 +310,7 @@ describe.skipIf(!available)('homepage images (e2e)', () => {
     await app.listen(0, '127.0.0.1');
     prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: DATABASE_URL! }) });
     passwords = new PasswordService();
+    preexisting = new Set((await prisma.mediaFile.findMany({ select: { file: true } })).map((row) => row.file));
 
     const row = await prisma.academy.findFirstOrThrow({ select: { id: true, settings: true } });
     academyId = row.id;
@@ -308,11 +329,16 @@ describe.skipIf(!available)('homepage images (e2e)', () => {
     try {
       if (academyId) await prisma.academy.update({ where: { id: academyId }, data: { settings: (originalSettings ?? {}) as Prisma.InputJsonValue } });
     } finally {
+      // The pictures this run stored: none of them is referenced by the restored settings.
+      if (prisma) {
+        const mine = await files();
+        if (mine.length > 0) await prisma.mediaFile.deleteMany({ where: { file: { in: mine } } });
+      }
       if (createdUserIds.length > 0) await prisma.user.deleteMany({ where: { id: { in: createdUserIds } } });
       if (createdRoleIds.length > 0) await prisma.role.deleteMany({ where: { id: { in: createdRoleIds } } });
       await prisma?.$disconnect();
       await app?.close();
-      await rm(MEDIA_DIR, { recursive: true, force: true });
+      await rm(MEDIA_ROOT, { recursive: true, force: true });
     }
   });
 
@@ -330,7 +356,7 @@ describe.skipIf(!available)('homepage images (e2e)', () => {
     expect((await api().get(PUBLIC).expect(200)).body.homepageImages).toEqual({ heroStudent: null, aboutLearners: null, promoTraining: null, whyClassroom: null });
   });
 
-  it('AC2 — PUT of a PNG publishes it: a file without metadata on disk, the reference, one event, the public URL and the bytes with their headers', async () => {
+  it('AC2 — PUT of a PNG publishes it: one row without metadata in media_files and nothing on disk, the reference, one event, the public URL and the bytes with their headers', async () => {
     const m = await mark();
     const source = png(96, 120);
     const res = await put('heroStudent', source, 'image/png');
@@ -343,12 +369,17 @@ describe.skipIf(!available)('homepage images (e2e)', () => {
 
     const file = MEDIA_URL.exec(hero.url)![1]!;
     expect(await files()).toEqual([file]);
-    const stored = await readFile(join(MEDIA_DIR, file));
+    const row = (await storedRow(file))!;
+    const stored = row.data;
+    expect(row).toMatchObject({ file, contentType: 'image/png', bytes: stored.length });
     expect(stored.length).toBe(hero.bytes);
     expect(stored.length).toBeLessThan(source.length);
     expect(stored.toString('latin1')).not.toContain('GPS');
     expect(stored.toString('latin1')).not.toContain('appended');
     expect((await storedImages())?.['heroStudent']).toMatchObject({ file, contentType: 'image/png', width: 96, height: 120, bytes: stored.length });
+    // Nothing was written to the disk: the legacy directory was not even created.
+    expect(existsSync(MEDIA_DIR)).toBe(false);
+    expect(await readdir(MEDIA_ROOT)).toEqual([]);
 
     const events = await eventsSince(m);
     expect(events.map((event) => event.action)).toEqual(['academy.homepage_image.updated']);
@@ -376,7 +407,7 @@ describe.skipIf(!available)('homepage images (e2e)', () => {
     expect(media.headers['cross-origin-resource-policy']).toBe('cross-origin');
     expect(publicRes.headers['cross-origin-resource-policy']).toBe('same-origin');
 
-    // Revalidation and HEAD never read the file body; a 304 does not even open or stat it.
+    // Revalidation and HEAD never read the picture; a 304 does not even look it up.
     const storage = app.get(MediaStorageService);
     const open = vi.spyOn(storage, 'open');
     const stat = vi.spyOn(storage, 'stat');
@@ -409,13 +440,14 @@ describe.skipIf(!available)('homepage images (e2e)', () => {
     expect((await eventsSince(m)).length).toBe(1);
   });
 
-  it('AC3 — replacing a picture deletes the previous file after the commit: its URL is 404 at once, the new one 200, replaced: true', async () => {
+  it('AC3 — replacing a picture deletes the previous row after the commit: its URL is 404 at once, the new one 200, replaced: true', async () => {
     const before = await urlOf('heroStudent');
     const m = await mark();
     const res = await put('heroStudent', png(100, 130, 40), 'image/png').expect(200);
     const after = res.body.items[0].url as string;
     expect(after).not.toBe(before);
     expect(await files()).toEqual([MEDIA_URL.exec(after)![1]]);
+    expect(await storedRow(MEDIA_URL.exec(before!)![1]!)).toBeNull();
     expect((await api().get(before!).expect(404)).body.code).toBe('media_not_found');
     await api().get(after).expect(200);
     const events = await eventsSince(m);
@@ -427,7 +459,9 @@ describe.skipIf(!available)('homepage images (e2e)', () => {
     const about = webpRes.body.items[1];
     expect(about).toMatchObject({ key: 'aboutLearners', custom: true, contentType: 'image/webp', width: 960, height: 680 });
     expect(about.url).toMatch(/\.webp$/);
-    const webpBytes = await readFile(join(MEDIA_DIR, MEDIA_URL.exec(about.url)![1]!));
+    const webpRow = (await storedRow(MEDIA_URL.exec(about.url)![1]!))!;
+    expect(webpRow.contentType).toBe('image/webp');
+    const webpBytes = webpRow.data;
     expect(webpBytes.toString('latin1')).not.toContain('GPS');
     expect(webpBytes[20]! & 0x10).toBe(0x10); // alpha flag kept
     expect(webpBytes[20]! & 0x0c).toBe(0); // EXIF and XMP flags cleared
@@ -437,15 +471,18 @@ describe.skipIf(!available)('homepage images (e2e)', () => {
     const promo = jpegRes.body.items[2];
     expect(promo).toMatchObject({ key: 'promoTraining', custom: true, contentType: 'image/jpeg', width: 900, height: 560 });
     expect(promo.url).toMatch(/\.jpg$/);
-    const jpegBytes = await readFile(join(MEDIA_DIR, MEDIA_URL.exec(promo.url)![1]!));
-    expect(jpegBytes.toString('latin1')).not.toContain('Exif');
-    expect(jpegBytes.toString('latin1')).not.toContain('GPS');
-    const media = await api().get(promo.url).expect(200);
+    const jpegRow = (await storedRow(MEDIA_URL.exec(promo.url)![1]!))!;
+    expect(jpegRow.contentType).toBe('image/jpeg');
+    expect(jpegRow.data.toString('latin1')).not.toContain('Exif');
+    expect(jpegRow.data.toString('latin1')).not.toContain('GPS');
+    const media = await api().get(promo.url).buffer(true).expect(200);
     expect(media.headers['content-type']).toBe('image/jpeg');
+    expect((media.body as Buffer).equals(jpegRow.data)).toBe(true);
     expect((await files()).length).toBe(3);
+    expect(existsSync(MEDIA_DIR)).toBe(false);
   });
 
-  it('AC5 — DELETE restores the default of that key only: the file goes, its URL is 404, one event; a second DELETE is a no-op', async () => {
+  it('AC5 — DELETE restores the default of that key only: the row goes, its URL is 404, one event; a second DELETE is a no-op', async () => {
     const url = await urlOf('aboutLearners');
     const m = await mark();
     const res = await api().delete(`${LIST}/aboutLearners`).set(bearer('manager')).expect(200);
@@ -466,7 +503,7 @@ describe.skipIf(!available)('homepage images (e2e)', () => {
     expect(await eventsSince(m2)).toEqual([]);
   });
 
-  it('AC6 — refusals write no file, no reference and no event', async () => {
+  it('AC6 — refusals store no picture, no reference and no event', async () => {
     const m = await mark();
     const filesBefore = await files();
     const imagesBefore = await storedImages();
@@ -541,12 +578,12 @@ describe.skipIf(!available)('homepage images (e2e)', () => {
     expect(await eventsSince(m)).toEqual([]);
   });
 
-  it('AC6d — a referenced file missing on disk is 404 without the picture’s cache headers, logged once per file', async () => {
+  it('AC6d — a referenced picture stored nowhere is 404 without the picture’s cache headers, logged once per file', async () => {
     const url = (await urlOf('heroStudent'))!;
     const file = MEDIA_URL.exec(url)![1]!;
-    const bytes = await readFile(join(MEDIA_DIR, file));
+    const saved = await prisma.mediaFile.findUniqueOrThrow({ where: { file } });
     const warn = vi.spyOn(Logger.prototype, 'warn');
-    await rm(join(MEDIA_DIR, file));
+    await prisma.mediaFile.delete({ where: { file } });
     try {
       for (let i = 0; i < 3; i += 1) {
         const res = await api().get(url).expect(404);
@@ -560,20 +597,25 @@ describe.skipIf(!available)('homepage images (e2e)', () => {
       expect(logged[0]).not.toContain(MEDIA_DIR);
     } finally {
       warn.mockRestore();
-      await writeFile(join(MEDIA_DIR, file), bytes);
+      await prisma.mediaFile.create({ data: saved });
     }
     await api().get(url).expect(200);
   });
 
-  it('AC7 — the media route serves only a referenced file: unreferenced, malformed and traversal names are 404 media_not_found', async () => {
-    const outside = join(MEDIA_DIR, '..', `outside-${RUN}.png`);
+  it('AC7 — the media route serves only a referenced picture: unreferenced (a row or a legacy file), malformed and traversal names are 404 media_not_found', async () => {
+    await mkdir(MEDIA_DIR, { recursive: true });
+    const outside = join(MEDIA_ROOT, `outside-${RUN}.png`);
     await writeFile(outside, png(64, 64));
-    // A well-formed name nobody references, even when the file exists on disk.
-    const orphan = `${'5f'.repeat(16)}.png`;
-    await writeFile(join(MEDIA_DIR, orphan), png(64, 64));
+    // Well-formed names nobody references, even when the picture is stored: a row, and a legacy file.
+    const orphanRow = `${'5e'.repeat(16)}.png`;
+    const orphanFile = `${'5f'.repeat(16)}.png`;
+    const bytes = png(64, 64);
+    await prisma.mediaFile.create({ data: { file: orphanRow, contentType: 'image/png', bytes: bytes.length, data: new Uint8Array(bytes) } });
+    await writeFile(join(MEDIA_DIR, orphanFile), bytes);
     try {
       for (const path of [
-        `/api/academy/media/${orphan}`,
+        `/api/academy/media/${orphanRow}`,
+        `/api/academy/media/${orphanFile}`,
         `/api/academy/media/${'5f'.repeat(16)}.svg`,
         `/api/academy/media/${'5F'.repeat(16)}.png`,
         '/api/academy/media/not-a-file.png',
@@ -586,13 +628,16 @@ describe.skipIf(!available)('homepage images (e2e)', () => {
         expect(res.status, path).toBe(404);
         expect(res.body.code, path).toBe('media_not_found');
       }
+      // A 404 never imports a legacy file.
+      expect(await storedRow(orphanFile)).toBeNull();
     } finally {
+      await prisma.mediaFile.deleteMany({ where: { file: orphanRow } });
       await rm(outside, { force: true });
-      await rm(join(MEDIA_DIR, orphan), { force: true });
+      await rm(MEDIA_DIR, { recursive: true, force: true });
     }
   });
 
-  it('AC8 — a database failure during the write leaves the previous reference and file in place and no new file', async () => {
+  it('AC8 — a database failure during the write leaves the previous reference and picture in place and no new row', async () => {
     const before = await storedImages();
     const filesBefore = await files();
     const m = await mark();
@@ -614,29 +659,50 @@ describe.skipIf(!available)('homepage images (e2e)', () => {
     expect(await eventsSince(m)).toEqual([]);
   });
 
-  it('AC9 — a media directory that cannot be written answers 503 media_storage_unavailable and changes nothing', async () => {
-    const storage = app.get(MediaStorageService) as unknown as { directory: string };
-    const blocker = join(MEDIA_DIR, '..', `blocker-${RUN}`);
-    await writeFile(blocker, 'a file where a directory should be');
-    const real = storage.directory;
+  it('AC9 — a picture the database cannot store answers 503 media_storage_unavailable and changes nothing; a media directory that cannot be written no longer matters', async () => {
+    const storage = app.get(MediaStorageService) as unknown as { directory: string; prisma: unknown };
     const before = await storedImages();
+    const filesBefore = await files();
     const m = await mark();
-    storage.directory = join(blocker, 'media');
+    const realPrisma = storage.prisma;
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    // The INSERT into media_files fails (a code only — the message must never reach the answer).
+    storage.prisma = { db: { mediaFile: { create: () => Promise.reject(Object.assign(new Error(`secret ${RUN}`), { code: 'P1001' })) } } };
     try {
       const res = await put('whyClassroom', png(80, 76), 'image/png').expect(503);
       expect(res.body.code).toBe('media_storage_unavailable');
-      expect(JSON.stringify(res.body)).not.toContain(blocker);
+      expect(JSON.stringify(res.body)).not.toContain(RUN);
       // The rest of the API keeps working.
       await api().get(LIST).set(bearer('manager')).expect(200);
+    } finally {
+      storage.prisma = realPrisma;
+      warn.mockRestore();
+    }
+    expect(await storedImages()).toEqual(before);
+    expect(await files()).toEqual(filesBefore);
+    expect(await eventsSince(m)).toEqual([]);
+
+    // A legacy directory that cannot exist (a file where a directory should be): the upload still succeeds, and the file is untouched.
+    const blocker = join(MEDIA_ROOT, `blocker-${RUN}`);
+    await writeFile(blocker, 'a file where a directory should be');
+    const real = storage.directory;
+    storage.directory = join(blocker, 'media');
+    try {
+      const ok = await put('whyClassroom', png(80, 76), 'image/png').expect(200);
+      const url = ok.body.items[3].url as string;
+      await api().get(url).expect(200);
+      expect(await storedRow(MEDIA_URL.exec(url)![1]!)).not.toBeNull();
+      // Back to the default: the next tests start with whyClassroom empty.
+      await api().delete(`${LIST}/whyClassroom`).set(bearer('manager')).expect(200);
+      expect(await storedRow(MEDIA_URL.exec(url)![1]!)).toBeNull();
     } finally {
       storage.directory = real;
       await rm(blocker, { force: true });
     }
-    expect(await storedImages()).toEqual(before);
-    expect(await eventsSince(m)).toEqual([]);
+    expect(await files()).toEqual(filesBefore);
   });
 
-  it('AC10 — two uploads of the same key at once end with one reference and one file, and one event each', async () => {
+  it('AC10 — two uploads of the same key at once end with one reference and one stored picture, and one event each', async () => {
     const m = await mark();
     const [a, b] = await Promise.all([put('whyClassroom', png(800, 760, 1), 'image/png'), put('whyClassroom', png(800, 760, 2), 'image/png')]);
     expect([a.status, b.status]).toEqual([200, 200]);
@@ -650,6 +716,7 @@ describe.skipIf(!available)('homepage images (e2e)', () => {
     const events = await eventsSince(m);
     expect(events.map((event) => event.action)).toEqual(['academy.homepage_image.updated', 'academy.homepage_image.updated']);
     expect(events.map((event) => (event.metadata as { replaced: boolean }).replaced).sort()).toEqual([false, true]);
+    expect(existsSync(MEDIA_DIR)).toBe(false);
   });
 
   it('AC11 — PATCH /api/academy of another setting keeps settings.homepageImages as it is', async () => {
@@ -664,11 +731,21 @@ describe.skipIf(!available)('homepage images (e2e)', () => {
     expect(await storedImages()).toEqual(before);
   });
 
-  it('AC11b — the sweep deletes old temporary and unreferenced files and keeps every referenced, recent or foreign one (the boot sweep is off under NODE_ENV=test — homepage-images.service.spec.ts)', async () => {
-    const referenced = await files(); // every file now on disk is referenced by a key
+  it('AC11b — the sweep deletes old unreferenced rows and old legacy leftovers and keeps every referenced, recent, foreign or other client’s one (the boot sweep is off under NODE_ENV=test — homepage-images.service.spec.ts)', async () => {
+    const referenced = await files(); // every picture this run stored is referenced by a key
     const images = await storedImages();
     expect(new Set(Object.values(images ?? {}).map((reference) => reference.file))).toEqual(new Set(referenced));
     const old = new Date(Date.now() - 2 * 60 * 60 * 1000);
+    const bytes = png(64, 64);
+    const rows = {
+      oldOrphan: `${'c8'.repeat(16)}.png`,
+      newOrphan: `${'d9'.repeat(16)}.png`,
+      /** Old and unreferenced, but not named in the sweep: another client's picture is never touched. */
+      otherClient: `${'e0'.repeat(16)}.png`,
+    };
+    for (const file of Object.values(rows)) await prisma.mediaFile.create({ data: { file, contentType: 'image/png', bytes: bytes.length, data: new Uint8Array(bytes) } });
+    await prisma.mediaFile.updateMany({ where: { file: { in: [rows.oldOrphan, rows.otherClient, ...referenced] } }, data: { createdAt: old } });
+    await mkdir(MEDIA_DIR, { recursive: true });
     const planted = {
       oldTemporary: `.tmp-${'a7'.repeat(16)}`,
       newTemporary: `.tmp-${'b8'.repeat(16)}`,
@@ -677,14 +754,68 @@ describe.skipIf(!available)('homepage images (e2e)', () => {
       foreign: `notes-${RUN}.txt`,
     };
     for (const name of Object.values(planted)) await writeFile(join(MEDIA_DIR, name), 'x');
-    for (const name of [planted.oldTemporary, planted.oldOrphan, planted.foreign, ...referenced]) await utimes(join(MEDIA_DIR, name), old, old);
+    for (const name of [planted.oldTemporary, planted.oldOrphan, planted.foreign]) await utimes(join(MEDIA_DIR, name), old, old);
     try {
-      const result = await app.get(HomepageImagesService).sweepMedia();
-      expect(result).toEqual({ temporary: 1, orphans: 1 });
-      expect(await files()).toEqual([...referenced, planted.newTemporary, planted.newOrphan, planted.foreign].sort());
+      const onlyFiles = [...referenced, rows.oldOrphan, rows.newOrphan, ...Object.values(planted)];
+      const result = await app.get(HomepageImagesService).sweepMedia(Date.now(), { onlyFiles });
+      expect(result).toEqual({ temporary: 1, orphans: 2 });
+      expect(await files()).toEqual([...referenced, rows.newOrphan, rows.otherClient].sort());
+      expect((await readdir(MEDIA_DIR)).sort()).toEqual([planted.newTemporary, planted.newOrphan, planted.foreign].sort());
       for (const file of referenced) await api().get(`/api/academy/media/${file}`).expect(200);
     } finally {
-      for (const name of Object.values(planted)) await rm(join(MEDIA_DIR, name), { force: true });
+      await prisma.mediaFile.deleteMany({ where: { file: { in: Object.values(rows) } } });
+      await rm(MEDIA_DIR, { recursive: true, force: true });
+    }
+  });
+
+  it('AC11c — a picture of an earlier version (a legacy file under MEDIA_STORAGE_DIR) is served, imported into media_files on its first read, and deleted with its row', async () => {
+    await mkdir(MEDIA_DIR, { recursive: true });
+    const bytes = png(64, 64, 99);
+    const file = `${'1a'.repeat(16)}.png`;
+    await writeFile(join(MEDIA_DIR, file), bytes);
+    const current = await prisma.academy.findUniqueOrThrow({ where: { id: academyId }, select: { settings: true } });
+    const settings = (current.settings ?? {}) as Record<string, unknown>;
+    const homepageImages = { ...((settings['homepageImages'] ?? {}) as Record<string, unknown>) };
+    homepageImages['aboutLearners'] = { file, contentType: 'image/png', width: 64, height: 64, bytes: bytes.length, updatedAt: new Date().toISOString() };
+    await prisma.academy.update({ where: { id: academyId }, data: { settings: { ...settings, homepageImages } as Prisma.InputJsonValue } });
+    const url = `/api/academy/media/${file}`;
+    expect(await urlOf('aboutLearners')).toBe(url);
+    const log = vi.spyOn(Logger.prototype, 'log');
+    try {
+      // HEAD sizes the legacy file without importing it.
+      const head = await api().head(url).expect(200);
+      expect(head.headers['content-length']).toBe(String(bytes.length));
+      expect(head.headers['content-type']).toBe('image/png');
+      expect(await storedRow(file)).toBeNull();
+
+      const media = await api().get(url).buffer(true).expect(200);
+      expect((media.body as Buffer).equals(bytes)).toBe(true);
+      expect(media.headers['content-type']).toBe('image/png');
+      expect(media.headers['cache-control']).toBe('public, max-age=31536000, immutable');
+      expect(media.headers['etag']).toBe(`"${file.slice(0, 32)}"`);
+      const imported = (await storedRow(file))!;
+      expect(imported).toMatchObject({ file, contentType: 'image/png', bytes: bytes.length });
+      expect(imported.data.equals(bytes)).toBe(true);
+      expect(log.mock.calls.map(([message]) => String(message)).filter((message) => message.includes(file))).toEqual([
+        `imported the legacy homepage image ${file} into the database`,
+      ]);
+      // The legacy file stays; once it is gone the picture still comes from the database.
+      expect(await readdir(MEDIA_DIR)).toEqual([file]);
+      await rm(join(MEDIA_DIR, file));
+      expect(((await api().get(url).buffer(true).expect(200)).body as Buffer).equals(bytes)).toBe(true);
+
+      // DELETE removes the row and a legacy copy alike.
+      await writeFile(join(MEDIA_DIR, file), bytes);
+      const m = await mark();
+      await api().delete(`${LIST}/aboutLearners`).set(bearer('manager')).expect(200);
+      expect(await storedRow(file)).toBeNull();
+      expect(await readdir(MEDIA_DIR)).toEqual([]);
+      await api().get(url).expect(404);
+      expect((await eventsSince(m)).map((event) => event.action)).toEqual(['academy.homepage_image.reset']);
+    } finally {
+      log.mockRestore();
+      await prisma.mediaFile.deleteMany({ where: { file } });
+      await rm(MEDIA_DIR, { recursive: true, force: true });
     }
   });
 

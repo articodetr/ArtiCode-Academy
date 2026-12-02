@@ -260,13 +260,14 @@ export const envSchema = z
 
     // --- Media (homepage images, Settings → «صور الصفحة الرئيسية») ----------
     /**
-     * Directory of the uploaded pictures of the public home page: absolute, or
-     * relative to the working directory of the process (default
+     * LEGACY directory of the uploaded pictures of the public home page:
+     * absolute, or relative to the working directory of the process (default
      * `storage/media`, i.e. backend/storage/media in development —
-     * git-ignored). The deployment mounts the `media` volume at
-     * /var/lib/articode/media. Created when needed; when it cannot be written,
-     * uploads answer 503 media_storage_unavailable and the rest of the API
-     * keeps working.
+     * git-ignored; the Docker deployment mounts the `media` volume at
+     * /var/lib/articode/media). The pictures are stored in the database (table
+     * `media_files`); this directory is only READ, for a picture an earlier
+     * version wrote there (imported into the table on its first read). Never
+     * created or written: a missing or read-only directory changes nothing.
      */
     MEDIA_STORAGE_DIR: z.preprocess(
       emptyToUndefined,
