@@ -13,18 +13,23 @@ import { describe, it } from 'node:test';
 import {
   AcademyClient,
   ApiError,
+  HOME_IMAGES_WARNING,
+  Interrupted,
   Refusal,
+  StoppedAfterWrites,
+  USAGE,
   canonical,
   classActions,
   classBody,
   contentBody,
   contentWrites,
-  courseUrlWarnings,
   createCourseBody,
   curriculumBody,
   curriculumIsEmpty,
   curriculumSize,
+  decidePricing,
   decideResume,
+  exitCodeOf,
   feePlanBody,
   flattenLessons,
   homeImagePlan,
@@ -35,7 +40,10 @@ import {
   parseArgs,
   planCourses,
   promptHidden,
+  resolveLevelAndSubject,
   retryAfterSeconds,
+  reviewCourseUrls,
+  run,
   sameAcademy,
   sameStructure,
   selfServiceClasses,
@@ -139,6 +147,19 @@ describe('parseArgs', () => {
     assert.equal(options.openCatalog && options.withHomeImages && options.withClasses, true);
     assert.deepEqual(options.only, ['CRS-1', 'CRS-2', 'CRS-3']);
     assert.deepEqual(options.skip, ['X-9']);
+    assert.deepEqual(options.resume, []);
+  });
+
+  it('takes --resume code lists and refuses a code both resumed and skipped (item 2)', () => {
+    assert.deepEqual(parseArgs([...BASE_ARGS, '--resume', 'crs-1,CRS-2', '--resume=crs-1']).resume, ['CRS-1', 'CRS-2']);
+    assert.throws(() => parseArgs([...BASE_ARGS, '--resume', 'A', '--skip', 'a']), /--resume and --skip both name A/);
+  });
+
+  it('documents --resume and warns in --help that home pictures need a persistent disk (items 2, 10)', () => {
+    assert.match(USAGE, /--resume CODE\[,CODE\]/);
+    assert.match(USAGE, /persistent disk/);
+    assert.match(USAGE, /Render web service without a\s+disk\) loses them/);
+    assert.match(HOME_IMAGES_WARNING, /MEDIA_STORAGE_DIR.*persistent disk.*Render web service without a disk.*next deploy or restart/);
   });
 
   it('refuses missing, unknown, repeated and contradictory options', () => {
@@ -180,9 +201,18 @@ describe('origins', () => {
     assert.throws(() => normalizeOrigin('academy', '--to'), /not a URL/);
   });
 
-  it('knows loopback and private hosts', () => {
-    for (const host of ['localhost', 'app.localhost', '127.0.0.1', '127.5.4.3', '[::1]']) assert.equal(isLoopbackHost(host), true, host);
-    for (const host of ['10.0.0.8', '192.168.1.1', '172.16.0.1', '172.31.255.1', '169.254.1.1', 'nas.local', '0.0.0.0', '[fd00::1]']) assert.equal(isLocalHost(host), true, host);
+  it('counts exactly localhost, 127.0.0.1 and ::1 as loopback (item 8)', () => {
+    for (const host of ['localhost', 'LOCALHOST', '127.0.0.1', '[::1]']) assert.equal(isLoopbackHost(host), true, host);
+    for (const host of ['app.localhost', '127.5.4.3', '127.0.0.2', 'localhost.example.com', '0.0.0.0']) assert.equal(isLoopbackHost(host), false, host);
+    assert.equal(normalizeOrigin('http://[::1]:8093', '--to'), 'http://[::1]:8093');
+    assert.throws(() => normalizeOrigin('http://app.localhost:8093', '--to'), /must use https/);
+    assert.throws(() => normalizeOrigin('http://127.5.4.3:8093', '--to'), /must use https/);
+  });
+
+  it('still treats every local and private address as one a URL must not point at', () => {
+    for (const host of ['localhost', 'app.localhost', '127.5.4.3', '10.0.0.8', '192.168.1.1', '172.16.0.1', '172.31.255.1', '169.254.1.1', 'nas.local', '0.0.0.0', '[fd00::1]']) {
+      assert.equal(isLocalHost(host), true, host);
+    }
     for (const host of ['example.com', '172.32.0.1', '8.8.8.8', 'cdn.example.org']) assert.equal(isLocalHost(host), false, host);
   });
 
@@ -222,8 +252,33 @@ describe('createCourseBody', () => {
     });
   });
 
-  it('leaves out the empty optional fields', () => {
+  it('leaves out the empty optional fields, and a cover that would break when told to (item 6)', () => {
     assert.deepEqual(createCourseBody(course('A')), { code: 'A', name: { ar: 'دورة A' } });
+    assert.equal('coverImageUrl' in createCourseBody(course('A', { coverImageUrl: 'http://localhost:1/c.png' }), { dropCover: true }), false);
+  });
+});
+
+describe('resolveLevelAndSubject', () => {
+  const levels = [{ id: 'lv-adv', code: 'ADV' }];
+  const subjects = [
+    { id: 'sub-on', code: 'SUB-00001', name: { ar: 'العربية' }, isActive: true },
+    { id: 'sub-off', code: 'SUB-00002', name: { ar: 'الرياضيات' }, isActive: false },
+    { id: 'sub-other', code: 'SUB-00003', name: { ar: 'اسم آخر' }, isActive: true },
+  ];
+
+  it('maps the level by code and the subject by code and Arabic name', () => {
+    const mapped = resolveLevelAndSubject(course('A', { level: { code: 'ADV' }, subject: { code: 'SUB-00001', name: { ar: 'العربية' } } }), levels, subjects);
+    assert.deepEqual(mapped, { levelId: 'lv-adv', subjectId: 'sub-on', warnings: [] });
+  });
+
+  it('never gives an inactive subject (the API refuses it with 422), nor a same-code subject of another name (item 5)', () => {
+    const inactive = resolveLevelAndSubject(course('B', { subject: { code: 'SUB-00002', name: { ar: 'الرياضيات' } } }), levels, subjects);
+    assert.equal(inactive.subjectId, null);
+    assert.match(inactive.warnings[0], /SUB-00002 «الرياضيات» is inactive there — copied without a subject/);
+    const renamed = resolveLevelAndSubject(course('C', { level: { code: 'BEG' }, subject: { code: 'SUB-00003', name: { ar: 'غيره' } } }), levels, subjects);
+    assert.deepEqual([renamed.levelId, renamed.subjectId], [null, null]);
+    assert.match(renamed.warnings[0], /no level BEG/);
+    assert.match(renamed.warnings[1], /does not exist there/);
   });
 });
 
@@ -317,29 +372,44 @@ describe('lesson content', () => {
 describe('URLs that would break on the target', () => {
   const origins = { sourceOrigin: 'http://localhost:8094', targetOrigin: 'https://academy.example.com' };
 
-  it('flags the source origin, local and private hosts and plain http', () => {
+  it('flags the source origin, local and private hosts and anything not https', () => {
     assert.match(urlProblem('http://localhost:8094/api/x.png', origins), /served by the source academy/);
     assert.match(urlProblem('https://localhost:5173/x.pdf', origins), /local or private host/);
     assert.match(urlProblem('https://192.168.1.10/a.mp4', origins), /local or private host/);
-    assert.match(urlProblem('http://cdn.example.org/a.jpg', origins), /plain http/);
+    assert.match(urlProblem('https://app.localhost/a.mp4', origins), /local or private host/);
+    assert.match(urlProblem('http://cdn.example.org/a.jpg', origins), /not https/);
+    // Plain http breaks an https production site, so it is flagged whatever the target is.
+    assert.match(urlProblem('http://cdn.example.org/a.jpg', { ...origins, targetOrigin: 'http://localhost:8093' }), /not https/);
     assert.match(urlProblem('/covers/a.jpg', origins), /not an absolute URL/);
     assert.equal(urlProblem('https://cdn.example.org/a.jpg', origins), null);
-    assert.equal(urlProblem('http://cdn.example.org/a.jpg', { ...origins, targetOrigin: 'http://localhost:8093' }), null);
   });
 
-  it('names the course, the lesson and the place of each problem', () => {
-    const source = course('C9', { coverImageUrl: 'http://localhost:8094/c.png', resources: [{ title: { ar: 'كتاب' }, url: 'https://cdn.example.org/ok.pdf' }] });
+  it('drops a bad cover and blocks publication for a bad material or lesson URL, naming the lesson (item 6)', () => {
+    const source = course('C9', {
+      coverImageUrl: 'http://localhost:8094/c.png',
+      resources: [
+        { title: { ar: 'كتاب' }, url: 'https://cdn.example.org/ok.pdf' },
+        { title: { ar: 'محلي' }, url: 'https://192.168.0.2/book.pdf' },
+      ],
+    });
     const cur = curriculum([
       [
         lesson('فيديو', { kind: 'video', content: { provider: 'file', url: 'https://10.0.0.5/v.mp4', durationSeconds: 5, captions: [{ language: 'ar', url: 'https://localhost/v.vtt' }] } }),
         lesson('نص', { resources: [{ title: { ar: 'م' }, url: 'https://cdn.example.org/m.pdf' }] }),
       ],
     ]);
-    const warnings = courseUrlWarnings(source, cur, origins);
-    assert.equal(warnings.length, 3);
-    assert.match(warnings[0], /^C9: cover http:\/\/localhost:8094\/c\.png is served by the source academy/);
-    assert.match(warnings[1], /^C9: lesson 1 «فيديو» video https:\/\/10\.0\.0\.5\/v\.mp4/);
-    assert.match(warnings[2], /captions https:\/\/localhost\/v\.vtt/);
+    const review = reviewCourseUrls(source, cur, origins);
+    assert.equal(review.dropCover, true);
+    assert.match(review.coverWarning, /^C9: cover http:\/\/localhost:8094\/c\.png is served by the source academy .* not copied/);
+    assert.equal(review.blockers.length, 3);
+    assert.match(review.blockers[0], /^C9: material 2 https:\/\/192\.168\.0\.2\/book\.pdf points at a local or private host/);
+    assert.match(review.blockers[1], /^C9: lesson 1 «فيديو» video https:\/\/10\.0\.0\.5\/v\.mp4/);
+    assert.match(review.blockers[2], /lesson 1 «فيديو» captions https:\/\/localhost\/v\.vtt/);
+  });
+
+  it('keeps a good cover and has no blocker for a clean course', () => {
+    const clean = reviewCourseUrls(course('C1', { coverImageUrl: 'https://cdn.example.org/c.png' }), curriculum([[lesson('أ')]]), origins);
+    assert.deepEqual(clean, { dropCover: false, coverWarning: null, blockers: [] });
   });
 });
 
@@ -353,6 +423,7 @@ describe('planCourses', () => {
     course('TAKEN'),
     course('OTHER'),
     course('HALF'),
+    course('ODD'),
     course('HIDDEN', { id: 'school-course' }),
     course('LEFT'),
   ];
@@ -360,6 +431,7 @@ describe('planCourses', () => {
     course('TAKEN', { id: 't1' }),
     course('OTHER', { id: 't2', name: { ar: 'شيء آخر' } }),
     course('HALF', { id: 't3', status: 'draft' }),
+    course('ODD', { id: 't4', status: 'draft', name: { ar: 'مسودة غريبة' } }),
   ];
 
   it('creates the new published courses and never touches an existing code', () => {
@@ -372,11 +444,27 @@ describe('planCourses', () => {
     assert.equal(byCode.TAKEN.action, 'skip');
     assert.match(byCode.TAKEN.reason, /exists on the target \(published\)$/);
     assert.match(byCode.OTHER.reason, /another course «شيء آخر»/);
-    assert.equal(byCode.HALF.action, 'check');
-    assert.equal(byCode.HALF.target.id, 't3');
     assert.match(byCode.HIDDEN.reason, /school subject/);
     assert.match(byCode.LEFT.reason, /--skip/);
     assert.deepEqual(plan.map((entry) => entry.code), sources.map((item) => item.code));
+  });
+
+  it('never takes over a target draft without --resume, and says how (item 2)', () => {
+    const plan = planCourses({ sourceCourses: sources, targetCourses: targets });
+    const half = plan.find((entry) => entry.code === 'HALF');
+    assert.equal(half.action, 'skip');
+    assert.match(half.reason, /exists on the target as a draft — pass --resume HALF if an earlier run of this tool created it/);
+  });
+
+  it('checks a draft named by --resume, but never one of another name', () => {
+    const plan = planCourses({ sourceCourses: sources, targetCourses: targets, resume: ['HALF', 'ODD', 'TAKEN'] });
+    const byCode = Object.fromEntries(plan.map((entry) => [entry.code, entry]));
+    assert.equal(byCode.HALF.action, 'check');
+    assert.equal(byCode.HALF.target.id, 't3');
+    assert.equal(byCode.ODD.action, 'skip');
+    assert.match(byCode.ODD.reason, /--resume ODD: the target draft is another course «مسودة غريبة»/);
+    // --resume never reaches a published course.
+    assert.equal(byCode.TAKEN.action, 'skip');
   });
 
   it('keeps to --only', () => {
@@ -413,8 +501,9 @@ describe('fee plans', () => {
     assert.equal(matchFeePlan(source, [plan({ id: 'mine', course: { id: 'tgt-course' } })], 'tgt-course').plan.id, 'mine');
   });
 
-  it('copies the name, lines and shares only', () => {
-    assert.deepEqual(feePlanBody(plan({ name: { ar: 'خطة', en: 'Plan' }, lines: [{ description: { ar: 'رسوم', tr: 'Ücret' }, amount: 250.5 }], installments: [{ percent: 60, dueOffsetDays: 0 }, { percent: 40, dueOffsetDays: 30 }] }), 'cid'), {
+  it('copies the name, lines and shares only — never isActive', () => {
+    const body = feePlanBody(plan({ name: { ar: 'خطة', en: 'Plan' }, lines: [{ description: { ar: 'رسوم', tr: 'Ücret' }, amount: 250.5 }], installments: [{ percent: 60, dueOffsetDays: 0 }, { percent: 40, dueOffsetDays: 30 }], isActive: false }), 'cid');
+    assert.deepEqual(body, {
       name: { ar: 'خطة', en: 'Plan' },
       lines: [{ description: { ar: 'رسوم', tr: 'Ücret' }, amount: 250.5 }],
       installments: [
@@ -423,6 +512,40 @@ describe('fee plans', () => {
       ],
       courseId: 'cid',
     });
+    assert.equal('isActive' in body, false);
+  });
+});
+
+describe('decidePricing (item 1)', () => {
+  const paid = course('P', { pricing: 'paid', enrollmentFeePlan: { id: 'p1' } });
+  const base = { course: paid, sourcePlan: plan(), sourceCurrency: 'USD', targetCurrency: 'USD', targetPlans: [] };
+
+  it('leaves a free course free and a resumed draft that is already priced as it is', () => {
+    assert.deepEqual(decidePricing({ ...base, course: course('F') }), { action: 'free' });
+    assert.deepEqual(decidePricing({ ...base, alreadyPriced: true }), { action: 'keep' });
+  });
+
+  it('leaves the course a draft for an inactive source plan, even when an active target plan of that name exists', () => {
+    const inactive = plan({ isActive: false });
+    const existing = plan({ id: 'production-plan' });
+    const decision = decidePricing({ ...base, sourcePlan: inactive, targetPlans: [existing] });
+    assert.equal(decision.action, 'draft');
+    assert.match(decision.reason, /source price plan «خطة» is inactive/);
+    assert.equal(decision.plan, undefined);
+  });
+
+  it('leaves the course a draft for another currency, an unreadable plan or a conflicting target plan', () => {
+    assert.match(decidePricing({ ...base, targetCurrency: 'EUR' }).reason, /source prices in USD, the target in EUR/);
+    assert.match(decidePricing({ ...base, sourcePlan: null }).reason, /cannot be read/);
+    const dearer = plan({ id: 't', lines: [{ description: { ar: 'رسوم' }, amount: 999 }] });
+    assert.match(decidePricing({ ...base, targetPlans: [dearer] }).reason, /with other amounts/);
+  });
+
+  it('reuses or creates a plan otherwise', () => {
+    assert.equal(decidePricing({ ...base, targetPlans: [plan({ id: 'same' })] }).plan.id, 'same');
+    const created = decidePricing(base);
+    assert.equal(created.action, 'create');
+    assert.equal(created.sourcePlan.id, 'p1');
   });
 });
 
@@ -495,6 +618,52 @@ describe('promptHidden', () => {
     term.input.write('123456\r');
     assert.equal(await second, '123456');
     assert.doesNotMatch(term.shown(), /123456/);
+  });
+
+  it('ends with Interrupted on Ctrl+C at the question, echo turned back on (item 9)', async () => {
+    const term = fakeTerminal();
+    const answer = promptHidden('target password: ', term);
+    await until(() => term.shown().includes('target password: '));
+    term.input.write('half-typed\u0003');
+    await assert.rejects(answer, Interrupted);
+    assert.equal(term.rawModes.at(-1), false);
+    assert.doesNotMatch(term.shown(), /half-typed/);
+  });
+
+  it('ends with Interrupted on Ctrl+C during the drain window, before the question is shown', async () => {
+    const term = fakeTerminal();
+    term.input.write('\u0003');
+    await assert.rejects(promptHidden('source password: ', term), Interrupted);
+    assert.deepEqual(term.rawModes, [true, false]);
+    assert.doesNotMatch(term.shown(), /source password/);
+  });
+
+  it('ends with Interrupted on Ctrl+D at an empty answer', async () => {
+    const term = fakeTerminal();
+    const first = promptHidden('first: ', term);
+    await until(() => term.shown().includes('first: '));
+    term.input.write('x\r');
+    await first;
+    const second = promptHidden('code: ', term);
+    term.input.write('\u0004');
+    await assert.rejects(second, Interrupted);
+    assert.equal(term.rawModes.at(-1), false);
+  });
+});
+
+describe('exitCodeOf (items 4, 9)', () => {
+  it('keeps the run’s own code and maps each stop to its code', async () => {
+    const lines = [];
+    const report = (line) => lines.push(line);
+    assert.equal(await exitCodeOf(async () => 0, report), 0);
+    assert.equal(await exitCodeOf(async () => 1, report), 1);
+    assert.equal(await exitCodeOf(() => Promise.reject(new Refusal('no')), report), 2);
+    assert.match(lines.at(-1), /refused, nothing written — no/);
+    assert.equal(await exitCodeOf(() => Promise.reject(new StoppedAfterWrites('stopped after writes — x')), report), 1);
+    assert.match(lines.at(-1), /error — stopped after writes/);
+    assert.equal(await exitCodeOf(() => Promise.reject(new Interrupted('x')), report), 130);
+    assert.match(lines.at(-1), /interrupted/);
+    assert.equal(await exitCodeOf(() => Promise.reject(new Error('boom')), report), 1);
   });
 });
 
@@ -617,5 +786,258 @@ describe('AcademyClient', () => {
   it('checks that the origin is an academy API', async () => {
     const platform = new AcademyClient({ origin: 'http://localhost:1', label: 'target', fetch: fakeFetch([() => respond(200, { status: 'ok', service: 'articode-platform-api' })]).fetch });
     await assert.rejects(platform.checkHealth(), /not an ArtiCode academy API/);
+  });
+});
+
+describe('AcademyClient timeouts and writes (items 4, 7)', () => {
+  const timeout = () => {
+    throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+  };
+
+  it('gives every request a timeout signal', async () => {
+    const { fetch, calls } = fakeFetch([() => respond(200, { ok: true })]);
+    const seen = [];
+    const client = new AcademyClient({
+      origin: 'http://localhost:1',
+      label: 'source',
+      fetch: (url, init) => {
+        seen.push(init.signal);
+        return fetch(url, init);
+      },
+      timeoutMs: 1234,
+    });
+    await client.send('GET', '/api/levels');
+    assert.equal(calls.length, 1);
+    assert.ok(seen[0] instanceof AbortSignal);
+  });
+
+  it('retries a read that got no answer in time, like a 504', async () => {
+    const waits = [];
+    const { fetch, calls } = fakeFetch([timeout, () => respond(200, { items: [] })]);
+    const client = new AcademyClient({ origin: 'http://localhost:1', label: 'source', fetch, sleep: async (ms) => waits.push(ms), log: () => {} });
+    assert.deepEqual(await client.send('GET', '/api/levels'), { items: [] });
+    assert.equal(calls.length, 2);
+    assert.equal(waits.length, 1);
+  });
+
+  it('reports a write that got no answer in time as a 504 timeout, never resent', async () => {
+    const { fetch, calls } = fakeFetch([timeout]);
+    const client = new AcademyClient({ origin: 'http://localhost:1', label: 'target', fetch, sleep: async () => {} });
+    await assert.rejects(client.send('POST', '/api/courses', { body: {} }), (error) => error instanceof ApiError && error.status === 504 && error.code === 'timeout');
+    assert.equal(calls.length, 1);
+  });
+
+  it('marks the client as having written once a write is sent — not for reads or the sign-in', async () => {
+    const { fetch } = fakeFetch([
+      () => respond(200, { accessToken: 't', user: { id: 'u', permissions: [] } }),
+      () => respond(200, { items: [] }),
+      () => respond(400, { code: 'nothing_to_update' }),
+    ]);
+    const client = new AcademyClient({ origin: 'http://localhost:1', label: 'target', fetch });
+    await client.signIn('a', 'b', null);
+    await client.send('GET', '/api/levels');
+    assert.equal(client.wrote, false);
+    await assert.rejects(client.send('PATCH', '/api/courses/1', { body: {} }), ApiError);
+    assert.equal(client.wrote, true);
+  });
+});
+
+// --- the run against fake academies ---------------------------------------------------------
+
+const ALL_KEYS = ['courses.read', 'courses.manage', 'fee_plans.manage', 'academy.settings.manage', 'classes.read', 'classes.manage'];
+const SRC = 'http://localhost:1';
+const TGT = 'http://localhost:2';
+
+function curriculumFromBody(courseId, body) {
+  let n = 0;
+  const item = (input) => {
+    n += 1;
+    return lesson(`${courseId}-${n}`, { id: `${courseId}-item-${n}`, title: input.title, isRequired: input.isRequired, isPublished: input.isPublished });
+  };
+  return {
+    courseId,
+    courseCode: courseId,
+    canManage: true,
+    sections: body.sections.map((section, index) => ({
+      id: `${courseId}-s${index}`,
+      number: index + 1,
+      sortOrder: index,
+      title: section.title ?? null,
+      description: section.description ?? null,
+      releaseAfterDays: section.releaseAfterDays ?? null,
+      items: section.items.map(item),
+    })),
+    looseItems: (body.looseItems ?? []).map(item),
+  };
+}
+
+/** Two in-memory academies behind one fetch; `routes` overrides a route given as '<METHOD> <path>'. */
+function fakeAcademies({ source = {}, target = {} } = {}) {
+  const calls = [];
+  const blank = (id) => ({ id, courses: [], classes: [], plans: [], curricula: {}, routes: {} });
+  const state = { [SRC]: { ...blank('academy-src'), ...source }, [TGT]: { ...blank('academy-tgt'), ...target } };
+  const fetch = async (url, init = {}) => {
+    const u = new URL(url);
+    const method = init.method ?? 'GET';
+    const academy = state[u.origin];
+    const route = `${method} ${u.pathname}`;
+    const body = typeof init.body === 'string' ? JSON.parse(init.body) : undefined;
+    calls.push({ origin: u.origin, route, query: u.search, body });
+    if (academy.routes[route]) return academy.routes[route](body, u);
+    switch (route) {
+      case 'GET /api/health':
+        return respond(200, { status: 'ok', service: 'articode-academy-api' });
+      case 'POST /api/auth/login':
+        return respond(200, { accessToken: 'tok', user: { id: 'u', permissions: academy.permissions ?? ALL_KEYS } }, { 'set-cookie': 'aca_refresh=r; Path=/api/auth' });
+      case 'POST /api/auth/logout':
+        return respond(204, null);
+      case 'GET /api/academy':
+        return respond(200, { id: academy.id, name: { ar: academy.id }, currency: 'USD', settings: { catalog: { publicBrowsing: true } } });
+      case 'GET /api/courses':
+        return respond(200, { items: academy.courses, nextCursor: null });
+      case 'GET /api/classes': {
+        if (u.searchParams.get('school') === 'only') return respond(200, { items: [], nextCursor: null });
+        const courseId = u.searchParams.get('courseId');
+        return respond(200, { items: academy.classes.filter((klass) => !courseId || klass.course.id === courseId), nextCursor: null });
+      }
+      case 'GET /api/levels':
+      case 'GET /api/subjects':
+        return respond(200, { items: [] });
+      case 'GET /api/fee-plans':
+        return respond(200, { items: academy.plans });
+      case 'POST /api/courses': {
+        const created = course(body.code, { ...body, id: `new-${body.code}`, status: 'draft', resources: [] });
+        academy.courses.push(created);
+        return respond(201, created);
+      }
+      case 'POST /api/classes':
+        return respond(201, { id: `class-${body.code}`, ...body, status: 'planned' });
+    }
+    let match = /^GET \/api\/courses\/([^/]+)\/curriculum$/.exec(route);
+    if (match) return respond(200, academy.curricula[match[1]] ?? curriculum([]));
+    match = /^PUT \/api\/courses\/([^/]+)\/curriculum$/.exec(route);
+    if (match) {
+      academy.curricula[match[1]] = curriculumFromBody(match[1], body);
+      return respond(200, academy.curricula[match[1]]);
+    }
+    match = /^PUT \/api\/courses\/([^/]+)\/curriculum\/items\/([^/]+)\/content$/.exec(route);
+    if (match) return respond(200, { id: match[2], ...body });
+    match = /^POST \/api\/courses\/([^/]+)\/status$/.exec(route);
+    if (match) {
+      const row = academy.courses.find((item) => item.id === match[1]);
+      row.status = 'published';
+      return respond(200, row);
+    }
+    match = /^PATCH \/api\/courses\/([^/]+)$/.exec(route);
+    if (match) return respond(200, { ...academy.courses.find((item) => item.id === match[1]), ...body });
+    if (/^POST \/api\/classes\/[^/]+\/status$/.test(route)) return respond(200, {});
+    throw new Error(`unrouted ${route} on ${u.origin}`);
+  };
+  return { fetch, calls, state };
+}
+
+const RUN_OPTIONS = { from: SRC, to: TGT, fromEmail: 'a@x.test', toEmail: 'b@x.test', apply: true, only: [], skip: [], resume: [], openCatalog: false, withHomeImages: false, withClasses: false };
+
+function runWith(academies, options = {}) {
+  const lines = [];
+  const promise = run(
+    { ...RUN_OPTIONS, ...options },
+    { fetch: academies.fetch, sleep: async () => {}, out: (line) => lines.push(line), env: { SOURCE_ADMIN_PASSWORD: 'p1', TARGET_ADMIN_PASSWORD: 'p2' }, stdin: { isTTY: false } },
+  );
+  return { promise, lines };
+}
+
+/** The target requests that write (anything but a GET and the sign-in/out). */
+function writesOf(calls) {
+  return calls.filter((call) => call.origin === TGT && !call.route.startsWith('GET ') && !call.route.startsWith('POST /api/auth/'));
+}
+
+describe('run against fake academies', () => {
+  it('refuses two origins of one academy (same academy id) before writing anything (item 3)', async () => {
+    const academies = fakeAcademies({ source: { id: 'same-academy', courses: [course('A')] }, target: { id: 'same-academy' } });
+    await assert.rejects(runWith(academies).promise, (error) => error instanceof Refusal && /same academy \(academy id same-academy\)/.test(error.message));
+    assert.deepEqual(writesOf(academies.calls), []);
+  });
+
+  it('turns a refusal after the first write into a stop after writes — exit 1, not 2 (item 4)', async () => {
+    const redirectOnCurriculum = () =>
+      fakeAcademies({
+        source: { courses: [course('A')], curricula: { 'id-A': curriculum([[lesson('أ')]]) } },
+        target: { routes: { 'PUT /api/courses/new-A/curriculum': () => respond(301, null, { location: 'https://elsewhere.example/' }) } },
+      });
+    await assert.rejects(runWith(redirectOnCurriculum()).promise, (error) => error instanceof StoppedAfterWrites && /^stopped after writes — target: PUT .* was redirected/.test(error.message));
+    assert.equal(await exitCodeOf(() => runWith(redirectOnCurriculum()).promise, () => {}), 1);
+  });
+
+  it('keeps a refusal before any write a refusal — exit 2', async () => {
+    const academies = fakeAcademies({ source: { courses: [course('A')] }, target: { permissions: ['courses.read'] } });
+    await assert.rejects(runWith(academies).promise, (error) => error instanceof Refusal && /target: the account lacks courses\.manage/.test(error.message));
+    assert.equal(await exitCodeOf(() => runWith(fakeAcademies({ source: { courses: [course('A')] }, target: { permissions: ['courses.read'] } })).promise, () => {}), 2);
+  });
+
+  it('never touches a target fee plan, and leaves a course priced by an inactive source plan a draft (item 1)', async () => {
+    const inactive = plan({ id: 'src-plan', isActive: false });
+    const production = plan({ id: 'tgt-plan', isActive: true });
+    const academies = fakeAcademies({
+      source: { courses: [course('P', { pricing: 'paid', enrollmentFeePlan: { id: 'src-plan', total: 300, currency: 'USD' } })], plans: [inactive], curricula: { 'id-P': curriculum([[lesson('أ')]]) } },
+      target: { plans: [production] },
+    });
+    const { promise, lines } = runWith(academies);
+    assert.equal(await promise, 0);
+    const writes = writesOf(academies.calls).map((call) => call.route);
+    assert.deepEqual(writes.filter((route) => route.includes('fee-plans')), []);
+    assert.equal(writes.some((route) => route.endsWith('/status')), false);
+    assert.ok(lines.some((line) => /P: source price plan «خطة» is inactive — left as a DRAFT on the target/.test(line)));
+  });
+
+  it('drops a bad cover, and leaves a course with a broken lesson URL a draft (item 6)', async () => {
+    const broken = curriculum([[lesson('ملف', { kind: 'pdf', content: { url: 'https://localhost:8092/handout.pdf' } })]]);
+    const academies = fakeAcademies({ source: { courses: [course('U', { coverImageUrl: 'http://localhost:1/c.png' })], curricula: { 'id-U': broken } } });
+    const { promise, lines } = runWith(academies);
+    assert.equal(await promise, 0);
+    const created = academies.calls.find((call) => call.origin === TGT && call.route === 'POST /api/courses');
+    assert.equal('coverImageUrl' in created.body, false);
+    assert.equal(writesOf(academies.calls).some((call) => call.route.endsWith('/status')), false);
+    assert.ok(lines.some((line) => /U: cover http:\/\/localhost:1\/c\.png is served by the source academy .* not copied/.test(line)));
+    assert.ok(lines.some((line) => /U: lesson 1 «ملف» pdf https:\/\/localhost:8092\/handout\.pdf points at a local or private host/.test(line)));
+    assert.ok(lines.some((line) => /U: 1 URL\(s\) above would break on the target — left as a DRAFT/.test(line)));
+  });
+
+  it('skips a target draft without --resume, and finishes it with --resume (item 2)', async () => {
+    const source = () => ({ courses: [course('D')], curricula: { 'id-D': curriculum([[lesson('أ')]]) } });
+    const draft = () => course('D', { id: 'tgt-D', status: 'draft' });
+    const skipped = fakeAcademies({ source: source(), target: { courses: [draft()] } });
+    const first = runWith(skipped);
+    assert.equal(await first.promise, 0);
+    assert.deepEqual(writesOf(skipped.calls), []);
+    assert.ok(first.lines.some((line) => /skip {4}D — exists on the target as a draft — pass --resume D/.test(line)));
+    const resumed = fakeAcademies({ source: source(), target: { courses: [draft()] } });
+    const second = runWith(resumed, { resume: ['D'] });
+    assert.equal(await second.promise, 0);
+    assert.ok(second.lines.some((line) => /resume {2}D .*--resume: finishes the target draft/.test(line)));
+    assert.deepEqual(writesOf(resumed.calls).map((call) => call.route), ['PUT /api/courses/tgt-D/curriculum', 'POST /api/courses/tgt-D/status']);
+  });
+
+  it('lists the classes it could not open in the summary (item 11)', async () => {
+    const klass = { id: 'k', code: 'K-A', status: 'open', selfEnrollment: true, name: { ar: 'فصل' }, capacity: 10, startsOn: null, endsOn: null, course: { id: 'id-C' } };
+    const academies = fakeAcademies({
+      source: { courses: [course('C')], classes: [klass], curricula: { 'id-C': curriculum([[lesson('أ')]]) } },
+      target: { routes: { 'POST /api/classes/class-K-A/status': () => respond(409, { code: 'invalid_transition', message: 'no' }) } },
+    });
+    const { promise, lines } = runWith(academies, { withClasses: true });
+    assert.equal(await promise, 0);
+    const heading = lines.indexOf('classes to finish by hand on the target (the next run skips their course):');
+    assert.ok(heading >= 0, lines.join('\n'));
+    assert.match(lines[heading + 1], /K-A \(course C\): left planned — open it by hand/);
+  });
+
+  it('warns at run time that uploaded home pictures need a persistent disk (item 10)', async () => {
+    const academies = fakeAcademies({
+      source: { routes: { 'GET /api/academy/public': () => respond(200, { homepageImages: {} }) } },
+      target: { routes: { 'GET /api/academy/homepage-images': () => respond(200, { items: [] }) } },
+    });
+    const { promise, lines } = runWith(academies, { withHomeImages: true, apply: false });
+    assert.equal(await promise, 0);
+    assert.ok(lines.some((line) => line === `  ! ${HOME_IMAGES_WARNING}`));
   });
 });

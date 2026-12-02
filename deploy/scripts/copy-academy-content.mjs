@@ -16,27 +16,32 @@
 // sessions are signed out at the end.
 //
 // ADDITIVE ONLY. Courses are matched by code: a course whose code already exists on the target
-// is skipped — never updated, never deleted — with one exception, a course this tool left
-// half-copied (a DRAFT of the same code and name whose curriculum is empty or identical in
-// structure): such a course is resumed. A copied course is created as a draft, given its
-// materials, curriculum (levels + lessons with their content and attachments) and price, and
-// published last, so a learner never sees a half-copied course. Re-running after a full copy
-// creates nothing.
+// is skipped — never updated, never deleted. A DRAFT of the same code is taken over only when
+// its code is named by --resume (a course an earlier run of this tool left half-copied: same
+// name, curriculum empty or identical in structure). A copied course is created as a draft,
+// given its materials, curriculum (levels + lessons with their content and attachments) and
+// price, and published last, so a learner never sees a half-copied course. Re-running after a
+// full copy creates nothing. The source and the target must be two academies (two origins of
+// one academy — the same academy id — are refused).
 //
 // Not copied: drafts and archived courses, the hidden courses of the school subjects (MOD-21),
 // users, enrollments, teachers, schedules, lesson sessions, exams, grades, certificates,
-// invoices, and the learners' progress. A paid course whose price cannot be copied (another
-// currency on the target, a fee plan of that name with other amounts, a plan that cannot be
-// read) is left as a DRAFT on the target with a warning — set its price there and publish it.
-// URLs are copied as they are: a cover, a material or a lesson file served by the source
-// academy or by a local/private host would break on the target, so each one is reported.
+// invoices, and the learners' progress. Fee plans on the target are only ever reused or created,
+// never changed. A course is copied but left as a DRAFT, with a warning, when its price cannot
+// be copied (another currency on the target, a source plan that is inactive or unreadable, a
+// target plan of that name with other amounts) or when a course material or lesson URL would
+// break on the target (the source's own origin, a local/private host, not https) — fix it there
+// and publish it. A cover URL of that kind is not copied (the course gets no cover).
 // The copied courses take the places after the target's own courses, in the source's order (the
 // API sets a place only by moving a course one step). A home picture the target already shows
-// is never replaced; --with-classes creates classes without a teacher or a schedule.
+// is never replaced, and an uploaded one is lost by a backend without a persistent disk at
+// MEDIA_STORAGE_DIR. --with-classes creates classes without a teacher or a schedule; a class it
+// could not open is listed at the end, to open by hand.
 //
-// Exit codes: 0 done (warnings included), 2 refused before any write (arguments, origins,
-// sign-in, permissions), 1 an error (some course may be half-copied — run it again: it resumes).
-// Node >= 22, no npm install.
+// Exit codes: 0 done (warnings included); 2 refused, nothing written (arguments, origins, the
+// same academy, sign-in, permissions); 1 an error, or a stop after something was written (run
+// it again — with --resume CODE for a course left as a draft); 130 Ctrl+C at a prompt.
+// Every request has a 60 s timeout. Node >= 22, no npm install.
 
 import { resolve } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -49,8 +54,14 @@ export const USAGE = `usage: node deploy/scripts/copy-academy-content.mjs --from
   --apply              write to the target (without it: a dry run that writes nothing)
   --only CODE[,CODE]   copy these course codes only (repeatable)
   --skip CODE[,CODE]   never copy these course codes (repeatable)
+  --resume CODE[,CODE] finish these courses when the target holds them as a DRAFT of the same name that an
+                       earlier run of this tool left half-copied (empty or same curriculum); without it,
+                       an existing draft is skipped like any existing course
   --open-catalog       let visitors browse the target's published courses (settings.catalog.publicBrowsing)
-  --with-home-images   copy the source's home page pictures to the places the target has none
+  --with-home-images   copy the source's home page pictures to the places the target has none.
+                       WARNING: the pictures are files on the target backend's disk (MEDIA_STORAGE_DIR);
+                       a backend without a persistent disk there (e.g. a Render web service without a
+                       disk) loses them at its next deploy or restart
   --with-classes       for each copied course, one class per source class open to self-enrollment
                        (same code, name, capacity and dates; no teacher, no schedule)
   --help               this text
@@ -76,7 +87,8 @@ export class ApiError extends Error {
 // Arguments and origins
 // ---------------------------------------------------------------------------
 
-const VALUE_FLAGS = { from: 'from', 'from-email': 'fromEmail', to: 'to', 'to-email': 'toEmail', only: 'only', skip: 'skip' };
+const VALUE_FLAGS = { from: 'from', 'from-email': 'fromEmail', to: 'to', 'to-email': 'toEmail', only: 'only', skip: 'skip', resume: 'resume' };
+const CODE_LISTS = new Set(['only', 'skip', 'resume']);
 const BOOLEAN_FLAGS = { apply: 'apply', 'open-catalog': 'openCatalog', 'with-home-images': 'withHomeImages', 'with-classes': 'withClasses', help: 'help' };
 
 /** Course codes as the API stores them: trimmed, upper-case. */
@@ -87,16 +99,17 @@ export function splitCodes(value) {
     .filter((code) => code.length > 0);
 }
 
-/** True for the loopback names a local academy answers on. */
+/** Exactly the loopback names a local academy answers on — localhost, 127.0.0.1 and ::1; nothing else may use plain http. */
 export function isLoopbackHost(hostname) {
   const host = hostname.toLowerCase();
-  return host === 'localhost' || host.endsWith('.localhost') || host === '[::1]' || /^127(\.\d{1,3}){3}$/.test(host);
+  return host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host === '::1';
 }
 
 /** True for a host that only this machine or a private network reaches (a URL on it breaks on a public site). */
 export function isLocalHost(hostname) {
   const host = hostname.toLowerCase();
-  if (isLoopbackHost(host) || host === '0.0.0.0' || host.endsWith('.local') || host.endsWith('.internal')) return true;
+  if (isLoopbackHost(host) || host.endsWith('.localhost') || /^127(\.\d{1,3}){3}$/.test(host)) return true;
+  if (host === '0.0.0.0' || host.endsWith('.local') || host.endsWith('.internal')) return true;
   if (/^10(\.\d{1,3}){3}$/.test(host) || /^192\.168(\.\d{1,3}){2}$/.test(host) || /^169\.254(\.\d{1,3}){2}$/.test(host)) return true;
   const match = /^172\.(\d{1,3})(\.\d{1,3}){2}$/.exec(host);
   if (match && Number(match[1]) >= 16 && Number(match[1]) <= 31) return true;
@@ -132,7 +145,7 @@ export function sameAcademy(a, b) {
 }
 
 export function parseArgs(argv) {
-  const raw = { only: [], skip: [], apply: false, openCatalog: false, withHomeImages: false, withClasses: false, help: false };
+  const raw = { only: [], skip: [], resume: [], apply: false, openCatalog: false, withHomeImages: false, withClasses: false, help: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (!arg.startsWith('--')) throw new Refusal(`unexpected argument "${arg}"`);
@@ -155,7 +168,7 @@ export function parseArgs(argv) {
       i += 1;
     }
     const key = VALUE_FLAGS[name];
-    if (key === 'only' || key === 'skip') raw[key].push(...splitCodes(value));
+    if (CODE_LISTS.has(key)) raw[key].push(...splitCodes(value));
     else if (raw[key] !== undefined) throw new Refusal(`--${name} is given twice`);
     else raw[key] = value.trim();
   }
@@ -165,6 +178,8 @@ export function parseArgs(argv) {
   }
   const both = raw.only.filter((code) => raw.skip.includes(code));
   if (both.length > 0) throw new Refusal(`--only and --skip both name ${both.join(', ')}`);
+  const resumedSkipped = raw.resume.filter((code) => raw.skip.includes(code));
+  if (resumedSkipped.length > 0) throw new Refusal(`--resume and --skip both name ${resumedSkipped.join(', ')}`);
   const from = normalizeOrigin(raw.from, '--from');
   const to = normalizeOrigin(raw.to, '--to');
   if (sameAcademy(from, to)) throw new Refusal('--from and --to are the same academy');
@@ -177,6 +192,7 @@ export function parseArgs(argv) {
     apply: raw.apply,
     only: [...new Set(raw.only)],
     skip: [...new Set(raw.skip)],
+    resume: [...new Set(raw.resume)],
     openCatalog: raw.openCatalog,
     withHomeImages: raw.withHomeImages,
     withClasses: raw.withClasses,
@@ -205,16 +221,40 @@ export function textOf(text) {
   return text?.ar ?? text?.en ?? '';
 }
 
-/** API-044 body: the course as a draft with the same code; the level and subject ids already resolved on the target (or null). */
-export function createCourseBody(course, { levelId = null, subjectId = null } = {}) {
+/**
+ * API-044 body: the course as a draft with the same code; the level and subject ids already
+ * resolved on the target (or null); `dropCover` leaves out a cover URL that would break there.
+ */
+export function createCourseBody(course, { levelId = null, subjectId = null, dropCover = false } = {}) {
   const body = { code: course.code, name: localized(course.name) };
   if (course.summary) body.summary = localized(course.summary);
   if (course.description) body.description = localized(course.description);
   if (levelId) body.levelId = levelId;
   if (subjectId) body.subjectId = subjectId;
   for (const key of ['durationHours', 'sessionsCount', 'minAge', 'maxAge']) if (course[key] !== null && course[key] !== undefined) body[key] = course[key];
-  if (course.coverImageUrl) body.coverImageUrl = course.coverImageUrl;
+  if (course.coverImageUrl && !dropCover) body.coverImageUrl = course.coverImageUrl;
   return body;
+}
+
+/**
+ * The target's catalog level of the same code, and its ACTIVE school subject of the same code and
+ * Arabic name (the API refuses an inactive subject — 422 subject_inactive); else none, with a warning.
+ */
+export function resolveLevelAndSubject(course, targetLevels, targetSubjects) {
+  const out = { levelId: null, subjectId: null, warnings: [] };
+  if (course.level) {
+    out.levelId = targetLevels.find((level) => level.code === course.level.code)?.id ?? null;
+    if (!out.levelId) out.warnings.push(`${course.code}: the target has no level ${course.level.code} — copied without a level`);
+  }
+  if (course.subject) {
+    const same = targetSubjects.filter((subject) => subject.code === course.subject.code && textOf(subject.name) === textOf(course.subject.name));
+    out.subjectId = same.find((subject) => subject.isActive === true)?.id ?? null;
+    if (!out.subjectId) {
+      const why = same.length > 0 ? 'is inactive there' : 'does not exist there';
+      out.warnings.push(`${course.code}: the target subject ${course.subject.code} «${textOf(course.subject.name)}» ${why} — copied without a subject`);
+    }
+  }
+  return out;
 }
 
 /** The course's own materials as API-045 takes them. */
@@ -319,8 +359,8 @@ export function curriculumSize(curriculum) {
 // URLs that would break on the target
 // ---------------------------------------------------------------------------
 
-/** Why a URL copied as it is would not work on the target, or null. */
-export function urlProblem(url, { sourceOrigin, targetOrigin }) {
+/** Why a URL copied as it is would not work on the target, or null: the source's own origin, a local/private host, plain http. */
+export function urlProblem(url, { sourceOrigin }) {
   let parsed;
   try {
     parsed = new URL(url);
@@ -329,7 +369,7 @@ export function urlProblem(url, { sourceOrigin, targetOrigin }) {
   }
   if (parsed.origin === sourceOrigin) return `is served by the source academy (${sourceOrigin})`;
   if (isLocalHost(parsed.hostname)) return `points at a local or private host (${parsed.host})`;
-  if (parsed.protocol === 'http:' && targetOrigin.startsWith('https:')) return 'is plain http (an https site blocks or upgrades it)';
+  if (parsed.protocol !== 'https:') return 'is not https (an https site blocks or upgrades it)';
   return null;
 }
 
@@ -353,22 +393,30 @@ export function lessonUrls(item) {
   return out;
 }
 
-/** The warnings of a course: `<code>: <where> <url> <problem>`. */
-export function courseUrlWarnings(course, curriculum, origins) {
-  const warnings = [];
+/**
+ * The URLs of a course that would break on the target. A bad cover is not copied (`dropCover`,
+ * the course gets no cover); a bad course material or lesson URL (content, captions, attachment)
+ * is a `blocker`: the course is copied but stays a DRAFT, so no learner meets a broken lesson.
+ */
+export function reviewCourseUrls(course, curriculum, origins) {
+  const review = { dropCover: false, coverWarning: null, blockers: [] };
   for (const { where, url } of courseUrls(course)) {
     const problem = urlProblem(url, origins);
-    if (problem) warnings.push(`${course.code}: ${where} ${url} ${problem}`);
+    if (!problem) continue;
+    if (where === 'cover') {
+      review.dropCover = true;
+      review.coverWarning = `${course.code}: cover ${url} ${problem} — not copied, the course gets no cover`;
+    } else review.blockers.push(`${course.code}: ${where} ${url} ${problem}`);
   }
   if (curriculum) {
     flattenLessons(curriculum).forEach((item, index) => {
       for (const { where, url } of lessonUrls(item)) {
         const problem = urlProblem(url, origins);
-        if (problem) warnings.push(`${course.code}: lesson ${index + 1} «${textOf(item.title)}» ${where} ${url} ${problem}`);
+        if (problem) review.blockers.push(`${course.code}: lesson ${index + 1} «${textOf(item.title)}» ${where} ${url} ${problem}`);
       }
     });
   }
-  return warnings;
+  return review;
 }
 
 // ---------------------------------------------------------------------------
@@ -376,11 +424,11 @@ export function courseUrlWarnings(course, curriculum, origins) {
 // ---------------------------------------------------------------------------
 
 /**
- * One entry per source course, in the source's order: `create`, `check` (a draft of the same
- * code and name exists on the target — resumed or skipped once its curriculum is read), `skip`,
- * or `ignored` (not named by --only).
+ * One entry per source course, in the source's order: `create`, `check` (a draft of the same code
+ * and name named by --resume — resumed or skipped once its curriculum is read), `skip`, or
+ * `ignored` (not named by --only). A target draft is never taken over without --resume.
  */
-export function planCourses({ sourceCourses, schoolCourseIds = new Set(), targetCourses, only = [], skip = [] }) {
+export function planCourses({ sourceCourses, schoolCourseIds = new Set(), targetCourses, only = [], skip = [], resume = [] }) {
   const byCode = new Map(targetCourses.map((course) => [course.code, course]));
   return sourceCourses.map((source) => {
     const entry = { code: source.code, source, target: byCode.get(source.code) ?? null };
@@ -389,8 +437,13 @@ export function planCourses({ sourceCourses, schoolCourseIds = new Set(), target
     if (skip.includes(source.code)) return { ...entry, action: 'skip', reason: 'named by --skip' };
     if (source.status !== 'published') return { ...entry, action: 'skip', reason: `not published (${source.status})` };
     if (!entry.target) return { ...entry, action: 'create' };
-    if (entry.target.status === 'draft' && sameLocalized(entry.target.name, source.name)) return { ...entry, action: 'check' };
-    const other = sameLocalized(entry.target.name, source.name) ? '' : ` as another course «${textOf(entry.target.name)}» — check that it is not the same one`;
+    const sameName = sameLocalized(entry.target.name, source.name);
+    const other = sameName ? '' : ` as another course «${textOf(entry.target.name)}» — check that it is not the same one`;
+    if (entry.target.status === 'draft') {
+      if (!resume.includes(source.code)) return { ...entry, action: 'skip', reason: `exists on the target as a draft${other} — pass --resume ${source.code} if an earlier run of this tool created it` };
+      if (!sameName) return { ...entry, action: 'skip', reason: `--resume ${source.code}: the target draft is another course «${textOf(entry.target.name)}» — left untouched` };
+      return { ...entry, action: 'check' };
+    }
     return { ...entry, action: 'skip', reason: `the code exists on the target (${entry.target.status})${other}` };
   });
 }
@@ -440,6 +493,23 @@ export function matchFeePlan(sourcePlan, targetPlans, targetCourseId) {
   if (same) return { action: 'reuse', plan: same };
   if (candidates.length > 0) return { action: 'conflict', reason: `the target has an active plan «${textOf(sourcePlan.name)}» with other amounts or installments` };
   return { action: 'create', body: feePlanBody(sourcePlan, scoped ? targetCourseId : null) };
+}
+
+/**
+ * How a course's price is copied: `free`, `keep` (a resumed draft already priced), `reuse` /
+ * `create` a target plan, or `draft` with the reason the course stays a draft. The tool only ever
+ * CREATES plans on the target — it never changes one, and never sends `isActive` — so a course
+ * whose source plan is inactive is left as a draft instead of mirroring that state.
+ */
+export function decidePricing({ course, sourcePlan, sourceCurrency, targetCurrency, targetPlans, targetCourseId = null, alreadyPriced = false }) {
+  if (course.pricing !== 'paid') return { action: 'free' };
+  if (alreadyPriced) return { action: 'keep' };
+  if (sourceCurrency !== targetCurrency) return { action: 'draft', reason: `the source prices in ${sourceCurrency}, the target in ${targetCurrency} — the price is not copied` };
+  if (!sourcePlan) return { action: 'draft', reason: 'its fee plan cannot be read on the source (fee_plans.manage or invoices.manage)' };
+  if (sourcePlan.isActive === false) return { action: 'draft', reason: `source price plan «${textOf(sourcePlan.name)}» is inactive` };
+  const match = matchFeePlan(sourcePlan, targetPlans, targetCourseId);
+  if (match.action === 'conflict') return { action: 'draft', reason: match.reason };
+  return { ...match, sourcePlan };
 }
 
 /** The source classes a copied course gets: open to self-enrollment, open or running. */
@@ -512,24 +582,46 @@ function refreshCookieOf(headers) {
   return undefined;
 }
 
+/** How long one request may take, answer body included, before it counts as a 504. */
+export const REQUEST_TIMEOUT_MS = 60_000;
+
+function isTimeout(error) {
+  return error?.name === 'TimeoutError' || error?.name === 'AbortError';
+}
+
 /** One academy API: a signed-in session, JSON requests, retries on 429 and on a gateway that is waking up. */
 export class AcademyClient {
-  constructor({ origin, label, fetch = globalThis.fetch, sleep = (ms) => new Promise((done) => setTimeout(done, ms)), log = () => {} }) {
+  constructor({ origin, label, fetch = globalThis.fetch, sleep = (ms) => new Promise((done) => setTimeout(done, ms)), log = () => {}, timeoutMs = REQUEST_TIMEOUT_MS }) {
     this.origin = origin;
     this.label = label;
     this.fetchImpl = fetch;
     this.sleep = sleep;
     this.log = log;
+    this.timeoutMs = timeoutMs;
     this.token = null;
     this.cookie = null;
     this.user = null;
     this.credentials = null;
+    /** True once a write (anything but a GET or a sign-in) was sent: from then on a stop is an error, not a refusal. */
+    this.wrote = false;
+  }
+
+  /** fetch() with the timeout, the whole body read: `{ status, ok, headers, text }`. A timeout throws a TimeoutError. */
+  async exchange(url, init) {
+    const response = await this.fetchImpl(url, { ...init, redirect: 'manual', signal: AbortSignal.timeout(this.timeoutMs) });
+    const text = await response.text();
+    return { status: response.status, ok: response.ok, headers: response.headers, text };
   }
 
   async send(method, path, { body, raw, contentType, auth = true, retryTransient = method === 'GET' || method === 'PUT' } = {}) {
     let rateLimited = 0;
     let transient = 0;
     let renewed = false;
+    const retryLater = async (why) => {
+      transient += 1;
+      this.log(`  … ${this.label}: ${method} ${path} ${why}, retrying`);
+      await this.sleep(TRANSIENT_WAITS_SECONDS[transient - 1] * 1000);
+    };
     for (;;) {
       const headers = { accept: 'application/json' };
       let payload;
@@ -541,15 +633,23 @@ export class AcademyClient {
         headers['content-type'] = 'application/json';
       }
       if (auth && this.token) headers.authorization = `Bearer ${this.token}`;
+      if (method !== 'GET' && !SESSION_PATHS.has(path)) this.wrote = true;
       let response;
       try {
         // No Origin header: a non-browser client passes OriginGuard. Redirects are not followed (a POST would turn into a GET).
-        response = await this.fetchImpl(this.origin + path, { method, headers, body: payload, redirect: 'manual' });
+        response = await this.exchange(this.origin + path, { method, headers, body: payload });
       } catch (error) {
-        if (retryTransient && transient < TRANSIENT_WAITS_SECONDS.length) {
-          transient += 1;
-          this.log(`  … ${this.label}: ${method} ${path} failed (${error?.cause?.code ?? error?.message ?? 'network error'}), retrying`);
-          await this.sleep(TRANSIENT_WAITS_SECONDS[transient - 1] * 1000);
+        const canRetry = retryTransient && transient < TRANSIENT_WAITS_SECONDS.length;
+        if (isTimeout(error)) {
+          // No answer in time counts like a 504: retried for reads, an error for other writes (it may have happened).
+          if (canRetry) {
+            await retryLater(`got no answer within ${this.timeoutMs / 1000} s`);
+            continue;
+          }
+          throw new ApiError({ status: 504, code: 'timeout', message: `no answer within ${this.timeoutMs / 1000} s`, method, path });
+        }
+        if (canRetry) {
+          await retryLater(`failed (${error?.cause?.code ?? error?.message ?? 'network error'})`);
           continue;
         }
         throw new Error(`${this.label}: ${method} ${path} failed: ${error?.cause?.code ?? error?.message ?? error}`);
@@ -559,19 +659,14 @@ export class AcademyClient {
         if (seconds > RETRY_AFTER_CAP_SECONDS) throw new ApiError({ status: 429, code: 'rate_limited', message: `retry after ${seconds} s`, method, path });
         rateLimited += 1;
         this.log(`  … ${this.label}: rate limited, waiting ${seconds} s`);
-        await response.body?.cancel();
         await this.sleep(seconds * 1000);
         continue;
       }
       if (TRANSIENT_STATUSES.has(response.status) && retryTransient && transient < TRANSIENT_WAITS_SECONDS.length) {
-        transient += 1;
-        this.log(`  … ${this.label}: ${method} ${path} answered ${response.status}, retrying`);
-        await response.body?.cancel();
-        await this.sleep(TRANSIENT_WAITS_SECONDS[transient - 1] * 1000);
+        await retryLater(`answered ${response.status}`);
         continue;
       }
       if (response.status >= 300 && response.status < 400) {
-        await response.body?.cancel();
         throw new Refusal(`${this.label}: ${method} ${path} was redirected to ${response.headers.get('location') ?? '?'} — use the final origin`);
       }
       // The sign-in answers set the refresh cookie (API-006 renews the session with it; API-008 revokes it at the end).
@@ -579,11 +674,10 @@ export class AcademyClient {
         const cookie = refreshCookieOf(response.headers);
         if (cookie !== undefined) this.cookie = cookie || null;
       }
-      const text = await response.text();
       let json = null;
-      if (text.length > 0) {
+      if (response.text.length > 0) {
         try {
-          json = JSON.parse(text);
+          json = JSON.parse(response.text);
         } catch {
           json = undefined;
         }
@@ -675,13 +769,22 @@ export class AcademyClient {
   /** A new access token: the refresh cookie first (API-006), else a new sign-in with the same credentials. */
   async renew() {
     if (this.cookie) {
-      const response = await this.fetchImpl(`${this.origin}/api/auth/refresh`, { method: 'POST', headers: { accept: 'application/json', cookie: `aca_refresh=${this.cookie}` }, redirect: 'manual' });
-      const cookie = refreshCookieOf(response.headers);
-      if (cookie !== undefined) this.cookie = cookie || null;
-      const json = await response.json().catch(() => null);
-      if (response.ok && typeof json?.accessToken === 'string') {
-        this.token = json.accessToken;
-        return;
+      try {
+        const response = await this.exchange(`${this.origin}/api/auth/refresh`, { method: 'POST', headers: { accept: 'application/json', cookie: `aca_refresh=${this.cookie}` } });
+        const cookie = refreshCookieOf(response.headers);
+        if (cookie !== undefined) this.cookie = cookie || null;
+        let json = null;
+        try {
+          json = JSON.parse(response.text);
+        } catch {
+          json = null;
+        }
+        if (response.ok && typeof json?.accessToken === 'string') {
+          this.token = json.accessToken;
+          return;
+        }
+      } catch {
+        // A refresh that times out or fails falls back to a new sign-in below.
       }
     }
     if (!this.credentials) throw new Refusal(`${this.label}: the session ended`);
@@ -695,8 +798,7 @@ export class AcademyClient {
   async signOut() {
     if (!this.cookie) return;
     try {
-      const response = await this.fetchImpl(`${this.origin}/api/auth/logout`, { method: 'POST', headers: { cookie: `aca_refresh=${this.cookie}` }, redirect: 'manual' });
-      await response.body?.cancel();
+      await this.exchange(`${this.origin}/api/auth/logout`, { method: 'POST', headers: { cookie: `aca_refresh=${this.cookie}` } });
     } catch {
       // The session dies on its own with its refresh token.
     }
@@ -712,11 +814,24 @@ export class AcademyClient {
 const EARLY_INPUT_DRAIN_MS = 100;
 const drained = new WeakSet();
 
-/** Reads a secret without echo; the first prompt on a terminal drops what was typed before it. */
+/** Ctrl+C (or Ctrl+D on an empty line) at a prompt: the run ends with exit code 130. */
+export class Interrupted extends Error {}
+
+/**
+ * Reads a secret without echo; the first prompt on a terminal drops what was typed before it.
+ * Ctrl+C at the question or during that drain — or Ctrl+D on an empty line — rejects with
+ * Interrupted after turning raw mode off again (the terminal echoes as before).
+ */
 export function promptHidden(question, { input = process.stdin, output = process.stderr } = {}) {
+  const interrupted = () => {
+    input.setRawMode?.(false);
+    output.write('\n');
+    return new Interrupted('interrupted at the prompt');
+  };
   const ask = () =>
-    new Promise((resolveAnswer) => {
+    new Promise((resolveAnswer, reject) => {
       let muted = false;
+      let answered = false;
       const echo = new Writable({
         write(chunk, _encoding, callback) {
           if (!muted) output.write(chunk);
@@ -724,7 +839,13 @@ export function promptHidden(question, { input = process.stdin, output = process
         },
       });
       const rl = createInterface({ input, output: echo, terminal: true });
+      // Ctrl+C: readline emits SIGINT on the interface (raw mode turns it into a key, not a signal).
+      rl.on('SIGINT', () => rl.close());
+      rl.on('close', () => {
+        if (!answered) reject(interrupted());
+      });
       rl.question(question, (answer) => {
+        answered = true;
         rl.close();
         output.write('\n');
         resolveAnswer(answer);
@@ -747,10 +868,7 @@ export function promptHidden(question, { input = process.stdin, output = process
       resolveDrain(dropped);
     }, EARLY_INPUT_DRAIN_MS);
   }).then((dropped) => {
-    if (dropped.includes('\u0003') || dropped.includes('\u0004')) {
-      input.setRawMode?.(false);
-      return new Promise(() => undefined);
-    }
+    if (dropped.includes('\u0003') || dropped.includes('\u0004')) throw interrupted();
     if (/[^\r\n]/.test(dropped)) output.write('\nInput typed before the prompt was ignored. Type it now.\n');
     return ask();
   });
@@ -780,9 +898,17 @@ function describeCourse(course, curriculum) {
   return `«${textOf(course.name)}» — ${parts.join(', ')}; ${price}`;
 }
 
+/** A refusal (or an error) after something was written on the target: exit 1, never 2 ("nothing written"). */
+export class StoppedAfterWrites extends Error {}
+
+export const HOME_IMAGES_WARNING =
+  "--with-home-images: the pictures are files on the target backend's disk (MEDIA_STORAGE_DIR); a backend without a persistent disk there " +
+  '(e.g. a Render web service without a disk) loses them at its next deploy or restart';
+
 /**
- * Reads both academies, prints the plan and, with `options.apply`, copies. Returns the exit code
- * (a Refusal thrown from here is exit 2). `deps`: { fetch, sleep, out(line), env, stdin, prompt }.
+ * Reads both academies, prints the plan and, with `options.apply`, copies. Returns the exit code.
+ * A Refusal thrown before any write is exit 2; once something was written on the target, a stop is
+ * a StoppedAfterWrites (exit 1). `deps`: { fetch, sleep, out(line), env, stdin, prompt }.
  */
 export async function run(options, deps = {}) {
   const out = deps.out ?? ((line) => console.log(line));
@@ -795,6 +921,7 @@ export async function run(options, deps = {}) {
     out(`  ! ${message}`);
   };
   const origins = { sourceOrigin: options.from, targetOrigin: options.to };
+  const resume = options.resume ?? [];
   const source = new AcademyClient({ origin: options.from, label: 'source', fetch: deps.fetch, sleep: deps.sleep, log: out });
   const target = new AcademyClient({ origin: options.to, label: 'target', fetch: deps.fetch, sleep: deps.sleep, log: out });
   const interactive = stdin.isTTY === true;
@@ -831,6 +958,8 @@ export async function run(options, deps = {}) {
     // --- read ------------------------------------------------------------------------------
     const sourceAcademy = await source.get('/api/academy');
     const targetAcademy = await target.get('/api/academy');
+    // Two origins of ONE academy (a frontend host and a backend host, a proxy and its API) carry the same id.
+    if (sourceAcademy.id === targetAcademy.id) throw new Refusal(`the source and the target are the same academy (academy id ${targetAcademy.id}) — nothing to copy`);
     out(`source «${textOf(sourceAcademy.name)}» (${sourceAcademy.currency}) → target «${textOf(targetAcademy.name)}» (${targetAcademy.currency})`);
     const sourceCourses = await source.getAll('/api/courses?limit=100&sort=position');
     // MOD-21: GET /api/courses already leaves out the hidden courses of the school subjects; the
@@ -844,7 +973,13 @@ export async function run(options, deps = {}) {
     const targetCourses = await target.getAll('/api/courses?limit=100&sort=code');
     for (const code of options.only) if (!sourceCourses.some((course) => course.code === code)) warn(`--only ${code}: no such course on the source`);
 
-    const entries = planCourses({ sourceCourses, schoolCourseIds, targetCourses, only: options.only, skip: options.skip });
+    const entries = planCourses({ sourceCourses, schoolCourseIds, targetCourses, only: options.only, skip: options.skip, resume });
+    for (const code of resume) {
+      const entry = entries.find((item) => item.code === code);
+      if (!entry) warn(`--resume ${code}: no such course on the source`);
+      else if (!entry.target) warn(`--resume ${code}: the target has no course ${code} — it is created as usual`);
+      else if (entry.target.status !== 'draft') warn(`--resume ${code}: the target course is ${entry.target.status}, not a draft — not touched`);
+    }
     for (const entry of entries) {
       if (entry.action !== 'create' && entry.action !== 'check') continue;
       entry.sourceCurriculum = await source.get(`/api/courses/${entry.source.id}/curriculum`);
@@ -858,7 +993,6 @@ export async function run(options, deps = {}) {
     const copying = entries.filter((entry) => entry.action === 'create' || entry.action === 'resume');
     const targetLevels = (await target.get('/api/levels')).items;
     const targetSubjects = (await target.get('/api/subjects')).items;
-    const currencyMatches = sourceAcademy.currency === targetAcademy.currency;
     let sourcePlans = [];
     const targetPlans = [];
     if (copying.some((entry) => entry.source.pricing === 'paid')) {
@@ -881,46 +1015,39 @@ export async function run(options, deps = {}) {
         continue;
       }
       const course = entry.source;
-      const resumeNote = entry.action === 'resume' ? ` [resumes the draft an earlier run left; its curriculum is ${curriculumIsEmpty(entry.targetCurriculum) ? 'empty' : 'already there'}]` : '';
+      const resumeNote = entry.action === 'resume' ? ` [--resume: finishes the target draft; its curriculum is ${curriculumIsEmpty(entry.targetCurriculum) ? 'empty' : 'already there'}]` : '';
       out(`  ${entry.action.padEnd(7)} ${entry.code} ${describeCourse(course, entry.sourceCurriculum)}${resumeNote}`);
-      // Catalog level and school subject: the target's own of the same code (a subject: also the same name), else none.
-      entry.levelId = null;
-      entry.subjectId = null;
-      if (course.level) {
-        entry.levelId = targetLevels.find((level) => level.code === course.level.code)?.id ?? null;
-        if (!entry.levelId) warn(`${course.code}: the target has no level ${course.level.code} — copied without a level`);
+      const draftBecause = [];
+      // Catalog level and school subject: the target's own of the same code (an active subject of the same name), else none.
+      const mapped = resolveLevelAndSubject(course, targetLevels, targetSubjects);
+      entry.levelId = mapped.levelId;
+      entry.subjectId = mapped.subjectId;
+      for (const message of mapped.warnings) warn(message);
+      // URLs: a bad cover is dropped; a bad material or lesson URL keeps the course a draft.
+      entry.urls = reviewCourseUrls(course, entry.sourceCurriculum, origins);
+      if (entry.urls.coverWarning) warn(entry.urls.coverWarning);
+      for (const blocker of entry.urls.blockers) warn(blocker);
+      if (entry.urls.blockers.length > 0) draftBecause.push(`${entry.urls.blockers.length} URL(s) above would break on the target`);
+      // The price: only ever a plan reused or CREATED on the target, never one changed.
+      const sourcePlan = sourcePlans.find((plan) => plan.id === course.enrollmentFeePlan?.id) ?? null;
+      entry.pricing = decidePricing({
+        course,
+        sourcePlan,
+        sourceCurrency: sourceAcademy.currency,
+        targetCurrency: targetAcademy.currency,
+        targetPlans: [...targetPlans, ...plannedPlans],
+        targetCourseId: entry.action === 'resume' ? entry.target.id : null,
+        alreadyPriced: entry.action === 'resume' && Boolean(entry.target.enrollmentFeePlan),
+      });
+      if (entry.pricing.action === 'keep') out(`          price: the draft is already priced («${textOf(entry.target.enrollmentFeePlan.name)}»)`);
+      else if (entry.pricing.action === 'draft') draftBecause.push(entry.pricing.reason);
+      else if (entry.pricing.action === 'reuse' || entry.pricing.action === 'create') {
+        if (entry.pricing.action === 'create' && !sourcePlan.course) plannedPlans.push({ ...sourcePlan, course: null, class: null, planned: true });
+        const how = entry.pricing.action === 'create' ? 'to create' : entry.pricing.plan.planned ? 'created for an earlier course of this run' : 'already on the target';
+        out(`          price: ${sourcePlan.total} ${sourceAcademy.currency}, fee plan «${textOf(sourcePlan.name)}» ${sourcePlan.course ? '(of this course) ' : ''}${how}`);
       }
-      if (course.subject) {
-        entry.subjectId = targetSubjects.find((subject) => subject.code === course.subject.code && textOf(subject.name) === textOf(course.subject.name))?.id ?? null;
-        if (!entry.subjectId) warn(`${course.code}: the target has no subject ${course.subject.code} «${textOf(course.subject.name)}» — copied without a subject`);
-      }
-      for (const message of courseUrlWarnings(course, entry.sourceCurriculum, origins)) warn(message);
-      // The price.
-      entry.keepDraft = false;
-      if (course.pricing === 'paid') {
-        const sourcePlan = sourcePlans.find((plan) => plan.id === course.enrollmentFeePlan?.id);
-        if (entry.action === 'resume' && entry.target.enrollmentFeePlan) {
-          out(`          price: the draft is already priced («${textOf(entry.target.enrollmentFeePlan.name)}»)`);
-        } else if (!currencyMatches) {
-          entry.keepDraft = true;
-          warn(`${course.code}: the source prices in ${sourceAcademy.currency}, the target in ${targetAcademy.currency} — the price is not copied and the course stays a DRAFT on the target`);
-        } else if (!sourcePlan) {
-          entry.keepDraft = true;
-          warn(`${course.code}: its fee plan cannot be read on the source (fee_plans.manage or invoices.manage) — the course stays a DRAFT on the target`);
-        } else {
-          const match = matchFeePlan(sourcePlan, [...targetPlans, ...plannedPlans], entry.action === 'resume' ? entry.target.id : null);
-          if (match.action === 'conflict') {
-            entry.keepDraft = true;
-            warn(`${course.code}: ${match.reason} — the course stays a DRAFT on the target`);
-          } else {
-            entry.sourcePlan = sourcePlan;
-            if (match.action === 'create' && !sourcePlan.course) plannedPlans.push({ ...sourcePlan, course: null, class: null, isActive: true, planned: true });
-            const how = match.action === 'create' ? 'to create' : match.plan.planned ? 'created for an earlier course of this run' : 'already on the target';
-            out(`          price: ${sourcePlan.total} ${sourceAcademy.currency}, fee plan «${textOf(sourcePlan.name)}» ${sourcePlan.course ? '(of this course) ' : ''}${how}`);
-            if (sourcePlan.isActive === false) warn(`${course.code}: the source fee plan is inactive (no new request can be priced) — copied inactive too`);
-          }
-        }
-      }
+      entry.keepDraft = draftBecause.length > 0;
+      for (const reason of draftBecause) warn(`${course.code}: ${reason} — left as a DRAFT on the target`);
       if (options.withClasses) {
         entry.classes = selfServiceClasses(await source.getAll(`/api/classes?courseId=${course.id}&limit=100&school=exclude`));
         for (const klass of entry.classes) {
@@ -936,6 +1063,7 @@ export async function run(options, deps = {}) {
     else if (!catalogOpen) warn('the target catalog is closed to visitors (settings.catalog.publicBrowsing) — its /home shows no programs; add --open-catalog or switch it on in the settings');
     let homeImages = [];
     if (options.withHomeImages) {
+      warn(HOME_IMAGES_WARNING);
       const publicSource = await source.send('GET', '/api/academy/public', { auth: false });
       homeImages = homeImagePlan(publicSource.homepageImages, (await target.get('/api/academy/homepage-images')).items);
       if (homeImages.length === 0) out('  home pictures: the source has none of its own');
@@ -952,15 +1080,17 @@ export async function run(options, deps = {}) {
     // --- apply -------------------------------------------------------------------------------
     out('');
     out('copying:');
+    const classIssues = [];
     for (const entry of copying) {
       try {
         const done = await copyCourse(entry, { target, out, warn, targetPlans });
         counts[entry.action === 'create' ? 'created' : 'resumed'] += 1;
-        if (done.published && options.withClasses) await copyClasses(entry, done.course, { target, out });
+        if (done.published && options.withClasses) await copyClasses(entry, done.course, { target, out, warn, counts, classIssues });
       } catch (error) {
-        counts.failed += 1;
-        out(`  x ${entry.code}: ${error.message} — run the tool again to resume it`);
         if (error instanceof Refusal) throw error;
+        counts.failed += 1;
+        const next = entry.createdOnTarget || entry.action === 'resume' ? `it is a draft on the target now: run again with --resume ${entry.code} to finish it` : `run the tool again (if a draft of it appeared on the target, add --resume ${entry.code})`;
+        out(`  x ${entry.code}: ${error.message} — ${next}`);
       }
     }
     if (options.openCatalog && !catalogOpen) {
@@ -976,8 +1106,17 @@ export async function run(options, deps = {}) {
       }
     }
     out('');
+    if (classIssues.length > 0) {
+      out('classes to finish by hand on the target (the next run skips their course):');
+      for (const issue of classIssues) out(`  - ${issue}`);
+    }
     out(`summary: created ${counts.created}, resumed ${counts.resumed}, skipped ${counts.skipped}, failed ${counts.failed}, warnings ${counts.warnings}`);
     return counts.failed > 0 ? 1 : 0;
+  } catch (error) {
+    if (error instanceof Refusal && target.wrote) {
+      throw new StoppedAfterWrites(`stopped after writes — ${error.message}; run the tool again to finish (add --resume CODE for a course it left as a draft)`);
+    }
+    throw error;
   } finally {
     await source.signOut();
     await target.signOut();
@@ -991,12 +1130,13 @@ async function copyCourse(entry, { target, out, warn, targetPlans }) {
   let course;
   let targetCurriculum = null;
   if (entry.action === 'create') {
-    course = await target.send('POST', '/api/courses', { body: createCourseBody(source, { levelId: entry.levelId, subjectId: entry.subjectId }) });
+    course = await target.send('POST', '/api/courses', { body: createCourseBody(source, { levelId: entry.levelId, subjectId: entry.subjectId, dropCover: entry.urls.dropCover }) });
+    entry.createdOnTarget = true;
     out(`  + ${source.code}: course created (draft)`);
   } else {
     course = entry.target;
     targetCurriculum = entry.targetCurriculum;
-    out(`  ~ ${source.code}: resuming the draft left by an earlier run`);
+    out(`  ~ ${source.code}: resuming the target draft (--resume)`);
   }
   const resources = courseResources(source);
   if (resources.length > 0 && (course.resources ?? []).length === 0) {
@@ -1016,13 +1156,14 @@ async function copyCourse(entry, { target, out, warn, targetPlans }) {
   if (writes.length > 0) out(`    ${source.code}: content of ${writes.length} lesson(s)`);
 
   let keepDraft = entry.keepDraft;
-  if (entry.sourcePlan && !course.enrollmentFeePlan) {
-    const sourcePlan = entry.sourcePlan;
-    const match = matchFeePlan(sourcePlan, targetPlans, course.id);
+  const pricing = entry.pricing;
+  if ((pricing.action === 'reuse' || pricing.action === 'create') && !course.enrollmentFeePlan) {
+    // Matched again with the course id: a course plan is bound to it. A plan is only ever reused or created.
+    const match = matchFeePlan(pricing.sourcePlan, targetPlans, course.id);
     let plan = null;
     if (match.action === 'reuse') plan = match.plan;
     else if (match.action === 'conflict') {
-      warn(`${source.code}: ${match.reason} — the course stays a DRAFT on the target`);
+      warn(`${source.code}: ${match.reason} — left as a DRAFT on the target`);
       keepDraft = true;
     } else {
       plan = await target.send('POST', '/api/fee-plans', { body: match.body });
@@ -1032,15 +1173,10 @@ async function copyCourse(entry, { target, out, warn, targetPlans }) {
     if (plan) {
       course = await target.send('PATCH', `/api/courses/${course.id}`, { body: { enrollmentFeePlanId: plan.id } });
       out(`    ${source.code}: priced with «${textOf(plan.name)}»`);
-      // A plan can price a course only while active: an inactive source plan is mirrored after the link.
-      if (sourcePlan.isActive === false && plan.isActive) {
-        await target.send('PATCH', `/api/fee-plans/${plan.id}`, { body: { isActive: false } });
-        plan.isActive = false;
-      }
     }
   }
   if (keepDraft) {
-    out(`    ${source.code}: left as a DRAFT (see the warning above)`);
+    out(`    ${source.code}: left as a DRAFT (see the warnings above)`);
     return { course, published: false };
   }
   if (course.status !== 'published') course = await target.send('POST', `/api/courses/${course.id}/status`, { body: { action: 'publish' } });
@@ -1048,12 +1184,32 @@ async function copyCourse(entry, { target, out, warn, targetPlans }) {
   return { course, published: true };
 }
 
-async function copyClasses(entry, course, { target, out }) {
+/** One class per source class open to self-enrollment; what could not be finished is listed for the operator. */
+async function copyClasses(entry, course, { target, out, warn, counts, classIssues }) {
   for (const klass of entry.classes ?? []) {
     if (klass.exists) continue;
-    const created = await target.send('POST', '/api/classes', { body: classBody(klass, course.id) });
-    for (const action of classActions(klass.status)) await target.send('POST', `/api/classes/${created.id}/status`, { body: { action } });
-    out(`    ${entry.code}: class ${klass.code} created and ${klass.status === 'running' ? 'started' : 'opened'} (self-enrollment, no teacher)`);
+    let created;
+    try {
+      created = await target.send('POST', '/api/classes', { body: classBody(klass, course.id) });
+    } catch (error) {
+      if (error instanceof Refusal) throw error;
+      counts.failed += 1;
+      out(`  x ${entry.code}: class ${klass.code} not created: ${error.message}`);
+      classIssues.push(`${klass.code} (course ${entry.code}): NOT created — create it by hand (${error.message})`);
+      continue;
+    }
+    let status = 'planned';
+    try {
+      for (const action of classActions(klass.status)) {
+        await target.send('POST', `/api/classes/${created.id}/status`, { body: { action } });
+        status = action === 'open' ? 'open' : 'running';
+      }
+      out(`    ${entry.code}: class ${klass.code} created and ${status === 'running' ? 'started' : 'opened'} (self-enrollment, no teacher)`);
+    } catch (error) {
+      if (error instanceof Refusal) throw error;
+      warn(`${entry.code}: class ${klass.code} created but left ${status}: ${error.message}`);
+      classIssues.push(`${klass.code} (course ${entry.code}): left ${status} — ${klass.status === 'running' ? 'open and start' : 'open'} it by hand`);
+    }
   }
 }
 
@@ -1063,7 +1219,7 @@ const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 async function copyHomeImage(image, { source, target, out }) {
   const url = new URL(image.url, source.origin);
   if (url.origin !== source.origin) throw new Error(`${image.url} is not served by the source academy — not copied`);
-  const response = await source.fetchImpl(url.href, { redirect: 'manual' });
+  const response = await source.fetchImpl(url.href, { redirect: 'manual', signal: AbortSignal.timeout(source.timeoutMs) });
   if (!response.ok) throw new Error(`the source answered ${response.status} for ${url.pathname}`);
   const type = (response.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
   if (!IMAGE_TYPES.has(type)) throw new Error(`the source picture is ${type || 'of no type'}, not png/jpeg/webp`);
@@ -1096,14 +1252,23 @@ export async function main(argv = process.argv.slice(2)) {
     console.log(USAGE);
     return 0;
   }
+  return exitCodeOf(() => run(options), (line) => console.error(line));
+}
+
+/** The exit code: the run's own (0/1); 2 a refusal, nothing written; 1 a stop after writes or an error; 130 Ctrl+C at a prompt. */
+export async function exitCodeOf(work, report) {
   try {
-    return await run(options);
+    return await work();
   } catch (error) {
+    if (error instanceof Interrupted) {
+      report('copy-academy-content: interrupted');
+      return 130;
+    }
     if (error instanceof Refusal) {
-      console.error(`copy-academy-content: refused — ${error.message}`);
+      report(`copy-academy-content: refused, nothing written — ${error.message}`);
       return 2;
     }
-    console.error(`copy-academy-content: error — ${error instanceof Error ? error.message : String(error)}`);
+    report(`copy-academy-content: error — ${error instanceof Error ? error.message : String(error)}`);
     return 1;
   }
 }
