@@ -94,6 +94,8 @@ const TABLES = [
   'library_books',
   'library_book_links',
   'learning_item_books',
+  // Uploaded files in the database (20261202174543_media_files) — CH-0412, details in TEST-371.
+  'media_files',
 ] as const;
 
 // PostgreSQL SQLSTATE codes
@@ -174,7 +176,7 @@ describe.skipIf(!available)('database schema — first migration (e2e, TEST-007)
     return rows[0]!.id;
   }
 
-  it('records the applied migrations (first one first) and the 58 tables', async () => {
+  it('records the applied migrations (first one first) and the 59 tables', async () => {
     const migrations = await pool.query<{ migration_name: string; finished: boolean; rolled_back: boolean }>(
       `SELECT migration_name, finished_at IS NOT NULL AS finished, rolled_back_at IS NOT NULL AS rolled_back
          FROM _prisma_migrations ORDER BY started_at`,
