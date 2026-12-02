@@ -4,8 +4,9 @@
 // `classes.manage` (teachers by seed) receive only the lessons of the classes
 // they are assigned to (D-R16) — the server decides, the page only hides what
 // they cannot use. Students hold `lessons.read` without any assignment: their
-// own lessons — and a guardian's children's — are in «my lessons» (/my-lessons,
-// API-101 — J-F11), which the hint links to for the holders of those role keys.
+// own lessons are in «مدرستي», «دوراتي» and the timetable, a guardian's
+// children's in «my lessons» (/my-lessons, API-101 — J-F11; CH-0402), which the
+// hint links to for whoever its nav entry opens to (a guardian, not a student).
 // Each row shows its times in the lesson's own `timeZone` and «today» and the
 // day filters are the academy's days (D-R41 — J-F28); a note says so when a
 // zone differs from this device's. The list waits for the academy's zone (the
@@ -59,7 +60,7 @@ function LessonsScreen({ dayZone }: { dayZone: string }) {
   const { hasPermission, user } = useAuth()
   const canManage = hasPermission('lessons.manage')
   const seesEveryClass = hasPermission('classes.manage')
-  // «My lessons» opens to the `student`/`guardian` role keys (its nav entry decides — J-F11).
+  // «My lessons» opens to the `guardian` role key, never to a student (its nav entry decides — J-F11, CH-0402).
   const seesMyLessons = user ? canAccess(user, 'myLessons') : false
   // GET /api/classes needs classes.read at the controller (classes.manage alone gets 403): the class filter and the
   // class picker of a new lesson follow it.

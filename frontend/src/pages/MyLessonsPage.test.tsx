@@ -21,10 +21,11 @@ import { useMyClasses } from '../enrollments/useMyClasses'
 import { MyLessonsList } from '../lessons/MyLessonsList'
 import { useAcademyZone } from '../lessons/useAcademyZone'
 
-// Since J-F67 (CH-0243) /my-lessons shows a student the lessons panel of every course (AllCoursesLessons) and a
-// guardian the newest-first feed (MyLessonsFeed); the lessons table (MyLessonsList) stays on one class's page. These
-// cases keep testing the table in its every-class mode, mounted the way /my-lessons mounted it before J-F67: the
-// academy's zone first, then the list over «my classes». The route gate is still tested on the page itself.
+// /my-lessons is a guardian's page since CH-0402: their children's lessons, newest first (MyLessonsFeed); a student's
+// lessons are in «مدرستي», «دوراتي» and «الجدول الزمني», and the router sends a student who opens /my-lessons to a
+// resolver. The page itself and its route gate are tested in the last block. The lessons table (MyLessonsList)
+// stays on one class's page; the first block keeps testing the table in its every-class mode, mounted the way
+// /my-lessons mounted it before J-F67: the academy's zone first, then the list over «my classes».
 function LessonsTable() {
   const zone = useAcademyZone()
   const myClasses = useMyClasses()
@@ -91,8 +92,16 @@ function renderGuarded(user: ReturnType<typeof makeUser>) {
     <RequireAccess navKey="myLessons">
       <MyLessonsPage />
     </RequireAccess>,
-    { auth: makeAuth({ user }), route: '/my-lessons?view=sessions' },
+    { auth: makeAuth({ user }), route: '/my-lessons' },
   )
+}
+
+/** The page itself, as a guardian opens it. */
+function renderGuardianPage() {
+  return renderWithProviders(<MyLessonsPage />, {
+    auth: makeAuth({ user: makeUser({ id: 'guardian-1', role: 'guardian', roles: ['guardian'], permissions: ['attendance.read', 'schedule.read'] }) }),
+    route: '/my-lessons',
+  })
 }
 
 function bodyRows() {
@@ -104,7 +113,7 @@ async function pick(label: string, option: string) {
   fireEvent.click(await screen.findByText(option, { selector: '.ant-select-item-option-content' }))
 }
 
-describe('MyLessonsPage — the lessons table (MyLessonsList) and the route gate', () => {
+describe('MyLessonsList — the lessons table in its every-class mode', () => {
   it('shows a student all their lessons, newest first (J-F67): day, times, lesson, class, teacher by name, place, status and their own attendance', async () => {
     const api = mockMyLessonsApi(makeMyLessonList([attended, cancelled]))
     renderPage(['student'])
@@ -229,26 +238,6 @@ describe('MyLessonsPage — the lessons table (MyLessonsList) and the route gate
     await pick(ar.myLessons.filters.student, 'عمر')
     await waitFor(() => expect(api.queries.at(-1)?.get('studentId')).toBe(CHILD_ONE.id))
     expect(api.queries.at(-1)?.get('classId')).toBeNull() // Omar is not: dropped
-  })
-
-  it('keeps /my-lessons closed to a user without the student or guardian role — the 403 page and no request; a teacher who is also a guardian gets in (J-F11)', async () => {
-    const api = mockMyLessonsApi(makeMyLessonList([attended]))
-    // A teacher holding lessons.read (the lessons they teach are on /lessons), an admin, and a custom role holding the read keys.
-    const teacher = makeUser({ role: 'teacher', roles: ['teacher'], permissions: LESSON_TEACHER_PERMISSIONS })
-    const custom = makeUser({ role: null, roles: ['auditor'], permissions: ['lessons.read', 'attendance.read'] })
-    for (const user of [teacher, makeUser(), custom]) {
-      const { unmount } = renderGuarded(user)
-      expect(screen.getByText(ar.errors.forbidden)).toBeInTheDocument()
-      expect(screen.queryByText(ar.myLessons.title)).not.toBeInTheDocument()
-      unmount()
-    }
-    expect(api.paths).toEqual([])
-
-    // The gate reads the server role keys, not the single UI role (the API-060 rule).
-    renderGuarded(makeUser({ role: 'teacher', roles: ['teacher', 'guardian'], permissions: LESSON_TEACHER_PERMISSIONS }))
-    expect(await screen.findByText('المتغيرات وأنواع البيانات')).toBeInTheDocument()
-    expect(screen.queryByText(ar.errors.forbidden)).not.toBeInTheDocument()
-    expect(api.paths).toContain('/api/me/lessons')
   })
 
   it('tells a student without any enrollment that there is nothing yet — no error and no options warning', async () => {
@@ -402,5 +391,86 @@ describe('MyLessonsPage — the lessons table (MyLessonsList) and the route gate
     expect(await screen.findByText('المتغيرات وأنواع البيانات')).toBeInTheDocument()
     expect(screen.queryByTestId('lesson-zone-note')).not.toBeInTheDocument()
     expect(screen.queryByTestId('lesson-row-zone')).not.toBeInTheDocument()
+  })
+})
+
+describe('MyLessonsPage — a guardian’s «دروسي» (CH-0402: no longer a student’s page)', () => {
+  it('gives a guardian their children’s lessons newest first, each naming its child — and reads no learning workspace (API-229)', async () => {
+    const one = makeMyLesson({ relation: 'child', student: CHILD_ONE })
+    const two = makeMyLesson({ id: LESSON_ID_2, title: { ar: 'الحلقات' }, relation: 'child', student: CHILD_TWO })
+    const api = mockMyLessonsApi(makeMyLessonList([one, two]), makeMyClassList([childOneClass, childTwoClass]))
+    renderGuardianPage()
+
+    expect(screen.getByRole('heading', { name: ar.myLessons.title })).toBeInTheDocument()
+    const feed = await screen.findByRole('region', { name: ar.myLessons.feed.title })
+    expect(within(feed).getByText(ar.myLessons.feed.hint)).toBeInTheDocument()
+    await within(feed).findByText('الحلقات')
+    // Every lesson, newest first, as the server sends it.
+    expect(Object.fromEntries(api.queries[0]!)).toEqual({ order: 'desc', limit: '20' })
+    const rows = Array.from(feed.querySelectorAll<HTMLElement>('li.hub-row'))
+    expect(rows).toHaveLength(2)
+    expect(within(rows[0]!).getByText('المتغيرات وأنواع البيانات')).toBeInTheDocument()
+    expect(rows[0]).toHaveTextContent(`عمر (${ar.myClasses.relation.child})`)
+    expect(rows[1]).toHaveTextContent(`ليلى الأحمد (${ar.myClasses.relation.child})`)
+    // A guardian follows and never studies: no course workspace and no course list is read.
+    expect(api.paths.filter((path) => path.startsWith('/api/me/learning'))).toEqual([])
+  })
+
+  it('offers on a child’s lesson the join link, the video and the attachments — none for a cancelled lesson (J-F77/J-F80)', async () => {
+    const live = makeMyLesson({ id: 'live-1', title: { ar: 'درس الحلقات المباشر' }, relation: 'child', student: CHILD_ONE, deliveryMode: 'live_online', status: 'scheduled', ...FUTURE, meetingUrl: 'https://meet.example.com/loops', attachments: [{ kind: 'book', title: { ar: 'كتاب الحلقات' }, url: 'https://cdn.example.org/loops.pdf' }] })
+    const recorded = makeMyLesson({ id: 'rec-1', title: { ar: 'مراجعة مسجّلة' }, relation: 'child', student: CHILD_ONE, deliveryMode: 'recorded', status: 'completed', recordingUrl: 'https://videos.example.com/review' })
+    const cancelledLesson = makeMyLesson({ id: 'off-1', title: { ar: 'درس ملغى' }, relation: 'child', student: CHILD_ONE, status: 'cancelled', recordingUrl: 'https://videos.example.com/off', attachments: [{ kind: 'link', title: { ar: 'رابط الدرس الملغى' }, url: 'https://example.org/off' }] })
+    mockMyLessonsApi(makeMyLessonList([live, recorded, cancelledLesson]), makeMyClassList([childOneClass]))
+    renderGuardianPage()
+
+    const feed = await screen.findByRole('region', { name: ar.myLessons.feed.title })
+    const liveRow = (await within(feed).findByText('درس الحلقات المباشر')).closest('li')!
+    expect(within(liveRow).getByText(ar.myLessons.feed.join).closest('a')).toHaveAttribute('href', 'https://meet.example.com/loops')
+    expect(within(liveRow).getByText(ar.myLessons.hub.row.file).closest('a')).toHaveAttribute('href', 'https://cdn.example.org/loops.pdf')
+    const recordedRow = within(feed).getByText('مراجعة مسجّلة').closest('li')!
+    expect(within(recordedRow).getByText(ar.lessons.attachments.watchVideo).closest('a')).toHaveAttribute('href', 'https://videos.example.com/review')
+    const cancelledRow = within(feed).getByText('درس ملغى').closest('li')!
+    expect(within(cancelledRow).queryByText(ar.lessons.attachments.watchVideo)).not.toBeInTheDocument()
+    expect(within(cancelledRow).queryByText(ar.myLessons.hub.row.file)).not.toBeInTheDocument()
+  })
+
+  it('switches to today and upcoming with its pill: the nearest first, from the academy’s midnight, with its own hint', async () => {
+    const api = mockMyLessonsApi(makeMyLessonList([]), makeMyClassList([childOneClass]))
+    renderGuardianPage()
+    const feed = await screen.findByRole('region', { name: ar.myLessons.feed.title })
+    expect(await within(feed).findByText(ar.myLessons.empty.all)).toBeInTheDocument()
+
+    fireEvent.click(within(feed).getByRole('button', { name: ar.myLessons.views.upcoming }))
+    await waitFor(() => expect(Object.fromEntries(api.queries.at(-1)!)).toEqual({ from: todayStartInstant(LESSON_TIME_ZONE), order: 'asc', limit: '20' }))
+    expect(within(feed).getByText(ar.myLessons.feed.hintUpcoming)).toBeInTheDocument()
+    expect(await within(feed).findByText(ar.myLessons.empty.upcoming)).toBeInTheDocument()
+    expect(within(feed).getByRole('button', { name: ar.myLessons.views.upcoming })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('tells a guardian whose children have no enrollment that there is nothing yet', async () => {
+    mockMyLessonsApi(makeMyLessonList([]), makeMyClassList([]))
+    renderGuardianPage()
+    expect(await screen.findByText(ar.myLessons.empty.noEnrollment)).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('keeps /my-lessons closed to a user without the student or guardian role — the 403 page and no request; a teacher who is also a guardian gets in (J-F11)', async () => {
+    const api = mockMyLessonsApi(makeMyLessonList([attended]))
+    // A teacher holding lessons.read (the lessons they teach are on /lessons), an admin, and a custom role holding the read keys.
+    const teacher = makeUser({ role: 'teacher', roles: ['teacher'], permissions: LESSON_TEACHER_PERMISSIONS })
+    const custom = makeUser({ role: null, roles: ['auditor'], permissions: ['lessons.read', 'attendance.read'] })
+    for (const user of [teacher, makeUser(), custom]) {
+      const { unmount } = renderGuarded(user)
+      expect(screen.getByText(ar.errors.forbidden)).toBeInTheDocument()
+      expect(screen.queryByText(ar.myLessons.title)).not.toBeInTheDocument()
+      unmount()
+    }
+    expect(api.paths).toEqual([])
+
+    // The gate reads the server role keys, not the single UI role (the API-060 rule).
+    renderGuarded(makeUser({ role: 'teacher', roles: ['teacher', 'guardian'], permissions: LESSON_TEACHER_PERMISSIONS }))
+    expect(await screen.findByText('المتغيرات وأنواع البيانات')).toBeInTheDocument()
+    expect(screen.queryByText(ar.errors.forbidden)).not.toBeInTheDocument()
+    expect(api.paths).toContain('/api/me/lessons')
   })
 })

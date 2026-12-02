@@ -4,6 +4,8 @@
 import type { NotificationCategory, NotificationPreference, NotificationPreferences } from '../api/notifications'
 import { NOTIFICATION_CATEGORIES } from '../api/notifications'
 import { academyTimeZoneOf } from '../common/timeZone'
+import { MY_LESSONS_PATH, classContentPath } from '../lessons/classContent'
+import { isUuidShaped } from '../lessons/studentLessons'
 import { deviceTimeZone } from '../timetable/timetable.settings'
 
 /**
@@ -13,12 +15,19 @@ import { deviceTimeZone } from '../timetable/timetable.settings'
  *
  * MOD-21 gave `/my-school` to the school. The notifications about a course's new lessons that were stored before it
  * still name that path; they open «دوراتي», where the course is, like the ones stored since (`/my-courses`).
+ *
+ * CH-0402: the lesson events (`lesson.cancelled`, `lesson.rescheduled`, `attendance.absent`) link to `/my-lessons`
+ * and carry the lesson's `classId`; that class's content opens instead (`classContentPath()` — the subject in
+ * «مدرستي» or the course in «دوراتي» for a student, who no longer has «دروسي»). A guardian's page ignores the
+ * parameter, so the link is right for both. A `classId` that is not shaped like an id is left out.
  */
 export function notificationLink(data: Record<string, unknown> | null | undefined, eventKey?: string): string | null {
   const link = data?.link
   if (typeof link !== 'string') return null
   if (!link.startsWith('/') || link.startsWith('//') || link.includes('\\')) return null
   if (eventKey === 'curriculum.lessons_published' && link === '/my-school') return '/my-classes'
+  const classId = data?.classId
+  if (link === MY_LESSONS_PATH && isUuidShaped(classId)) return classContentPath(classId)
   return link
 }
 

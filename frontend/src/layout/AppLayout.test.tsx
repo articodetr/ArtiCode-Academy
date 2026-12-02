@@ -78,9 +78,9 @@ describe('AppLayout navigation', () => {
     expect(selected[0]).toHaveTextContent(ar.nav.gradeSchemes)
   })
 
-  it('shows a student «my lessons» in place of «lessons» and selects it on /my-lessons (J-F11)', () => {
-    const student = makeUser({ role: 'student', roles: ['student'], permissions: ['courses.read', 'schedule.read', 'lessons.read'] })
-    renderWithProviders(<AppLayout />, { auth: makeAuth({ user: student }), route: '/my-lessons' })
+  it('shows a guardian «my lessons» in place of «lessons» and selects it on /my-lessons (J-F11); a student — also one who is a guardian — gets neither (CH-0402)', () => {
+    const guardian = makeUser({ role: 'guardian', roles: ['guardian'], permissions: ['courses.read', 'schedule.read', 'attendance.read'] })
+    const { unmount } = renderWithProviders(<AppLayout />, { auth: makeAuth({ user: guardian }), route: '/my-lessons' })
     const labels = menuLabels()
     expect(labels).not.toContain(ar.nav.lessons)
     expect(labels.indexOf(ar.nav.myLessons)).toBe(labels.indexOf(ar.nav.schedule) + 1)
@@ -88,16 +88,29 @@ describe('AppLayout navigation', () => {
     const selected = document.querySelectorAll('.ant-menu-item-selected')
     expect(selected).toHaveLength(1)
     expect(selected[0]).toHaveTextContent(ar.nav.myLessons)
+    unmount()
+
+    // A student's lessons live in «مدرستي», «دوراتي» and the timetable: no «دروسي», not even with the guardian key too.
+    for (const roles of [['student'], ['student', 'guardian']]) {
+      const student = makeUser({ role: 'student', roles, permissions: ['courses.read', 'schedule.read', 'lessons.read'] })
+      const shown = renderWithProviders(<AppLayout />, { auth: makeAuth({ user: student }), route: '/schedule' })
+      const studentLabels = menuLabels()
+      expect(studentLabels).not.toContain(ar.nav.lessons)
+      expect(studentLabels).not.toContain(ar.nav.myLessons)
+      expect(studentLabels).toEqual(expect.arrayContaining([ar.nav.mySchool, ar.nav.myClasses, ar.nav.schedule]))
+      shown.unmount()
+    }
   })
 
-  it('keeps «assignments» and, since J-F67, «my assignments» out of a learner-only student’s menu; «my lessons» stays (J-F42)', () => {
+  it('keeps «assignments» and, since J-F67, «my assignments» out of a learner-only student’s menu; the timetable stays and, since CH-0402, «my lessons» is gone (J-F42)', () => {
     const student = makeUser({ role: 'student', roles: ['student'], permissions: ['courses.read', 'assignments.read', 'assignments.submit', 'schedule.read', 'lessons.read'] })
     renderWithProviders(<AppLayout />, { auth: makeAuth({ user: student }), route: '/my-assignments' })
     const labels = menuLabels()
     expect(labels).not.toContain(ar.nav.assignments)
     // LEARNER_MENU_HIDDEN (J-F67): the page stays reachable from its links, the horizontal bar stays short.
     expect(labels).not.toContain(ar.nav.myAssignments)
-    expect(labels).toContain(ar.nav.myLessons)
+    expect(labels).not.toContain(ar.nav.myLessons)
+    expect(labels).toContain(ar.nav.schedule)
   })
 
   it('shows an admin «assignments» and «exams» and selects «exams» on /exams; a teacher (CH-0374 — inside each class) and a student holding exams.read do not see them (J-F45)', () => {
@@ -585,8 +598,8 @@ describe('AppLayout — the grouped side menu (Admin Dashboard Modern Redesign, 
     const student = makeUser({ role: 'student', roles: ['student'], permissions: ['courses.read', 'schedule.read', 'lessons.read', 'assignments.read', 'exams.read'] })
     renderShell(student, { route: '/schedule' })
     // J-F67: «واجباتي», «اختباراتي» and «درجاتي» are off the learner's menu (their pages stay).
-    // MOD-21: «مدرستي» comes before «دوراتي».
-    const flat = [ar.nav.dashboard, ar.nav.mySchool, ar.nav.myClasses, ar.nav.schedule, ar.nav.myLessons, ar.nav.myCertificates, ar.nav.notifications]
+    // MOD-21: «مدرستي» comes before «دوراتي». CH-0402: no «دروسي» — a guardian's page only.
+    const flat = [ar.nav.dashboard, ar.nav.mySchool, ar.nav.myClasses, ar.nav.schedule, ar.nav.myCertificates, ar.nav.notifications]
 
     expect(document.querySelector('.app-sider')).toBeNull()
     expect(document.querySelector('.ant-layout-sider')).toBeNull()
@@ -610,8 +623,8 @@ describe('AppLayout — the grouped side menu (Admin Dashboard Modern Redesign, 
     expect(selected).toHaveLength(1)
     expect(selected[0]).toHaveTextContent(ar.nav.schedule)
 
-    fireEvent.click(within(menu).getByText(ar.nav.myLessons))
-    expect(await screen.findByTestId('location')).toHaveAttribute('data-pathname', '/my-lessons')
+    fireEvent.click(within(menu).getByText(ar.nav.mySchool))
+    expect(await screen.findByTestId('location')).toHaveAttribute('data-pathname', '/my-school')
   })
 
   it('uses the phone drawer (not the desktop horizontal bar) for a learner-only viewer on a phone, without Explore Courses (J-F66)', async () => {
@@ -625,9 +638,22 @@ describe('AppLayout — the grouped side menu (Admin Dashboard Modern Redesign, 
     fireEvent.click(button)
     const dialog = await screen.findByRole('dialog')
     const menu = within(dialog).getByRole('menu')
-    expect(labelsIn(menu)).toContain(ar.nav.myLessons)
+    expect(labelsIn(menu)).toContain(ar.nav.schedule)
+    // CH-0402: «دروسي» is a guardian's page only.
+    expect(labelsIn(menu)).not.toContain(ar.nav.myLessons)
     expect(labelsIn(menu)).not.toContain(ar.nav.catalog)
     expect(menu.querySelector('.ant-menu-item-group')).toBeNull()
+  })
+
+  it('keeps «my lessons» in a guardian’s phone drawer — the one list of their children’s lessons (CH-0402)', async () => {
+    onPhone()
+    const guardian = makeUser({ role: 'guardian', roles: ['guardian'], permissions: ['courses.read', 'schedule.read', 'attendance.read'] })
+    renderShell(guardian)
+    fireEvent.click(within(header()).getByRole('button', { name: ar.nav.openMenu }))
+    const menu = within(await screen.findByRole('dialog')).getByRole('menu')
+    const labels = labelsIn(menu)
+    expect(labels.indexOf(ar.nav.myLessons)).toBe(labels.indexOf(ar.nav.schedule) + 1)
+    expect(labels).not.toContain(ar.nav.mySchool)
   })
 
   it('styles the learner horizontal navigation bar with self-hosted Cairo 14px/700, 18px icons, TabseetCourse 1140px centered container, navy/gold active states, and print suppression (J-F66)', async () => {

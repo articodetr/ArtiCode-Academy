@@ -19,6 +19,20 @@ describe('notifications rules', () => {
     expect(notificationLink({ link: '/my-courses' }, 'curriculum.lessons_published')).toBe('/my-courses')
   })
 
+  it('opens the class of a lesson event instead of the whole «my lessons» list (CH-0402)', () => {
+    const classId = '0193b000-0000-7000-8000-00000000e001'
+    for (const eventKey of ['lesson.cancelled', 'lesson.rescheduled', 'attendance.absent']) {
+      expect(notificationLink({ link: '/my-lessons', lessonId: '0193b000-0000-7000-8000-00000000f001', classId }, eventKey)).toBe(`/my-lessons?class=${classId}`)
+    }
+    // Without a class, or with one that is no id, the list's address stays as the server wrote it.
+    expect(notificationLink({ link: '/my-lessons' }, 'lesson.cancelled')).toBe('/my-lessons')
+    expect(notificationLink({ link: '/my-lessons', classId: 'x&y' }, 'lesson.cancelled')).toBe('/my-lessons')
+    expect(notificationLink({ link: '/my-lessons', classId: 42 }, 'lesson.cancelled')).toBe('/my-lessons')
+    // Only the exact address of the list is rewritten; every other link keeps its own, `classId` or not.
+    expect(notificationLink({ link: '/my-assignments', classId }, 'assignment.published')).toBe('/my-assignments')
+    expect(notificationLink({ link: '/my-lessons?view=sessions', classId }, 'lesson.cancelled')).toBe('/my-lessons?view=sessions')
+  })
+
   it('offers every category but «assignments» to a viewer whose only role key is teacher (2026-11-26)', () => {
     expect(categoriesFor(['teacher'])).toEqual(['lessons', 'exams', 'grades', 'finance', 'announcements', 'enrollments'])
     for (const roles of [['teacher', 'guardian'], ['teacher', 'student'], ['academy_admin', 'teacher'], ['student'], ['staff'], []]) {

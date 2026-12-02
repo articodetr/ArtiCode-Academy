@@ -1,14 +1,14 @@
-// A guardian's «دروسي» since J-F67 (CH-0243, Jallal's request; a student gets the course panels instead —
-// `learn/hub/AllCoursesLessons.tsx`): every lesson of their children's classes from API-101, newest first, drawn like the lessons panel of a course in «دوراتي» (`learn/hub/hub.css`:
-// the panel head with its pills, one rounded row per lesson with its badges and one button). One row per lesson ×
-// student, as the table it replaces (`MyLessonsList`, which one class's page keeps). The pills are the list's views:
-// «كل الدروس» (newest first — the default), «اليوم والقادمة» (oldest first) and «السابقة» (newest first). Each row
-// shows its times in the lesson's own zone and the days are the academy's (D-R41) — without the note naming the zones
-// that the table shows (removed at Jallal's request); the student's OWN attendance only,
-// never the teacher's note (the DTO does not carry it). Pages follow the server's cursor. Since J-F80 a student's
-// «دروسي» shows this feed too (`variant: 'student'` — its own title and hint: the class lessons their teachers add),
-// and every row (`MyLessonRow` — shared with «دوراتي» since J-F81) that is not cancelled offers the lesson's video («مشاهدة الفيديو») beside the join link and lists
-// its books and links (J-F77).
+// A guardian's «دروسي» (J-F67, CH-0243 — Jallal's request; a guardian's only since CH-0402, when «دروسي» left the
+// student's interface: a student's lessons are per subject in «مدرستي», per course in «دوراتي» and by date in
+// «الجدول الزمني»): every lesson of their children's classes from API-101, newest first, drawn like the lessons panel of
+// a course in «دوراتي» (`learn/hub/hub.css`: the panel head with its pills, one rounded row per lesson with its badges
+// and one button). One row per lesson × student, as the table it replaces (`MyLessonsList`, which one class's page
+// keeps). The pills are the list's views: «كل الدروس» (newest first — the default), «اليوم والقادمة» (oldest first) and
+// «السابقة» (newest first). Each row shows its times in the lesson's own zone and the days are the academy's (D-R41) —
+// without the note naming the zones that the table shows (removed at Jallal's request); the student's OWN attendance
+// only, never the teacher's note (the DTO does not carry it). Pages follow the server's cursor. Every row
+// (`MyLessonRow` — shared with «دوراتي» since J-F81) that is not cancelled offers the lesson's video («مشاهدة الفيديو»)
+// beside the join link and lists its books and links (J-F77).
 import { Alert, Button, Skeleton } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../auth/auth-context'
@@ -25,13 +25,11 @@ const FEED_VIEWS: readonly MyLessonView[] = ['all', 'upcoming', 'past']
 interface MyLessonsFeedProps {
   /** The zone of «today»: the academy's, or this device's when the academy could not be read. */
   dayZone: string
-  /** «My courses» (API-060): it tells a learner without any enrollment why the list is empty. */
+  /** «My courses» (API-060): it tells a guardian whose children have no enrollment why the list is empty. */
   myClasses: ReturnType<typeof useMyClasses>
-  /** J-F80: `student` = the class lessons panel of a student's «دروسي» (its own title and hint); a guardian's feed by default. */
-  variant?: 'guardian' | 'student'
 }
 
-export function MyLessonsFeed({ dayZone, myClasses, variant = 'guardian' }: MyLessonsFeedProps) {
+export function MyLessonsFeed({ dayZone, myClasses }: MyLessonsFeedProps) {
   const { t } = useTranslation()
   const { user } = useAuth()
   const list = useMyLessons(dayZone)
@@ -39,8 +37,7 @@ export function MyLessonsFeed({ dayZone, myClasses, variant = 'guardian' }: MyLe
   const showStudent = showsStudents(user?.roles ?? [], list.items)
   const failure = list.error ? describeLessonsFailure(list.error) : null
   const noEnrollment = !myClasses.loading && !myClasses.error && myClasses.items.length === 0
-  const student = variant === 'student'
-  const title = t(student ? 'myLessons.feed.classTitle' : 'myLessons.feed.title')
+  const title = t('myLessons.feed.title')
   const emptyText = noEnrollment ? t('myLessons.empty.noEnrollment') : t(`myLessons.empty.${filters.view === 'range' ? 'all' : filters.view}`)
 
   return (
@@ -48,7 +45,7 @@ export function MyLessonsFeed({ dayZone, myClasses, variant = 'guardian' }: MyLe
       <div className="hub-panel__head">
         <div>
           <h2 className="hub-panel__title">{title}</h2>
-          <p className="hub-panel__hint">{t(student ? 'myLessons.feed.classHint' : filters.view === 'upcoming' ? 'myLessons.feed.hintUpcoming' : 'myLessons.feed.hint')}</p>
+          <p className="hub-panel__hint">{t(filters.view === 'upcoming' ? 'myLessons.feed.hintUpcoming' : 'myLessons.feed.hint')}</p>
         </div>
         <div className="hub-panel__tools">
           <div className="hub-pills" role="group" aria-label={t('myLessons.views.label')}>

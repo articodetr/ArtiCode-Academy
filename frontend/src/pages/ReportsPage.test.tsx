@@ -88,8 +88,10 @@ describe('ReportsPage', () => {
     await screen.findByText(ar.reports.attendance.byClass)
     const before = api.reportUrls().length
     const [from, to] = container.querySelectorAll<HTMLInputElement>('.rp-period input[type="date"]')
-    fireEvent.change(from, { target: { value: '2026-12-01' } })
-    fireEvent.change(to, { target: { value: '2026-11-01' } })
+    // Days far ahead, so the start lies after the default end (today) whatever day the suite runs: the period stays
+    // inverted after each change and no request leaves (the first version used 2026-12-01, a «future» day that passed).
+    fireEvent.change(from, { target: { value: '2099-12-01' } })
+    fireEvent.change(to, { target: { value: '2099-11-01' } })
     expect(await screen.findByText(ar.reports.period.order)).toBeInTheDocument()
     fireEvent.change(from, { target: { value: '2024-01-01' } })
     expect(await screen.findByText(ar.reports.period.tooLong.replace('{{max}}', '366'))).toBeInTheDocument()

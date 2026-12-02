@@ -1,5 +1,7 @@
-// A course's lessons on «دوراتي» (J-F64's panel, on «دوراتي» — «فصولي» — since J-F67) and «دروسي» after J-F67: the summary
-// and the same panel for every course (a guardian: the lessons newest first). Moved from MyLessonsPage.hub.test.tsx.
+// A course's lessons on «دوراتي» (J-F64's panel, on «دوراتي» — «فصولي» — since J-F67). Moved from
+// MyLessonsPage.hub.test.tsx. Since CH-0402 «دروسي» is no longer a student's page (its summary and its single list of
+// every course's lessons are gone): what those cases proved of the shared rows now runs on «دوراتي» here, and a
+// guardian's «دروسي» is tested in MyLessonsPage.test.tsx.
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { useLocation } from 'react-router'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -18,7 +20,6 @@ import { makeMyLesson, makeMyLessonList } from '../test/myLessons'
 import { makeAuth, makeUser, renderWithProviders } from '../test/render'
 import { formatDateTime } from '../users/users.format'
 import { MyClassesPage } from './MyClassesPage'
-import { MyLessonsPage } from './MyLessonsPage'
 
 const hub = ar.myLessons.hub
 const COURSE = makeLearningCourse({ course: { ...makeLearningCourse().course, id: 'c1', name: { ar: 'أساسيات البرمجة' } } })
@@ -38,9 +39,8 @@ function serve(
   const { courses = [COURSE], workspace = makeWorkspace(), items = { i2: makeItem('i2'), i3: makeItem('i3') }, exams = [], classLessons = [], complete } = options
   let completed = false
   const paths: string[] = []
-  const lessonQueries: URLSearchParams[] = []
   mockFetch((url, init) => {
-    const { pathname, searchParams } = new URL(url, 'http://localhost')
+    const { pathname } = new URL(url, 'http://localhost')
     paths.push(`${init?.method ?? 'GET'} ${pathname}`)
     if (pathname === '/api/academy') return jsonResponse(200, makeAcademy())
     if (pathname === '/api/me/learning') return jsonResponse(200, { items: courses })
@@ -53,17 +53,14 @@ function serve(
     if (visit) return jsonResponse(200, { progress: items[visit[1]!]!.progress })
     const item = /^\/api\/me\/learning\/items\/([^/]+)$/.exec(pathname)
     if (item) return items[item[1]!] ? jsonResponse(200, items[item[1]!]) : jsonResponse(404, { statusCode: 404, code: 'lesson_not_found' })
-    if (pathname === '/api/me/lessons') {
-      lessonQueries.push(searchParams)
-      return jsonResponse(200, makeMyLessonList(classLessons))
-    }
+    if (pathname === '/api/me/lessons') return jsonResponse(200, makeMyLessonList(classLessons))
     if (pathname === '/api/me/classes') return jsonResponse(200, makeMyClassList([CLASS]))
     // J-F68: «اختبارات الدورة» at the end of a course's lessons (none here) and the cards' certificates.
     if (pathname === '/api/me/exams') return jsonResponse(200, { items: exams, nextCursor: null })
     if (pathname === '/api/me/certificates') return jsonResponse(200, { items: [] })
     return jsonResponse(404, { statusCode: 404, message: 'nope' })
   })
-  return { paths, lessonQueries }
+  return { paths }
 }
 
 /** The address with its query: the chosen course and the opened lesson live there. */
@@ -80,13 +77,6 @@ function renderClasses(route = '/my-classes', roles = ['student']) {
     </>,
     { auth: makeAuth({ user: makeUser({ id: 'student-1', role: roles.includes('student') ? 'student' : 'guardian', roles, permissions: [] }) }), route, path: '/my-classes' },
   )
-}
-
-function renderLessons(roles = ['student'], route = '/my-lessons') {
-  return renderWithProviders(<MyLessonsPage />, {
-    auth: makeAuth({ user: makeUser({ id: 'student-1', role: roles.includes('student') ? 'student' : 'guardian', roles, permissions: [] }) }),
-    route,
-  })
 }
 
 const row = (title: string) => screen.getByText(title, { selector: '.hub-row__title, .hub-row__title *' }).closest('li')!
@@ -239,76 +229,35 @@ describe('«فصولي» — a course’s lessons below the cards (J-F67)', () =
   })
 })
 
-describe('«دروسي» after J-F67 — one list of every course’s lessons, newest first, in the look of «دوراتي»', () => {
-  it('gives a student the summary and one list naming each lesson’s course — no tabs, no cards, no sessions read', async () => {
-    const { paths } = serve()
-    renderLessons()
+describe('«دوراتي» — a class lesson’s buttons in the course’s panel (J-F80/J-F81; moved from «دروسي» in CH-0402)', () => {
+  /** A class lesson of the course's own class and student, as the card's panel keeps them (`enrollmentLessonsOf`). */
+  function ownClassLesson(overrides: Partial<MyLessonItem>): MyLessonItem {
+    const base = makeMyLesson()
+    return makeMyLesson({ class: { ...base.class, id: COURSE.class.id }, student: { ...base.student, id: COURSE.student.id }, ...overrides })
+  }
 
-    expect(await screen.findByRole('heading', { name: hub.title })).toBeInTheDocument()
-    expect(await screen.findByRole('region', { name: ar.myLessons.feed.title })).toBeInTheDocument()
-    expect(await screen.findByText(TITLES.i2)).toBeInTheDocument()
-    // Newest first (the fixture adds i1 … i4 a day apart), each row naming its course and level.
-    const titles = [...document.querySelectorAll('.hub-row__title')].map((node) => node.textContent ?? '')
-    expect(titles.findIndex((text) => text.includes(TITLES.i4))).toBeLessThan(titles.findIndex((text) => text.includes(TITLES.i1)))
-    expect(within(row(TITLES.i2)).getByText(/أساسيات البرمجة/)).toBeInTheDocument()
-    expect(within(row(TITLES.i2)).getByRole('button', { name: new RegExp(hub.row.play) })).toBeInTheDocument()
-    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
-    expect(document.querySelector('.hub-card, .hub-grid')).toBeNull()
-    // J-F80: the class lessons their teachers add are read too (API-101), in their own panel.
-    expect(paths).toContain('GET /api/me/lessons')
-    expect(await screen.findByRole('region', { name: ar.myLessons.feed.classTitle })).toBeInTheDocument()
-  })
-
-  it('J-F80 — shows a student the class lessons their teacher adds, with the join link, the video and the attachments (none for a cancelled lesson)', async () => {
-    const live = makeMyLesson({ id: 'live-1', title: { ar: 'درس الحلقات المباشر' }, deliveryMode: 'live_online', status: 'scheduled', startsAt: '2099-01-10T10:00:00Z', endsAt: '2099-01-10T11:00:00Z', meetingUrl: 'https://meet.example.com/loops', attachments: [{ kind: 'book', title: { ar: 'كتاب الحلقات' }, url: 'https://cdn.example.org/loops.pdf' }] })
-    const recorded = makeMyLesson({ id: 'rec-1', title: { ar: 'مراجعة مسجّلة' }, deliveryMode: 'recorded', status: 'completed', recordingUrl: 'https://videos.example.com/review', attachments: [{ kind: 'link', title: { ar: 'تمارين' }, url: 'https://example.org/drills' }] })
-    const cancelled = makeMyLesson({ id: 'off-1', title: { ar: 'درس ملغى' }, status: 'cancelled', recordingUrl: 'https://videos.example.com/off', attachments: [{ kind: 'link', title: { ar: 'رابط الدرس الملغى' }, url: 'https://example.org/off' }] })
+  it('offers the join link, the video and the attachments of the lessons the teacher adds — none for a cancelled lesson', async () => {
+    const live = ownClassLesson({ id: 'live-1', title: { ar: 'درس الحلقات المباشر' }, deliveryMode: 'live_online', status: 'scheduled', startsAt: '2099-01-10T10:00:00Z', endsAt: '2099-01-10T11:00:00Z', meetingUrl: 'https://meet.example.com/loops', attachments: [{ kind: 'book', title: { ar: 'كتاب الحلقات' }, url: 'https://cdn.example.org/loops.pdf' }] })
+    const recorded = ownClassLesson({ id: 'rec-1', title: { ar: 'مراجعة مسجّلة' }, deliveryMode: 'recorded', status: 'completed', recordingUrl: 'https://videos.example.com/review', attachments: [{ kind: 'link', title: { ar: 'تمارين' }, url: 'https://example.org/drills' }] })
+    const cancelled = ownClassLesson({ id: 'off-1', title: { ar: 'درس ملغى' }, status: 'cancelled', recordingUrl: 'https://videos.example.com/off', attachments: [{ kind: 'link', title: { ar: 'رابط الدرس الملغى' }, url: 'https://example.org/off' }] })
     serve({ classLessons: [live, recorded, cancelled] })
-    renderLessons()
+    renderClasses('/my-classes?course=c1')
 
-    const panel = await screen.findByRole('region', { name: ar.myLessons.feed.classTitle })
-    expect(within(panel).getByText(ar.myLessons.feed.classHint)).toBeInTheDocument()
+    const panel = await screen.findByTestId('hub-class-lessons')
+    expect(within(panel).getByRole('heading', { name: hub.classLessons.title })).toBeInTheDocument()
     const liveRow = (await within(panel).findByText('درس الحلقات المباشر')).closest('li')!
     expect(within(liveRow).getByText(ar.myLessons.feed.join).closest('a')).toHaveAttribute('href', 'https://meet.example.com/loops')
     // J-F81: the attachments are a button beside «الانضمام» (one = «المرفق», opening it in a new tab).
-    expect(within(liveRow).getByText(ar.myLessons.hub.row.file).closest('a')).toHaveAttribute('href', 'https://cdn.example.org/loops.pdf')
+    expect(within(liveRow).getByText(hub.row.file).closest('a')).toHaveAttribute('href', 'https://cdn.example.org/loops.pdf')
     const recordedRow = within(panel).getByText('مراجعة مسجّلة').closest('li')!
     const watch = within(recordedRow).getByText(ar.lessons.attachments.watchVideo).closest('a')!
     expect(watch).toHaveAttribute('href', 'https://videos.example.com/review')
     expect(watch).toHaveAttribute('target', '_blank')
-    expect(within(recordedRow).getByText(ar.myLessons.hub.row.file).closest('a')).toHaveAttribute('href', 'https://example.org/drills')
+    expect(within(recordedRow).getByText(hub.row.file).closest('a')).toHaveAttribute('href', 'https://example.org/drills')
+    // A cancelled lesson keeps its row, without its video or its attachments.
     const cancelledRow = within(panel).getByText('درس ملغى').closest('li')!
     expect(within(cancelledRow).queryByText(ar.lessons.attachments.watchVideo)).not.toBeInTheDocument()
-    expect(within(cancelledRow).queryByText(ar.myLessons.hub.row.file)).not.toBeInTheDocument()
-  })
-
-  it('plays a lesson inside the page from «دروسي» too', async () => {
-    serve()
-    renderLessons(['student'], '/my-lessons?course=c1&lesson=i2')
-    const player = await screen.findByRole('region', { name: hub.player.label })
-    await waitFor(() => expect(player.querySelector('iframe')).not.toBeNull())
-  })
-
-  it('offers the catalog when the student has no course', async () => {
-    serve({ courses: [] })
-    renderLessons()
-    expect(await screen.findByText(hub.empty.title)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: hub.empty.action })).toHaveAttribute('href', '/catalog')
-  })
-
-  it('keeps the old link of the learner home working: the same page', async () => {
-    serve()
-    renderLessons(['student'], '/my-lessons?view=sessions')
-    expect(await screen.findByText(TITLES.i2)).toBeInTheDocument()
-  })
-
-  it('gives a guardian their children’s lessons newest first: they follow, they do not study', async () => {
-    const { paths, lessonQueries } = serve()
-    renderLessons(['guardian'])
-    await waitFor(() => expect(lessonQueries.length).toBeGreaterThan(0))
-    expect(lessonQueries.at(-1)!.get('order')).toBe('desc')
-    expect(paths).not.toContain('GET /api/me/learning')
-    expect(screen.getByRole('heading', { name: ar.myLessons.title })).toBeInTheDocument()
+    expect(within(cancelledRow).queryByText(hub.row.file)).not.toBeInTheDocument()
   })
 })
 
@@ -331,7 +280,7 @@ function lessonExamOf(item: MyExamItem, done: boolean): WorkspaceItemExam {
   return { id: item.id, title: item.title, delivery: 'manual', status: item.status === 'published' ? 'published' : 'scheduled', scheduledAt: item.scheduledAt, closesAt: null, done }
 }
 
-describe('«إكمال الدرس» in the lesson popup of «دوراتي» and «دروسي» (TEST-365)', () => {
+describe('«إكمال الدرس» in the lesson popup of «دوراتي» (TEST-365)', () => {
   const DONE_AT = '2026-11-19T09:00:00.000Z'
   const COURSE_DONE = 'أتممت جميع دروس الدورة المطلوبة'
   const popup = () => screen.findByRole('region', { name: hub.player.label })
@@ -368,8 +317,8 @@ describe('«إكمال الدرس» in the lesson popup of «دوراتي» and 
     expect(await within(player).findByText('مكتمل', { selector: 'strong' })).toBeInTheDocument()
     expect(within(player).getByText(`أُكمل في ${formatDateTime(DONE_AT, 'ar')}`)).toBeInTheDocument()
     expect(within(player).queryByText('إكمال الدرس')).not.toBeInTheDocument()
-    // The lesson's row in the list behind the popup: the green tick, and the word a screen reader hears. «دروسي» hands
-    // each course's workspace to its list in an effect, so the row follows one render after the popup.
+    // The lesson's row in the list behind the popup: the green tick, and the word a screen reader hears; the row may
+    // follow one render after the popup.
     await waitFor(() => expect(tick(TITLES.i3)).not.toBeNull())
     expect(within(row(TITLES.i3)).getByText(hub.row.completed)).toBeInTheDocument()
     expect(paths.filter((path) => path === 'POST /api/me/learning/items/i3/complete')).toHaveLength(1)
@@ -392,17 +341,6 @@ describe('«إكمال الدرس» in the lesson popup of «دوراتي» and 
     renderClasses('/my-classes?course=c1&lesson=i3')
     await completeInPopup(paths)
     expect(await screen.findByText(COURSE_DONE)).toBeInTheDocument()
-  })
-
-  it('«دروسي»: completes a PDF once, ticks its row and counts it in the summary', async () => {
-    const { paths } = serve({ complete: completionOf() })
-    renderLessons(['student'], '/my-lessons?course=c1&lesson=i3')
-    await screen.findByText(TITLES.i3, { selector: '.hub-row__title, .hub-row__title *' })
-    const completedStat = () => screen.getByText(hub.stats.completed).closest('.hub-stat')!.querySelector('.hub-stat__value')
-    await waitFor(() => expect(completedStat()).toHaveTextContent('1'))
-
-    await completeInPopup(paths)
-    await waitFor(() => expect(completedStat()).toHaveTextContent('2'))
   })
 
   it('has no button for a video: it completes by its watched share', async () => {

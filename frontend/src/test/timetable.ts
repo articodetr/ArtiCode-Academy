@@ -1,6 +1,8 @@
 // Fixtures for the schedule screen (MOD-07 — J-F05; moved from test/schedule.ts by J-F08): the shapes of API-090/091
-// and API-084 as the backend returns them, plus permission sets.
+// and API-084 as the backend returns them, plus permission sets; the lessons of API-101 (J-F65) and the exams of
+// API-121 (CH-0402) a learner's «my schedule» also reads.
 import type { Branch } from '../api/branches'
+import type { MyExamItem, MyExamList } from '../api/myExams'
 import type { MyLessonItem, MyLessonList } from '../api/myLessons'
 import type { Room, RoomList } from '../api/rooms'
 import type { AcademySchedule, MySchedule, MyScheduleItem, TimetableSlot } from '../api/timetable'
@@ -123,6 +125,39 @@ export function makeCalendarLesson(overrides: Partial<MyLessonItem> = {}): MyLes
 }
 
 export function makeCalendarLessons(items: MyLessonItem[] = [], nextCursor: string | null = null): MyLessonList {
+  return { items, nextCursor }
+}
+
+// ---- CH-0402 (the learner's scheduled exams on «my schedule») --------------
+
+export const EXAM_ID = '0193c000-0000-7000-8000-00000000f001'
+
+/** An API-121 item: a manual midterm of the same class on Wednesday 2026-11-11, 09:00 in Riyadh, 90 minutes, not published yet. */
+export function makeCalendarExam(overrides: Partial<MyExamItem> = {}): MyExamItem {
+  return {
+    id: EXAM_ID,
+    title: { ar: 'اختبار منتصف الفصل', en: 'Midterm exam' },
+    description: null,
+    type: 'midterm',
+    status: 'scheduled',
+    delivery: 'manual',
+    scheduledAt: '2026-11-11T06:00:00.000Z',
+    durationMinutes: 90,
+    timeZone: 'Asia/Riyadh',
+    maxScore: 50,
+    passScore: 25,
+    publishedAt: null,
+    lesson: null,
+    class: CLASS,
+    relation: 'self',
+    student: { id: STUDENT_ID, fullName: 'سارة الطالبة', displayName: null },
+    result: null,
+    online: null,
+    ...overrides,
+  }
+}
+
+export function makeCalendarExams(items: MyExamItem[] = [], nextCursor: string | null = null): MyExamList {
   return { items, nextCursor }
 }
 

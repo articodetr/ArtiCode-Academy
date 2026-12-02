@@ -13,7 +13,7 @@ import type { LocalizedLabel } from '../api/users'
 import { dayEndInstant, dayStartInstant, todayIn } from './lessons.format'
 
 /**
- * Since J-F67 (CH-0243) «دروسي» opens on all of the learner's lessons, newest first (Jallal's request), and one class's
+ * Since J-F67 (CH-0243) «دروسي» (a guardian's page since CH-0402) opens on all of the lessons, newest first (Jallal's request), and one class's
  * page (J-F62) on all of its lessons, oldest first — so neither is ever an empty page while lessons exist. `all` takes
  * its order from the filters; `upcoming` and `past` fix theirs.
  */

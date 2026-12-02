@@ -250,6 +250,8 @@ export const dashboard = {
     startExam: 'بدء الاختبار',
     materials: 'المحتوى التعليمي',
     allContent: 'كل محتوى الدورة',
+    // CH-0402: a school subject's whole content is its page in «مدرستي».
+    allSubjectContent: 'كل محتوى المادة',
     materialsCourse: 'اختر الدورة',
     materialsEmpty: 'لا كتب أو ملفات في هذه الدورة بعد.',
     materialsNoneYet: 'لا ملفات في الدروس الحالية. افتح محتوى الدورة لرؤية بقية الدروس.',

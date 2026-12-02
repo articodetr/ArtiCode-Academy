@@ -1,4 +1,4 @@
-// The list of «my lessons» (J-F11, API-101), shared since J-F62 (CH-0238) by /my-lessons and by one class's page
+// The list of «my lessons» (J-F11, API-101), shared since J-F62 (CH-0238) by /my-lessons (until J-F67) and by one class's page
 // /my-classes/:classId. One row per lesson × student (two children in one class = two rows; the page size counts
 // lessons), with the lesson's status — cancelled lessons included — the teacher by name only, the room and meeting
 // link, and that student's own attendance and lateness (never the teacher's note: the DTO does not carry it). Each row

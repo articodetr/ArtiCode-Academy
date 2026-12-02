@@ -69,17 +69,22 @@ export function slotLabel(
     classCode: string
     date: CalendarDate
     startTime: string
-    endTime: string
-    room: string | null
-    /** null = the slot names no teacher (the class's lead teacher teaches it). */
-    teacher: string | null
+    /** null = the entry has a start alone (an exam that names no duration — CH-0402). */
+    endTime: string | null
+    /** undefined = not part of the entry (an exam names no room — CH-0402). */
+    room: string | null | undefined
+    /** null = the slot names no teacher (the class's lead teacher teaches it); undefined = not part of the entry (an exam). */
+    teacher: string | null | undefined
     relations: string[]
   },
 ): string {
+  const day = formatLongDate(slot.date, language)
   const parts = [
-    t('schedule.calendar.slotLabel', { course: slot.courseName, class: slot.classCode, day: formatLongDate(slot.date, language), start: slot.startTime, end: slot.endTime }),
-    slot.room ? t('schedule.calendar.slotRoom', { room: slot.room }) : t('schedule.noRoom'),
-    slot.teacher ? t('schedule.calendar.slotTeacher', { name: slot.teacher }) : t('schedule.noTeacher'),
+    slot.endTime === null
+      ? t('schedule.calendar.slotLabelAt', { course: slot.courseName, class: slot.classCode, day, start: slot.startTime })
+      : t('schedule.calendar.slotLabel', { course: slot.courseName, class: slot.classCode, day, start: slot.startTime, end: slot.endTime }),
+    ...(slot.room === undefined ? [] : [slot.room ? t('schedule.calendar.slotRoom', { room: slot.room }) : t('schedule.noRoom')]),
+    ...(slot.teacher === undefined ? [] : [slot.teacher ? t('schedule.calendar.slotTeacher', { name: slot.teacher }) : t('schedule.noTeacher')]),
     ...slot.relations,
   ]
   return parts.join(language === 'ar' ? '، ' : ', ')

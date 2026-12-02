@@ -7,8 +7,12 @@
 // lessons are MOD-06), so it occurs on a date only when the date falls on its
 // weekday inside `effectiveFrom`..`effectiveTo` (inclusive, open end). Since
 // J-F65 «my schedule» also holds the learner's real lessons (`lesson` set,
-// timetable.lessons.ts), each effective on its own date alone.
+// timetable.lessons.ts), each effective on its own date alone, and since
+// CH-0402 the learner's scheduled exams (`exam` set, timetable.exams.ts),
+// placed on the day they start in the same way.
+import type { ExamDelivery, ExamType } from '../api/exams'
 import type { DeliveryMode, LessonStatus } from '../api/lessons'
+import type { MyExamStatus } from '../api/myExams'
 import type { MyScheduleItem, MyScheduleRelation, MyScheduleStudent, ScheduleClass, ScheduleRoom, TimetableSlot } from '../api/timetable'
 import type { LocalizedLabel } from '../api/users'
 import { clockMinutes, weekdayOf, zonedInstant } from './timetable.dates'
@@ -25,6 +29,24 @@ export interface EntryLesson {
   /** ISO 8601. */
   startsAt: string
   endsAt: string
+}
+
+/** A dated exam of API-121 behind an entry (CH-0402); absent on a weekly slot and on a lesson. */
+export interface EntryExam {
+  /** The exam's own id (the entry's id carries a prefix, so it never meets a lesson's or a slot's). */
+  id: string
+  title: LocalizedLabel
+  type: ExamType
+  status: MyExamStatus
+  delivery: ExamDelivery
+  /** ISO 8601: `scheduledAt` — when the exam starts (an online exam's window opens). */
+  startsAt: string
+  /** ISO 8601: the start plus the duration (`EXAM_FALLBACK_MINUTES` when the exam names none) — the grid's end. */
+  endsAt: string
+  /** The server's duration; null = the exam names none (the card and the details then show the start alone). */
+  durationMinutes: number | null
+  /** An online exam's window end (ISO 8601); null for a manual exam or a window without an end. */
+  closesAt: string | null
 }
 
 /** Why «my schedule» shows a slot: as student (`self`), through a linked child, or as its teacher. */
@@ -57,6 +79,8 @@ export interface TimetableEntry {
   relations: EntryRelation[]
   /** Set when the entry is a real lesson rather than a recurring weekly slot. */
   lesson?: EntryLesson
+  /** Set when the entry is a scheduled exam (CH-0402); never together with `lesson`. */
+  exam?: EntryExam
 }
 
 export function entryOfSlot(slot: TimetableSlot): TimetableEntry {
@@ -123,7 +147,7 @@ export function entriesOn(entries: readonly TimetableEntry[], date: CalendarDate
   return entries.filter((entry) => occursOn(entry, date)).sort(compareEntries)
 }
 
-/** One dated occurrence of an entry (for the upcoming list): a weekly slot's projection, or a real lesson. */
+/** One dated occurrence of an entry (for the upcoming list): a weekly slot's projection, a real lesson or an exam. */
 export interface Occurrence {
   entry: TimetableEntry
   date: CalendarDate
@@ -137,6 +161,7 @@ export interface Occurrence {
  * (instants computed in each slot's own zone, so slots of branches in other
  * zones sort correctly), at most `limit`. A lesson counts by its own instants
  * and only while it is `scheduled`: a cancelled or completed one is not coming.
+ * An exam counts the same way (a `published` exam has its results out).
  */
 export function upcomingOccurrences(
   entriesByDate: ReadonlyMap<CalendarDate, readonly TimetableEntry[]>,
@@ -148,10 +173,11 @@ export function upcomingOccurrences(
   for (const date of dates) {
     for (const entry of entriesByDate.get(date) ?? []) {
       if (!occursOn(entry, date)) continue
-      if (entry.lesson && entry.lesson.status !== 'scheduled') continue
-      const endsAt = entry.lesson ? Date.parse(entry.lesson.endsAt) : zonedInstant(date, entry.endTime, entry.timeZone)
+      const dated = entry.lesson ?? entry.exam
+      if (dated && dated.status !== 'scheduled') continue
+      const endsAt = dated ? Date.parse(dated.endsAt) : zonedInstant(date, entry.endTime, entry.timeZone)
       if (endsAt <= now) continue
-      const startsAt = entry.lesson ? Date.parse(entry.lesson.startsAt) : zonedInstant(date, entry.startTime, entry.timeZone)
+      const startsAt = dated ? Date.parse(dated.startsAt) : zonedInstant(date, entry.startTime, entry.timeZone)
       occurrences.push({ entry, date, startsAt, endsAt })
     }
   }
