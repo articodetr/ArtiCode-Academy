@@ -6,6 +6,7 @@ import { Prisma } from '../generated/prisma/client.js';
 import { ownedEnrollmentsWhere } from '../lessons/my-lessons.policy.js';
 import { relationOf } from '../enrollments/my-classes.policy.js';
 import { AutoCertificatesService } from '../certificates/auto-certificates.service.js';
+import { learnerBooksOf } from '../library/library.read.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { calendarDateIn } from '../schedule/schedule.time.js';
 import { displayTimeZone } from '../schedule/timetable.policy.js';
@@ -545,6 +546,7 @@ export class MyLearningService {
       kind: item.kind,
       content: content as unknown as Record<string, unknown> | null,
       resources: readLessonResources(item.resources),
+      books: await learnerBooksOf(db, item.id),
       isRequired: item.isRequired,
       estimatedMinutes: item.estimatedMinutes,
       durationSeconds: displayDurationSecondsOf(item.kind, content, item.estimatedMinutes),

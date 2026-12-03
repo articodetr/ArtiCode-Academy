@@ -82,7 +82,7 @@ function SubjectContent({ link, cls, source, home }: Opened & { source: 'office'
   // API-226 answers its own teacher and `courses.manage`; the office without that key (the seeded staff) gets 404.
   const readsLessons = hasPermission('courses.read') && (source === 'teacher' || hasPermission('courses.manage'))
   const items = [
-    { key: 'lessons', label: t('school.workspace.tabs.lessons'), children: <CurriculumTab courseId={link.courseId} onUnsavedChange={setUnsaved} />, allowed: readsLessons },
+    { key: 'lessons', label: t('school.workspace.tabs.lessons'), children: <CurriculumTab courseId={link.courseId} onUnsavedChange={setUnsaved} withBooks />, allowed: readsLessons },
     { key: 'exams', label: t('school.workspace.tabs.exams'), children: <ClassExamsTab key={examsVersion} cls={cls} />, allowed: hasPermission('exams.read') },
     { key: 'students', label: `${t('school.workspace.tabs.students')} (${cls.enrolledCount})`, children: <SubjectRoster classId={cls.id} />, allowed: hasPermission('enrollments.read') },
     { key: 'progress', label: t('school.workspace.tabs.progress'), children: <ClassLearningProgressTab cls={cls} />, allowed: hasPermission('enrollments.read') },

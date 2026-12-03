@@ -45,6 +45,7 @@ const FORBIDDEN_KEYS = new Set(['email', 'username', 'phone', 'emailVerifiedAt',
 const COURSE_ITEM_KEYS = ['action', 'canLearn', 'class', 'course', 'enrollment', 'enrollmentId', 'lastActivityAt', 'lastLesson', 'leadTeacher', 'nextSession', 'progress', 'relation', 'student'];
 const LESSON_KEYS = [
   'assignments',
+  'books',
   'completionMode',
   'completionPercent',
   'content',

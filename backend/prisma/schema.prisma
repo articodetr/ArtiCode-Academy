@@ -236,6 +236,9 @@ model User {
   sectionStudentsAdded    SectionStudent[]         @relation("SectionStudentAddedBy")
   sectionStudentsEnded    SectionStudent[]         @relation("SectionStudentEndedBy")
   sectionSubjectsCreated  SectionSubject[]         @relation("SectionSubjectCreatedBy")
+  /// MOD-22: the library books they added and the ones they published.
+  libraryBooksCreated     LibraryBook[]            @relation("LibraryBookCreatedBy")
+  libraryBooksPublished   LibraryBook[]            @relation("LibraryBookPublishedBy")
 
   @@index([phone])
   @@index([status])
@@ -514,12 +517,12 @@ model Course {
   /// MOD-21: set when the course is the hidden curriculum of one subject of a school section (never listed with the courses).
   sectionSubject    SectionSubject?
 
+  @@unique([sortOrder], map: "uq_courses_sort_order")
   @@index([status])
   @@index([levelId])
   @@index([createdById])
   @@index([enrollmentFeePlanId])
   @@index([subjectId])
-  @@unique([sortOrder], map: "uq_courses_sort_order")
   @@map("courses")
 }
 
@@ -555,6 +558,8 @@ model CourseSyllabusItem {
   lessons  Lesson[]
   /// MOD-20: the learners' progress on this lesson (Restrict — a lesson someone studied is unpublished, never deleted).
   progress LearningProgress[]
+  /// MOD-22: the library books the lesson is taught from (deleted with the lesson).
+  books    LearningItemBook[]
 
   @@unique([courseId, sortOrder], map: "uq_course_syllabus_items_course_order")
   /// MOD-20: the target of the composite FK that keeps `learning_progress.course_id` equal to the lesson's course.
@@ -2001,6 +2006,8 @@ model Subject {
   courses         Course[]
   /// MOD-21: the sections teaching this subject (Restrict — such a subject is deactivated, never deleted).
   sectionSubjects SectionSubject[]
+  /// MOD-22: the library books linked to this subject (the links go with it).
+  bookLinks       LibraryBookLink[]
 
   @@unique([sortOrder], map: "uq_subjects_sort_order")
   @@map("subjects")
@@ -2072,8 +2079,10 @@ model SchoolGrade {
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  createdBy User?           @relation("SchoolGradeCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdBy User?             @relation("SchoolGradeCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   sections  SchoolSection[]
+  /// MOD-22: the library books linked to this grade (the links go with it).
+  bookLinks LibraryBookLink[]
 
   @@unique([sortOrder], map: "uq_school_grades_sort_order")
   @@index([createdById])
@@ -2092,13 +2101,17 @@ model SchoolSection {
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  grade       SchoolGrade      @relation(fields: [gradeId], references: [id], onDelete: Restrict)
-  createdBy   User?            @relation("SchoolSectionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  members     SectionStudent[] @relation("SectionStudentSection")
+  grade       SchoolGrade       @relation(fields: [gradeId], references: [id], onDelete: Restrict)
+  createdBy   User?             @relation("SchoolSectionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  members     SectionStudent[]  @relation("SectionStudentSection")
   /// Memberships of other sections that ended with a transfer into this one.
-  transfersIn SectionStudent[] @relation("SectionStudentTransferredTo")
+  transfersIn SectionStudent[]  @relation("SectionStudentTransferredTo")
   subjects    SectionSubject[]
+  /// MOD-22: the library books linked to this section only (the links go with it).
+  bookLinks   LibraryBookLink[]
 
+  /// MOD-22: the target of the composite FK that keeps a book link's section inside its grade.
+  @@unique([id, gradeId], map: "uq_school_sections_id_grade")
   @@index([gradeId])
   @@index([createdById])
   @@map("school_sections")
@@ -2160,4 +2173,113 @@ model SectionSubject {
   @@index([classId, courseId])
   @@index([createdById])
   @@map("section_subjects")
+}
+
+// ---------------------------------------------------------------------------
+// MOD-22 — the curriculum library (roadmap §4t; decisions D-R181..D-R188).
+// One row per textbook, linked to subjects × grades (× one section), and the
+// books a lesson is taught from. A book is a LINK to the file its official
+// source publishes: nothing is copied or re-hosted (D-R181). Teachers and
+// learners see published books only (D-R183).
+// ---------------------------------------------------------------------------
+
+/// The review state of a library book (D-R183): imported and hand-added books start as drafts.
+enum LibraryBookStatus {
+  draft
+  published
+  archived
+
+  @@map("library_book_status")
+}
+
+/// One textbook (one part of it), however many subjects, grades and sections use it (D-R182).
+model LibraryBook {
+  id            String            @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  /// Localized title `{ ar, en?, tr? }` (D1); `ar` is required (CHECK in SQL).
+  title         Json
+  /// «الجزء» 1..20; null = a book in one part.
+  part          Int?              @db.SmallInt
+  /// «الطبعة» as the book or its source states it; null = not stated.
+  edition       String?           @db.VarChar(100)
+  /// The curriculum the book belongs to, as a label («منهج عدن»); null = not stated.
+  curriculum    String?           @db.VarChar(100)
+  /// The official publisher or office the book comes from.
+  sourceName    String?           @map("source_name") @db.VarChar(200)
+  /// The page of the official source that lists the book (https).
+  sourceUrl     String?           @map("source_url")
+  /// The book's own file at its source (https) — what teachers and learners open; never copied (D-R181).
+  fileUrl       String?           @map("file_url")
+  pageCount     Int?              @map("page_count") @db.SmallInt
+  /// What is known of the right to re-publish the file; the library links to the source, it does not re-host.
+  rightsNote    String?           @map("rights_note")
+  /// The office's notes from the review (never shown to learners).
+  notes         String?
+  status        LibraryBookStatus @default(draft)
+  /// The catalog entry the book was imported from (`library.catalog.ts`): an entry is imported once.
+  importKey     String?           @unique(map: "uq_library_books_import_key") @map("import_key") @db.VarChar(80)
+  /// Set exactly while the book is published (CHECK in SQL).
+  publishedAt   DateTime?         @map("published_at") @db.Timestamptz(6)
+  publishedById String?           @map("published_by") @db.Uuid
+  createdById   String?           @map("created_by") @db.Uuid
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  publishedBy User?              @relation("LibraryBookPublishedBy", fields: [publishedById], references: [id], onDelete: SetNull)
+  createdBy   User?              @relation("LibraryBookCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  links       LibraryBookLink[]
+  /// The lessons taught from the book (Restrict — a book a lesson uses is archived, never deleted).
+  lessonRefs  LearningItemBook[]
+
+  @@index([publishedById])
+  @@index([createdById])
+  @@map("library_books")
+}
+
+/// A book used by a subject in a grade — in every section of the grade, or in one section only (D-R182). The same
+/// book linked to two subjects is one book and two links (the Quran and Islamic Education book of the early grades).
+model LibraryBookLink {
+  id        String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  bookId    String   @map("book_id") @db.Uuid
+  subjectId String   @map("subject_id") @db.Uuid
+  gradeId   String   @map("grade_id") @db.Uuid
+  /// null = every section of the grade; set = this section only, which belongs to the grade (composite FK).
+  sectionId String?  @map("section_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  book    LibraryBook    @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  subject Subject        @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  grade   SchoolGrade    @relation(fields: [gradeId], references: [id], onDelete: Cascade)
+  section SchoolSection? @relation(fields: [sectionId, gradeId], references: [id, gradeId], onDelete: Cascade)
+
+  /// NULLS NOT DISTINCT in SQL: a book is linked once to a subject of a grade, and once to each of its sections.
+  @@unique([bookId, subjectId, gradeId, sectionId], map: "uq_library_book_links_target")
+  @@index([subjectId, gradeId])
+  @@index([gradeId])
+  @@index([sectionId, gradeId])
+  @@map("library_book_links")
+}
+
+/// A book a lesson is taught from: the unit or chapter and the pages, and whether learners see it (D-R185).
+model LearningItemBook {
+  id                String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  syllabusItemId    String   @map("syllabus_item_id") @db.Uuid
+  bookId            String   @map("book_id") @db.Uuid
+  /// «الوحدة / الفصل» as the teacher names it; null = not named.
+  unit              String?  @db.VarChar(200)
+  /// The pages of the book, 1..5000; `page_to` only with `page_from`, never before it (CHECK in SQL).
+  pageFrom          Int?     @map("page_from") @db.SmallInt
+  pageTo            Int?     @map("page_to") @db.SmallInt
+  /// false = a reference for the teacher only.
+  visibleToLearners Boolean  @default(true) @map("visible_to_learners")
+  /// Position in the lesson's list (0 first).
+  sortOrder         Int      @map("sort_order") @db.SmallInt
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  item CourseSyllabusItem @relation(fields: [syllabusItemId], references: [id], onDelete: Cascade)
+  book LibraryBook        @relation(fields: [bookId], references: [id], onDelete: Restrict)
+
+  @@unique([syllabusItemId, sortOrder], map: "uq_learning_item_books_item_order")
+  @@index([bookId])
+  @@map("learning_item_books")
 }

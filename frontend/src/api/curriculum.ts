@@ -12,6 +12,7 @@
 import { COURSES_PATH } from './courses'
 import { apiRequest } from './client'
 import type { Caption, CompletionMode, LearningItemKind, LessonContent, LessonResource } from './learning'
+import type { LessonBook } from './library'
 import type { LocalizedLabel } from './users'
 
 /** Mirrors of the server limits: at most 50 levels and 200 lessons, a lesson at most a day (1440 minutes), 20 resources. */
@@ -57,6 +58,8 @@ export interface CurriculumItem {
   progressCount: number
   /** The class sessions that cover it: the non-cancelled MOD-06 lessons of every class of the course linked to it (LRN-T06, D-R143). */
   sessionCount: number
+  /** MOD-22 (D-R185): the library books the lesson is taught from, in order; absent from an older server. */
+  books?: LessonBook[]
   updatedAt: string
 }
 

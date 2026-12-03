@@ -22,6 +22,7 @@ import type { LocalizedText } from '../authorization/localized-text.js';
 import { rawBoolean, rawNumber } from '../courses/courses.validation.js';
 import { SYLLABUS_ITEMS_MAX, SYLLABUS_MINUTES_MAX } from '../courses/syllabus.dto.js';
 import type { LearningItemKind } from '../generated/prisma/client.js';
+import { LessonBookDto } from '../library/library.dto.js';
 import { LocalizedTextDto } from '../roles/roles.dto.js';
 import { LEARNING_ITEM_KINDS, RESOURCES_MAX } from './learning.content.js';
 import type { CompletionMode } from './learning.content.js';
@@ -259,6 +260,9 @@ export class CurriculumItemDto {
 
   @ApiProperty({ type: 'integer', description: 'D-R143: the non-cancelled class sessions (MOD-06 lessons) linked to this lesson, in every class of the course' })
   sessionCount: number;
+
+  @ApiProperty({ type: () => [LessonBookDto], description: 'MOD-22 (D-R185): the library books the lesson is taught from, in order — unit, pages and whether learners see each; [] = none (API-361 changes them)' })
+  books: LessonBookDto[];
 
   @ApiProperty({ description: 'ISO 8601' })
   updatedAt: string;

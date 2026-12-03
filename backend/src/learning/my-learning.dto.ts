@@ -17,6 +17,7 @@ import { EXAM_STATUSES, EXAM_TYPES } from '../exams/exams.dto.js';
 import type { AssignmentStatus, AttendanceStatus, ClassStatus, DeliveryMode, ExamStatus, ExamType, LearningItemKind, LessonStatus } from '../generated/prisma/client.js';
 import { ATTENDANCE_STATUSES } from '../lessons/attendance.dto.js';
 import { DELIVERY_MODES, LESSON_STATUSES } from '../lessons/lessons.dto.js';
+import { LearningItemBookDto } from '../library/library.dto.js';
 import { LocalizedTextDto } from '../roles/roles.dto.js';
 import { SCHOOL_SCOPES } from '../school/school.policy.js';
 import type { SchoolScope } from '../school/school.policy.js';
@@ -643,6 +644,12 @@ export class LearningItemDto {
 
   @ApiProperty({ type: () => [MyLearningResourceDto] })
   resources: MyLearningResourceDto[];
+
+  @ApiProperty({
+    type: () => [LearningItemBookDto],
+    description: 'MOD-22 (D-R185): the published library books the lesson is taught from and shows to learners — unit, pages and where the book opens at its source; [] = none',
+  })
+  books: LearningItemBookDto[];
 
   @ApiProperty()
   isRequired: boolean;
