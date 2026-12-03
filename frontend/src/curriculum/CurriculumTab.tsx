@@ -21,6 +21,7 @@
 // lesson names the class sessions linked to it (`sessionCount`, D-R143).
 import {
   ArrowDownOutlined,
+  BookOutlined,
   ArrowUpOutlined,
   CloudUploadOutlined,
   DeleteOutlined,
@@ -72,17 +73,20 @@ import {
   withItem,
 } from './curriculum.plan'
 import type { CurriculumDraft, DraftProblem, LessonDraft, LessonPatch, LevelDraft, LevelPatch } from './curriculum.plan'
+import { LessonBooksModal } from '../library/LessonBooksModal'
 import { LessonContentModal } from './LessonContentModal'
 
 interface CurriculumTabProps {
   courseId: string
   /** Whether the structure differs from the stored one (KI-054): the course drawer then keeps Escape and a mask click from dropping it. */
   onUnsavedChange?: (unsaved: boolean) => void
+  /** MOD-22: the course is the curriculum of a school subject — each saved lesson offers its library books (API-360/361). */
+  withBooks?: boolean
 }
 
 type Notice = { type: 'error' | 'warning'; text: string }
 
-export function CurriculumTab({ courseId, onUnsavedChange }: CurriculumTabProps) {
+export function CurriculumTab({ courseId, onUnsavedChange, withBooks = false }: CurriculumTabProps) {
   const { t } = useTranslation()
   const { message } = App.useApp()
   const [saved, setSaved] = useState<Curriculum | null>(null)
@@ -95,6 +99,8 @@ export function CurriculumTab({ courseId, onUnsavedChange }: CurriculumTabProps)
   /** Lessons the server refused to delete (409 lesson_has_progress): marked until the next save. */
   const [refused, setRefused] = useState<ReadonlySet<string>>(() => new Set())
   const [contentItem, setContentItem] = useState<{ item: CurriculumItem; title: string } | null>(null)
+  // MOD-22: the lesson whose books are being chosen (API-360/361).
+  const [booksItem, setBooksItem] = useState<{ item: CurriculumItem; title: string } | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -208,6 +214,7 @@ export function CurriculumTab({ courseId, onUnsavedChange }: CurriculumTabProps)
         onSave={() => void save()}
         onDiscard={discard}
         onOpenContent={(item, title) => setContentItem({ item, title })}
+        onOpenBooks={withBooks ? (item, title) => setBooksItem({ item, title }) : undefined}
       />
       {contentItem ? (
         <LessonContentModal
@@ -221,6 +228,19 @@ export function CurriculumTab({ courseId, onUnsavedChange }: CurriculumTabProps)
             setContentItem(null)
           }}
           onClose={() => setContentItem(null)}
+        />
+      ) : null}
+      {booksItem ? (
+        <LessonBooksModal
+          key={booksItem.item.id}
+          courseId={courseId}
+          item={booksItem.item}
+          title={booksItem.title}
+          onSaved={(books) => {
+            setSaved((current) => (current ? withItem(current, { ...booksItem.item, books }) : current))
+            setBooksItem(null)
+          }}
+          onClose={() => setBooksItem(null)}
         />
       ) : null}
     </>
@@ -334,9 +354,10 @@ interface CurriculumEditorProps {
   onSave: () => void
   onDiscard: () => void
   onOpenContent: (item: CurriculumItem, title: string) => void
+  onOpenBooks: ((item: CurriculumItem, title: string) => void) | undefined
 }
 
-function CurriculumEditor({ saved, draft, unsaved, saving, showErrors, refused, notice, onNoticeClose, edit, onSave, onDiscard, onOpenContent }: CurriculumEditorProps) {
+function CurriculumEditor({ saved, draft, unsaved, saving, showErrors, refused, notice, onNoticeClose, edit, onSave, onDiscard, onOpenContent, onOpenBooks }: CurriculumEditorProps) {
   const { t } = useTranslation()
   const { language } = useLocalized()
   const { token } = theme.useToken()
@@ -383,6 +404,7 @@ function CurriculumEditor({ saved, draft, unsaved, saving, showErrors, refused, 
         onMoveTo={(target) => edit((current) => moveLessonTo(current, lesson.key, target))}
         onRemove={() => edit((current) => removeLesson(current, lesson.key))}
         onOpenContent={item ? () => onOpenContent(item, localizedLabel(localizedOf(lesson.titleAr, lesson.titleEn) ?? item.title, language)) : undefined}
+        onOpenBooks={item && onOpenBooks ? () => onOpenBooks(item, localizedLabel(localizedOf(lesson.titleAr, lesson.titleEn) ?? item.title, language)) : undefined}
       />
     )
   }
@@ -646,9 +668,11 @@ interface LessonEditorProps {
   onRemove: () => void
   /** Present for a saved lesson only: a new one gets its content once the structure is saved. */
   onOpenContent: (() => void) | undefined
+  /** MOD-22: present for a saved lesson only — the books it is taught from. */
+  onOpenBooks: (() => void) | undefined
 }
 
-function LessonEditor({ lesson, item, number, first, last, groupKey, moveTargets, blocked, refused, problemText, onChange, onMove, onMoveTo, onRemove, onOpenContent }: LessonEditorProps) {
+function LessonEditor({ lesson, item, number, first, last, groupKey, moveTargets, blocked, refused, problemText, onChange, onMove, onMoveTo, onRemove, onOpenContent, onOpenBooks }: LessonEditorProps) {
   const { t } = useTranslation()
   const { token } = theme.useToken()
   const id = (name: string) => `curriculum-${lesson.key}-${name}`
@@ -696,6 +720,12 @@ function LessonEditor({ lesson, item, number, first, last, groupKey, moveTargets
         </Space>
         <Space size={4} wrap>
           {onOpenContent ? contentButton : <Tooltip title={t('curriculum.lesson.contentNeedsSave')}>{contentButton}</Tooltip>}
+          {onOpenBooks ? (
+            <Button size="small" icon={<BookOutlined />} onClick={onOpenBooks}>
+              {t('library.lessonBooks.button')}
+              {(item?.books?.length ?? 0) > 0 ? ` (${item!.books!.length})` : ''}
+            </Button>
+          ) : null}
           <Button size="small" icon={<ArrowUpOutlined />} aria-label={t('curriculum.lesson.moveUp')} disabled={first} onClick={() => onMove(-1)} />
           <Button size="small" icon={<ArrowDownOutlined />} aria-label={t('curriculum.lesson.moveDown')} disabled={last} onClick={() => onMove(1)} />
           <Button

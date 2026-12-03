@@ -16,6 +16,7 @@ import { publicHome } from './en/publicHome'
 import { homepageImages } from './en/homepageImages'
 import { myStudents } from './en/teaching'
 import { classPage } from './en/classPage'
+import { library } from './en/library'
 import { school } from './en/school'
 
 export const en: Translation = {
@@ -4628,6 +4629,8 @@ export const en: Translation = {
   classPage,
   // MOD-21: the school.
   school,
+  // MOD-22: the curriculum library.
+  library,
   // MOD-19 (roadmap §4p): the catalog, «my courses» and the office's enrollment requests.
   catalog,
   myCourses,

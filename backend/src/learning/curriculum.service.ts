@@ -9,6 +9,8 @@ import { canManageCourses, MANAGE_COURSES_PERMISSION } from '../courses/courses.
 import { COURSES_ENTITY_TYPE } from '../courses/courses.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { canonicalJson } from '../grades/gradebook.calc.js';
+import { lessonBooksOf, toLessonBookDto } from '../library/library.read.js';
+import type { LessonBookRow } from '../library/library.read.js';
 import { EMPTY_BATCH, NotificationsService } from '../notifications/notifications.service.js';
 import type { NotificationBatch } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -68,7 +70,7 @@ function requestedItem(item: CurriculumItemInputDto): RequestedItem {
   };
 }
 
-function toItemDto(row: ItemRow, progressCount: number, sessionCount: number): CurriculumItemDto {
+function toItemDto(row: ItemRow, progressCount: number, sessionCount: number, books: readonly LessonBookRow[]): CurriculumItemDto {
   const content = readLessonContent(row.kind, row.content);
   return {
     id: row.id,
@@ -85,6 +87,7 @@ function toItemDto(row: ItemRow, progressCount: number, sessionCount: number): C
     durationSeconds: displayDurationSecondsOf(row.kind, content, row.estimatedMinutes),
     progressCount,
     sessionCount,
+    books: books.map(toLessonBookDto),
     updatedAt: row.updatedAt.toISOString(),
   };
 }
@@ -344,7 +347,8 @@ export class CurriculumService {
       }
       const progressCount = await tx.learningProgress.count({ where: { syllabusItemId: itemId } });
       const sessionCount = await tx.lesson.count({ where: { syllabusItemId: itemId, status: { not: 'cancelled' } } });
-      return toItemDto(current, progressCount, sessionCount);
+      const books = (await lessonBooksOf(tx, [itemId])).get(itemId) ?? [];
+      return toItemDto(current, progressCount, sessionCount, books);
     });
   }
 
@@ -367,8 +371,12 @@ export class CurriculumService {
       db,
       items.map((item) => item.id),
     );
+    const booksByItem = await lessonBooksOf(
+      db,
+      items.map((item) => item.id),
+    );
     const groups = buildCurriculum(sections, items, { learner: false });
-    const itemDto = (row: ItemRow) => toItemDto(row, progressByItem.get(row.id) ?? 0, sessionsByItem.get(row.id) ?? 0);
+    const itemDto = (row: ItemRow) => toItemDto(row, progressByItem.get(row.id) ?? 0, sessionsByItem.get(row.id) ?? 0, booksByItem.get(row.id) ?? []);
     return {
       courseId: course.id,
       courseCode: course.code,

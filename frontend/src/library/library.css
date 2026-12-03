@@ -1,0 +1,10 @@
+/* MOD-22 — the curriculum library. */
+.library-manager .ant-segmented {
+  align-self: flex-start;
+}
+
+.library-lesson-book {
+  border: 1px solid var(--ant-color-border-secondary, #f0f0f0);
+  border-radius: 8px;
+  padding: 10px 12px;
+}

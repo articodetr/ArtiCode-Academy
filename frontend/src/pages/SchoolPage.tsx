@@ -16,19 +16,22 @@ import { useSubjects } from '../courses/useSubjects'
 import { useLoad } from '../dashboard/useLoad'
 import { useLocalized } from '../i18n/useLocalized'
 import { Count, LoadFailure, SchoolHeading } from '../school/SchoolParts'
+import { LibraryManager } from '../library/LibraryManager'
 import { GradeModal } from '../school/SchoolUnitModals'
 import { TAB_PARAM, gradePagePath, schoolFailureKey, tabOf } from '../school/school.view'
 import { localizedLabel } from '../users/users.format'
 import '../school/school.css'
 
-const TABS = ['grades', 'subjects'] as const
+const TABS = ['grades', 'subjects', 'library'] as const
 
 export function SchoolPage() {
   const { t } = useTranslation()
   const { hasPermission } = useAuth()
   const [params, setParams] = useSearchParams()
   const managesSubjects = hasPermission('courses.manage')
-  const tab = managesSubjects ? tabOf(params.get(TAB_PARAM), TABS) : 'grades'
+  const requested = tabOf(params.get(TAB_PARAM), TABS)
+  // The subjects need `courses.manage`; the library (MOD-22) belongs to whoever builds the school.
+  const tab = requested === 'subjects' && !managesSubjects ? 'grades' : requested
   // Moved by every write of either tab, so the counts above follow.
   const [version, setVersion] = useState(0)
   const changed = () => setVersion((value) => value + 1)
@@ -38,19 +41,16 @@ export function SchoolPage() {
     <div className="school-admin">
       <SchoolHeading title={t('school.title')} subtitle={t('school.subtitle')} crumbs={[{ title: t('school.title') }]} />
       <OverviewStats overview={overview.data} loading={overview.loading} />
-      {managesSubjects ? (
-        <Tabs
-          className="school-admin-tabs"
-          activeKey={tab}
-          onChange={(key) => setParams(key === 'grades' ? {} : { [TAB_PARAM]: key }, { replace: true })}
-          items={[
-            { key: 'grades', label: t('school.tabs.grades'), children: <GradesTab onChanged={changed} /> },
-            { key: 'subjects', label: t('school.tabs.subjects'), children: <SubjectsTab onChanged={changed} /> },
-          ]}
-        />
-      ) : (
-        <GradesTab onChanged={changed} />
-      )}
+      <Tabs
+        className="school-admin-tabs"
+        activeKey={tab}
+        onChange={(key) => setParams(key === 'grades' ? {} : { [TAB_PARAM]: key }, { replace: true })}
+        items={[
+          { key: 'grades', label: t('school.tabs.grades'), children: <GradesTab onChanged={changed} /> },
+          ...(managesSubjects ? [{ key: 'subjects', label: t('school.tabs.subjects'), children: <SubjectsTab onChanged={changed} /> }] : []),
+          { key: 'library', label: t('library.tab'), children: <LibraryManager /> },
+        ]}
+      />
     </div>
   )
 }

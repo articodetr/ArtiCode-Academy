@@ -5,6 +5,7 @@
 // with an own active or completed enrollment (D-R132), and is the only
 // authority on progress (D-R133): nothing here is computed or stored locally.
 import { apiRequest } from './client'
+import type { LearningItemBook } from './library'
 import type { SchoolScope } from './school'
 import type { LocalizedLabel } from './users'
 
@@ -260,6 +261,8 @@ export interface LearningItem {
   kind: LearningItemKind
   content: LessonContent | null
   resources: LessonResource[]
+  /** MOD-22 (D-R185): the published library books the lesson is taught from and shows to learners; absent from an older server and from the preview. */
+  books?: LearningItemBook[]
   isRequired: boolean
   estimatedMinutes: number | null
   durationSeconds: number | null

@@ -10,6 +10,7 @@ import { ar } from '../i18n/ar'
 import { COURSE_ID, COURSE_MANAGER_PERMISSIONS } from '../test/courses'
 import { ITEM_IDS, SECTION_IDS, makeCurriculum } from '../test/curriculum'
 import { jsonResponse, mockFetch } from '../test/http'
+import { makeAvailableBook, makeLessonBook } from '../test/library'
 import { makeAuth, makeUser, renderWithProviders } from '../test/render'
 import { CurriculumTab } from './CurriculumTab'
 
@@ -75,6 +76,8 @@ describe('CurriculumTab (MOD-20)', () => {
     expect(saveButton()).toBeDisabled()
     expect(calls).toEqual([{ method: 'GET', url: `/api/courses/${COURSE_ID}/curriculum`, body: undefined }])
     expect(lastReport(onUnsavedChange)).toBe(false)
+    // The books of a lesson belong to a school subject's curriculum only (MOD-22): the course drawer has no button.
+    expect(screen.queryByText(ar.library.lessonBooks.button)).not.toBeInTheDocument()
   })
 
   it('adds a level and a lesson in it and saves the whole structure in ONE PUT with the exact body', async () => {
@@ -373,6 +376,42 @@ describe('CurriculumTab (MOD-20)', () => {
     fireEvent.click(within(lessonsOf(levels()[0]!)[0]!).getByLabelText(ar.curriculum.lesson.fields.required))
     expect(preview()).toHaveAttribute('href', `/learn/${COURSE_ID}/preview`)
     expect(screen.queryByTestId('curriculum-preview-hint')).not.toBeInTheDocument()
+  })
+
+  it('MOD-22 (TEST-383) — with books on, a saved lesson opens «كتب الدرس», saves its list in ONE PUT and shows the count; the structure stays saved', async () => {
+    const calls: Call[] = []
+    const booksPath = `/api/courses/${COURSE_ID}/curriculum/books`
+    const itemBooksPath = `/api/courses/${COURSE_ID}/curriculum/items/${ITEM_IDS[2]}/books`
+    mockFetch((url, init) => {
+      const method = init?.method ?? 'GET'
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined
+      calls.push({ method, url, body })
+      if (method === 'GET' && url === booksPath) return jsonResponse(200, { courseId: COURSE_ID, school: { subjectId: 's', gradeId: 'g', sectionId: 'x' }, books: [makeAvailableBook()] })
+      if (method === 'GET') return jsonResponse(200, makeCurriculum())
+      if (method === 'PUT' && url === itemBooksPath) return jsonResponse(200, { itemId: ITEM_IDS[2], books: [makeLessonBook({ unit: null, pageFrom: null, pageTo: null })] })
+      return jsonResponse(500, { statusCode: 500, message: 'unexpected' })
+    })
+    renderWithProviders(<CurriculumTab courseId={COURSE_ID} onUnsavedChange={vi.fn()} withBooks />, {
+      auth: makeAuth({ user: makeUser({ permissions: COURSE_MANAGER_PERMISSIONS }) }),
+      route: '/courses',
+    })
+    await screen.findByText('المستوى الأول — البداية', HEADING)
+    // A new, unsaved lesson has no books button: its id does not exist yet.
+    fireEvent.click(within(levels()[1]!).getByText(ar.curriculum.lesson.add).closest('button')!)
+    expect(within(lessonsOf(levels()[1]!)[1]!).queryByText(ar.library.lessonBooks.button)).not.toBeInTheDocument()
+    fireEvent.click(within(lessonsOf(levels()[1]!)[1]!).getByLabelText(ar.curriculum.lesson.remove))
+
+    fireEvent.click(within(lessonsOf(levels()[1]!)[0]!).getByText(ar.library.lessonBooks.button).closest('button')!)
+    const dialog = (await screen.findByText(`${ar.library.lessonBooks.title} — الحلقات`)).closest('[role="dialog"]') as HTMLElement
+    await within(dialog).findByText(ar.library.lessonBooks.intro)
+    fireEvent.click(within(dialog).getByText(ar.library.lessonBooks.add).closest('button')!)
+    fireEvent.mouseDown(within(within(dialog).getByTestId('lesson-book-row')).getByRole('combobox'))
+    fireEvent.click((await screen.findAllByText('القرآن الكريم والتربية الإسلامية — الجزء 1', { selector: '.ant-select-item-option-content' })).at(-1)!)
+    fireEvent.click(within(dialog).getByText(ar.library.lessonBooks.save).closest('button')!)
+
+    expect(await within(lessonsOf(levels()[1]!)[0]!).findByText(`${ar.library.lessonBooks.button} (1)`, undefined, SLOW)).toBeInTheDocument()
+    expect(puts(calls)).toEqual([{ method: 'PUT', url: itemBooksPath, body: { books: [{ bookId: makeAvailableBook().id, unit: null, pageFrom: null, pageTo: null, visibleToLearners: true }] } }])
+    expect(saveButton()).toBeDisabled()
   })
 
   it('shows a teacher (canManage false) the curriculum read-only, without any editor', async () => {

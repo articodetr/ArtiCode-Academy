@@ -30,6 +30,7 @@ import { publicHome } from './ar/publicHome'
 import { homepageImages } from './ar/homepageImages'
 import { myStudents } from './ar/teaching'
 import { classPage } from './ar/classPage'
+import { library } from './ar/library'
 import { school } from './ar/school'
 
 export const ar = {
@@ -77,6 +78,8 @@ export const ar = {
   classPage,
   // MOD-21: the school.
   school,
+  // MOD-22: the curriculum library.
+  library,
   // MOD-19 (roadmap §4p): the catalog, «my courses» and the office's enrollment requests.
   catalog,
   myCourses,

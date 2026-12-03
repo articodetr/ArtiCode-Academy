@@ -4,13 +4,14 @@
 // covers the lesson (D-R136 — they stay MOD-08/MOD-09 work: the learner opens
 // them from «my assignments» and «my exams»; they are never part of the
 // lesson's progress).
-import { LinkOutlined } from '@ant-design/icons'
+import { BookOutlined, LinkOutlined } from '@ant-design/icons'
 import { Tag } from 'antd'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import type { LearningItem } from '../api/learning'
 import { useLocalized } from '../i18n/useLocalized'
+import { bookLabel, pagesLabel } from '../library/library.format'
 import { formatLessonDateTime } from '../lessons/lessons.format'
 import { formatDateTime, localizedLabel } from '../users/users.format'
 import { isHttpsUrl } from './learn.format'
@@ -38,12 +39,47 @@ export function LessonSections({ item, examZone, showExams = true }: { item: Lea
   const { language } = useLocalized()
   const description = item.description ? localizedLabel(item.description, language) : ''
   const resources = item.resources.filter((resource) => isHttpsUrl(resource.url))
+  // MOD-22: the textbook the lesson is taught from — the published books the server shows to learners.
+  const books = item.books ?? []
 
   return (
     <>
       {description.trim() ? (
         <Section title={t('learn.sections.overview')}>
           <PlainText text={description} />
+        </Section>
+      ) : null}
+      {books.length > 0 ? (
+        <Section title={t('library.learner.section')}>
+          <ul className="learn-list">
+            {books.map((book, index) => {
+              const pages = pagesLabel(book.pageFrom, book.pageTo, t)
+              const url = book.url && isHttpsUrl(book.url) ? book.url : null
+              return (
+                <li key={`${index}:${book.url ?? ''}`} className="learn-list__row learn-book">
+                  <div className="learn-list__main">
+                    <strong>
+                      <bdi dir="auto">{bookLabel(book, language, t)}</bdi>
+                    </strong>
+                    {book.unit || pages || book.edition ? (
+                      <span className="learn-muted">
+                        {[book.unit ? t('library.learner.unit', { unit: book.unit }) : null, pages, book.edition ? t('library.learner.edition', { edition: book.edition }) : null]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
+                    ) : null}
+                  </div>
+                  {url ? (
+                    <a className="learn-resource" href={url} target="_blank" rel="noopener noreferrer">
+                      <BookOutlined aria-hidden />
+                      <span>{t('library.actions.open')}</span>
+                      <span className="learn-sr-only"> {t('learn.lesson.newTab')}</span>
+                    </a>
+                  ) : null}
+                </li>
+              )
+            })}
+          </ul>
         </Section>
       ) : null}
       {resources.length > 0 ? (

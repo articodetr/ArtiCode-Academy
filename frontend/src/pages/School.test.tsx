@@ -81,6 +81,19 @@ describe('«الفصول الدراسية» — the grades (TEST-363)', () => {
     expect(writes()).toEqual([])
   })
 
+  it('opens «مكتبة المناهج» (MOD-22, TEST-383) from its tab for whoever builds the school', async () => {
+    const { writes } = mockApi({
+      'GET /api/school/overview': OVERVIEW,
+      'GET /api/school/grades': { items: [] },
+      'GET /api/subjects': { items: [] },
+      'GET /api/library/books': { items: [] },
+    })
+    renderWithProviders(<SchoolPage />, { auth: admin(), route: '/school?tab=library' })
+    expect(await screen.findByText(ar.library.empty)).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: ar.library.tab })).toHaveAttribute('aria-selected', 'true')
+    expect(writes()).toEqual([])
+  })
+
   it('shows the counts and a card per grade with its sections and students, and creates a grade from a name', async () => {
     const answers: Answers = {
       'GET /api/school/overview': OVERVIEW,
