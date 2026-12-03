@@ -1,5 +1,5 @@
-// Pure rules of the learner's courses (J-F64; since J-F67 shown on «دوراتي» — /my-classes — and since MOD-21 on a
-// subject page of «مدرستي»): which courses the learner studies, a course's counts, the lessons of a course as its panel
+// Pure rules of the learner's courses (J-F64; since J-F67 shown on «دوراتي» — /my-classes — and since MOD-21 for a
+// subject of «مدرستي», under its cards since CH-0403): which courses the learner studies, a course's counts, the lessons of a course as its panel
 // shows them, and what a row offers. Every count and state is the server's (D-R133). Since CH-0402 «دروسي» is no
 // longer a student's page, so the summary counts and the single list of every course's lessons it used are gone.
 // Unit-tested in hub.view.test.ts.

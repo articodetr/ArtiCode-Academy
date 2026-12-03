@@ -237,9 +237,9 @@ export const school = {
     progress: 'Your progress',
     open: 'Open subject',
     openSubject: 'Open {{name}}',
+    select: 'Show the lessons of {{name}}',
     back: 'Back to “My School”',
     notFound: 'This subject is not one of your section’s subjects now.',
-    teacher: 'Teacher: {{name}}',
     tabs: { lessons: 'Lessons and exams', grades: 'My grades' },
     grades: {
       empty: 'No published grades in this subject yet',

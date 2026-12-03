@@ -15,8 +15,48 @@ export const sectionPagePath = (sectionId: string, tab?: SectionTab) =>
 /** A subject of a section as the office opens it, and as its teacher does. */
 export const subjectPagePath = (sectionSubjectId: string) => `${SCHOOL_PAGE_PATH}/subjects/${encodeURIComponent(sectionSubjectId)}`
 export const teachingSubjectPath = (sectionSubjectId: string) => `${TEACHING_PAGE_PATH}/${encodeURIComponent(sectionSubjectId)}`
-/** A subject of the student's own section. */
-export const mySchoolSubjectPath = (sectionSubjectId: string) => `${MY_SCHOOL_PAGE_PATH}/${encodeURIComponent(sectionSubjectId)}`
+/** The query parameter of «مدرستي» that names the chosen subject (a section subject's id — API-341's `id`). */
+export const SUBJECT_PARAM = 'subject'
+/** The parameters HubLessons writes when it opens a lesson (the same names as `COURSE_PARAM`/`LESSON_PARAM` of hub.view.ts). */
+const COURSE_QUERY = 'course'
+const LESSON_QUERY = 'lesson'
+
+/**
+ * «مدرستي» with one subject of the student's own section chosen (CH-0403): its lessons show below the cards, on the page
+ * itself. `lesson` also opens one of its lessons in the popup (`?course=…&lesson=…` — HubLessons). The former page of a
+ * subject, `/my-school/<id>`, redirects here (MySchoolSubjectRedirect).
+ */
+export function mySchoolSubjectPath(sectionSubjectId: string, lesson?: { courseId: string; lessonId: string | null }): string {
+  const params = new URLSearchParams({ [SUBJECT_PARAM]: sectionSubjectId })
+  if (lesson) {
+    params.set(COURSE_QUERY, lesson.courseId)
+    if (lesson.lessonId) params.set(LESSON_QUERY, lesson.lessonId)
+  }
+  return `${MY_SCHOOL_PAGE_PATH}?${params.toString()}`
+}
+
+/**
+ * The address the former page of a subject (`/my-school/<id>[?…]`) moves to: «مدرستي» with the subject chosen and every
+ * other parameter kept (a lesson the old address opened stays open).
+ */
+export function mySchoolRedirectPath(sectionSubjectId: string, search: string): string {
+  const params = new URLSearchParams({ [SUBJECT_PARAM]: sectionSubjectId })
+  for (const [key, value] of new URLSearchParams(search)) {
+    if (key !== SUBJECT_PARAM) params.append(key, value)
+  }
+  return `${MY_SCHOOL_PAGE_PATH}?${params.toString()}`
+}
+
+/**
+ * The subject «مدرستي» shows below its cards: the one `?subject=` names; without it, the one whose hidden course
+ * `?course=` names (an address that opened a lesson); null when neither names one of the student's subjects.
+ */
+export function chosenSubjectOf<T extends { id: string; courseId: string }>(subjects: readonly T[], params: URLSearchParams): T | null {
+  const id = params.get(SUBJECT_PARAM)
+  if (id) return subjects.find((subject) => subject.id === id) ?? null
+  const courseId = params.get(COURSE_QUERY)
+  return courseId ? (subjects.find((subject) => subject.courseId === courseId) ?? null) : null
+}
 
 /** The query parameter that remembers the open tab. */
 export const TAB_PARAM = 'tab'

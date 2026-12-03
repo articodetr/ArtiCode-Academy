@@ -23,7 +23,7 @@ function render(route: string) {
     auth: student(),
     route,
     path: '/my-lessons',
-    routes: { '/schedule': <Arrived />, '/my-school/:subjectId': <Arrived />, '/my-classes': <Arrived />, '/my-classes/:classId': <Arrived /> },
+    routes: { '/schedule': <Arrived />, '/my-school': <Arrived />, '/my-classes': <Arrived />, '/my-classes/:classId': <Arrived /> },
   })
 }
 
@@ -72,7 +72,7 @@ describe('StudentLessonsRedirect (CH-0402)', () => {
     // Both reads leave together.
     await waitFor(() => expect([...urls].sort()).toEqual(['/api/me/classes', '/api/me/classes?school=exclude', '/api/me/school']))
     answer(jsonResponse(200, makeMySchool()))
-    expect(await screen.findByTestId('arrived')).toHaveTextContent(`/my-school/${LINK_ID}`)
+    expect(await screen.findByTestId('arrived')).toHaveTextContent(`/my-school?subject=${LINK_ID}`)
   })
 
   it('opens the course’s panel in «دوراتي» for a course class', async () => {
@@ -106,7 +106,7 @@ describe('StudentLessonsRedirect (CH-0402)', () => {
     mockLearnerReads()
     const lessonId = '0193b000-0000-7000-8000-00000000e501'
     render(`/my-lessons?course=${SCHOOL_COURSE_ID}&lesson=${lessonId}`)
-    expect(await screen.findByTestId('arrived')).toHaveTextContent(`/my-school/${LINK_ID}?course=${SCHOOL_COURSE_ID}&lesson=${lessonId}`)
+    expect(await screen.findByTestId('arrived')).toHaveTextContent(`/my-school?subject=${LINK_ID}&course=${SCHOOL_COURSE_ID}&lesson=${lessonId}`)
   })
 
   it('opens the class’s own lessons page for a school subject «مدرستي» no longer lists', async () => {

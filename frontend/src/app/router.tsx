@@ -35,8 +35,7 @@ import { MyClassesPage } from '../pages/MyClassesPage'
 import { MyExamsPage } from '../pages/MyExamsPage'
 import { MyGradesPage } from '../pages/MyGradesPage'
 import { MyLessonsPage } from '../pages/MyLessonsPage'
-import { MySchoolPage } from '../pages/MySchoolPage'
-import { MySchoolSubjectPage } from '../pages/MySchoolSubjectPage'
+import { MySchoolPage, MySchoolSubjectRedirect } from '../pages/MySchoolPage'
 import { MySubjectsPage } from '../pages/MySubjectsPage'
 import { NotFoundPage } from '../pages/NotFoundPage'
 import { NotificationsPage } from '../pages/NotificationsPage'
@@ -150,7 +149,8 @@ const router = createBrowserRouter([
       // former page (`?section=…`, folded into «دوراتي» in J-F61) still goes there; so does /my-courses, which the stored
       // notifications of the courses link to.
       { path: 'my-school', element: <MySchoolRoute /> },
-      { path: 'my-school/:subjectId', element: guarded('mySchool', <MySchoolSubjectPage />) },
+      // CH-0403: a subject's lessons show below its card in «مدرستي» (`?subject=<id>`); its former page redirects there.
+      { path: 'my-school/:subjectId', element: <MySchoolSubjectRedirect /> },
       { path: 'my-courses', element: <ToMyClasses /> },
       // MOD-21: the school — the office's grades → sections → subjects (`classes.manage`), and a teacher's own subjects.
       { path: 'school', element: guarded('school', <SchoolPage />) },
