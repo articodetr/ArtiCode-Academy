@@ -1115,8 +1115,10 @@ a.hub-certgaps__open {
 }
 
 /* The lesson plays in a popup above the list (J-F67): the player fills it. Since J-F69 (Jallal's reference) the popup
-   is the lesson's title with «×», a card of what the lesson is, the content in its frame, the watched share and the
-   exam's state in boxes, and two round arrows beside the popup for the previous and the next lesson. */
+   is the lesson's title with «×», the content in its frame, the watched share and the exam's state in boxes, and two
+   round arrows beside the popup for the previous and the next lesson. The card of what the lesson is (the subject,
+   level, teacher, kind and time) that stood between the title and the content is gone since CH-0403: the content
+   starts right under the title. */
 .hub-player-modal .ant-modal-container {
   padding-block: 22px 26px;
   padding-inline: 26px;
@@ -1161,37 +1163,6 @@ a.hub-certgaps__open {
   display: flex;
   flex-direction: column;
   gap: 16px;
-}
-
-.hub-lesson__facts {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding-block: 16px;
-  padding-inline: 20px;
-  background: var(--hub-soft);
-  border: 1px solid var(--hub-line);
-  border-radius: 14px;
-}
-
-.hub-lesson__fact {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6px;
-  font-size: 15px;
-}
-
-.hub-lesson__fact dt {
-  font-weight: 800;
-  color: var(--hub-ink);
-}
-
-.hub-lesson__fact dd {
-  margin: 0;
-  color: var(--hub-muted);
-  overflow-wrap: anywhere;
 }
 
 /* The content in its frame: a video in the dark rounded frame of the reference. */
@@ -1349,10 +1320,6 @@ a.hub-certgaps__open {
 
   .hub-player__title {
     font-size: 19px;
-  }
-
-  .hub-lesson__facts {
-    padding-inline: 14px;
   }
 
   .hub-player__step {

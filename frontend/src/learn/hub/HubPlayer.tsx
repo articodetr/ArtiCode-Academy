@@ -2,8 +2,8 @@
 // since MOD-21 — the list of every course's lessons in «دروسي» that shared it is gone since CH-0402). Since J-F67
 // (Jallal's request) it plays in a popup above the list — closing it
 // (its button, Escape or the mask) closes the lesson and keeps the list where it was. Since J-F69 (Jallal's reference
-// of the popup) the popup's head is the lesson's title with «×», its body is HubLessonBody (a card of the course, the
-// level, the teacher, the kind and the session, then the content), and the previous and the next lesson are two round
+// of the popup) the popup's head is the lesson's title with «×», its body is HubLessonBody (the content right under the
+// title since CH-0403 — the card of the course, level, teacher, kind and session is gone), and the previous and the next lesson are two round
 // arrows on the popup's right and left (on a phone, at the bottom corners) — a step keeps the popup open and the arrow
 // focused while the next lesson loads. Everything about the lesson is the course player's own: its content,
 // completion, resources and neighbours, API-231..234; every answer is carried into the course's workspace at once

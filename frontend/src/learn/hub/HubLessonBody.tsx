@@ -1,12 +1,15 @@
-// The opened lesson inside the popup of «دوراتي» and «مدرستي» (J-F69 — Jallal's reference of the lesson popup): a card
-// of what the lesson is — «المادة» (the course), «المستوى», «المعلم» (the class's lead teacher), «نوع المحاضرة» and
-// «الموعد» (its class session, else «موعد غير محدد») —, the content in its frame (a video in the dark frame with
-// «المشاهدة المحتسبة» under it — YouTubeLesson), where the learner stands in it, with «إكمال الدرس» under a text, PDF,
-// image or file (CompletionPanel, the course player's own), a box per exam of the lesson —
-// «تم الاجتياز: …» in green once the learner's result passes it (API-121, the rule of «اختبارات الدورة»), else where it
-// stands with «ابدأ الاختبار» when the server lets them take it now — and what the lesson carries beside (description,
-// resources, assignments — LessonSections; its exams are the boxes above). The way to the previous and the next lesson
-// is the popup's side arrows (HubPlayer). Every value is the server's; nothing is computed here but which session to name.
+// The opened lesson inside the popup of «دوراتي» and «مدرستي» (J-F69 — Jallal's reference of the lesson popup): the content
+// in its frame right under the lesson's title (a video in the dark frame with «المشاهدة المحتسبة» under it —
+// YouTubeLesson), where the learner stands in it, with «إكمال الدرس» under a text, PDF, image or file (CompletionPanel,
+// the course player's own), a box per exam of the lesson — «تم الاجتياز: …» in green once the learner's result passes it
+// (API-121, the rule of «اختبارات الدورة»), else where it stands with «ابدأ الاختبار» when the server lets them take it
+// now — and what the lesson carries beside (description, resources, assignments — LessonSections; its exams are the
+// boxes above). The way to the previous and the next lesson is the popup's side arrows (HubPlayer).
+// CH-0403 (the requester's spec of 2026-12-03): the card of «المادة / المستوى / المعلم / نوع المحاضرة / الموعد» that
+// stood above the content is gone — the subject's or course's panel and its lesson list already say all of it — so the
+// content starts right under the title. Only the display went: the lesson's sessions, its level and the class's teacher
+// are still served (API-229..231) and used where they were (the timetable, the live lessons, the list's rows).
+// Every value is the server's.
 import { CheckCircleFilled, FileTextOutlined } from '@ant-design/icons'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -14,19 +17,16 @@ import type { LearningItem, MyLearningCourse, PlaybackResult, WorkspaceItemExam 
 import { useLoad } from '../../dashboard/useLoad'
 import { examGapOf, examNote } from '../../enrollments/certificateGaps'
 import { useLocalized } from '../../i18n/useLocalized'
-import { formatLessonDateTime } from '../../lessons/lessons.format'
 import { LessonExamModal } from '../../takeExam/LessonExamModal'
 import { localizedLabel } from '../../users/users.format'
 import { CompletionPanel } from '../CompletionPanel'
-import { levelName } from '../learn.format'
 import { LessonContent } from '../LessonContent'
 import { LessonSections } from '../LessonSections'
 import { readClassExams } from './classExams'
-import { lessonFormOf, lessonSessionOf, teacherNameOf } from './hubLesson.view'
 
 export interface HubLessonBodyProps {
   item: LearningItem
-  /** The lesson's course as «دوراتي» lists it (API-229): its name, its lead teacher, its student. */
+  /** The lesson's course as «دوراتي» lists it (API-229): whose student the lesson's exams are read for. */
   course: MyLearningCourse
   /** The lesson's exams with whether each was taken (API-230); empty when it has none. */
   exams: readonly WorkspaceItemExam[]
@@ -41,43 +41,8 @@ export interface HubLessonBodyProps {
 }
 
 export function HubLessonBody({ item, course, exams, classId, onComplete, onPlayback, examZone, onExamClosed }: HubLessonBodyProps) {
-  const { t } = useTranslation()
-  const { language } = useLocalized()
-  // Which session «الموعد» names is decided once per opening: a clock ticking here would move nothing the learner needs.
-  const [now] = useState(() => Date.now())
-  const session = lessonSessionOf(item.sessions, now)
-  const teacher = teacherNameOf(course)
-  const facts = 'myLessons.hub.player.facts'
-
   return (
     <div className="hub-lesson">
-      <dl className="hub-lesson__facts" aria-label={t(`${facts}.label`)}>
-        <div className="hub-lesson__fact">
-          <dt>{t(`${facts}.course`)}</dt>
-          <dd>
-            <bdi>{localizedLabel(course.course.name, language)}</bdi>
-          </dd>
-        </div>
-        {item.section.id !== null ? (
-          <div className="hub-lesson__fact">
-            <dt>{t(`${facts}.level`)}</dt>
-            <dd>{levelName(item.section, t, language)}</dd>
-          </div>
-        ) : null}
-        <div className="hub-lesson__fact">
-          <dt>{t(`${facts}.teacher`)}</dt>
-          <dd>{teacher ? <bdi>{teacher}</bdi> : t(`${facts}.noTeacher`)}</dd>
-        </div>
-        <div className="hub-lesson__fact">
-          <dt>{t(`${facts}.kind`)}</dt>
-          <dd>{t(`${facts}.kinds.${lessonFormOf(item.kind)}`)}</dd>
-        </div>
-        <div className="hub-lesson__fact">
-          <dt>{t(`${facts}.when`)}</dt>
-          <dd>{session ? formatLessonDateTime(session.startsAt, language, session.timeZone) : t(`${facts}.noDate`)}</dd>
-        </div>
-      </dl>
-
       <section className="hub-lesson__content">
         <LessonContent item={item} onPlayback={(result) => onPlayback(item.id, result)} onComplete={onComplete} />
       </section>

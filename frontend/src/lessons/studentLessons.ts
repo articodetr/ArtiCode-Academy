@@ -3,8 +3,8 @@
 // resolves what it names to the page that holds it:
 // - `?class=<classId>` (classContent.ts; the lesson notifications name it) → the class's subject or course;
 // - `?course=<courseId>[&lesson=<itemId>]` — the address the former «دروسي» gave a lesson it opened in its popup, kept in
-//   bookmarks and shared links → the same lesson, opened in its subject's page or its course's panel (both open a
-//   lesson from `?course=&lesson=` — `HubLessons`).
+//   bookmarks and shared links → the same lesson, opened in its subject's panel in «مدرستي» (`?subject=` — CH-0403) or
+//   its course's panel in «دوراتي» (both open a lesson from `?course=&lesson=` — `HubLessons`).
 // When neither holds it — a school subject that is no longer taught, a child's class — the class's own lessons page
 // (`/my-classes/:classId`) keeps its recordings, attachments and attendance within reach.
 // Pure; the component that reads the two «my …» answers is StudentLessonsRedirect.tsx. Unit-tested in studentLessons.test.ts.
@@ -71,7 +71,7 @@ export interface StudentLessonsSources {
 }
 
 /**
- * The page that holds what the address names, for a student, in this order: the subject's page in «مدرستي» when it is
+ * The page that holds what the address names, for a student, in this order: «مدرستي» with the subject chosen when it is
  * a subject of their section now taught; the course's panel in «دوراتي» when it is a standalone course of their own;
  * else the class's own lessons page (`/my-classes/:classId` — `classLessonsPath()`), which serves any enrollment the
  * caller owns: a school subject «مدرستي» no longer lists (the subject, its section or its grade was made inactive, so
@@ -93,7 +93,7 @@ export function studentLessonsTarget(query: StudentLessonsQuery, sources: Studen
   }
   if (courseId) {
     const subject = subjects.find((item) => item.courseId === courseId)
-    if (subject) return `${mySchoolSubjectPath(subject.id)}?${lessonQuery(courseId, lessonId)}`
+    if (subject) return mySchoolSubjectPath(subject.id, { courseId, lessonId })
     if (ownCourses.some((item) => item.class.course.id === courseId)) return `/my-classes?${lessonQuery(courseId, lessonId)}`
     const enrolled = sources.classes.find((item) => item.relation === 'self' && item.class.course.id === courseId)
     if (enrolled) return classLessonsPath(enrolled, sources.classes)

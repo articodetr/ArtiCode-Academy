@@ -29,7 +29,7 @@ describe('studentLessonsTarget (CH-0402)', () => {
   })
 
   it('opens the subject’s page in «مدرستي» for a class of the student’s section', () => {
-    expect(studentLessonsTarget(byClass(SCHOOL_CLASS_ID), sources(makeMySchool(), [makeMyClassItem()], [makeMyClassItem(), schoolEnrollment()]))).toBe(`/my-school/${LINK_ID}`)
+    expect(studentLessonsTarget(byClass(SCHOOL_CLASS_ID), sources(makeMySchool(), [makeMyClassItem()], [makeMyClassItem(), schoolEnrollment()]))).toBe(`/my-school?subject=${LINK_ID}`)
   })
 
   it('opens the course’s panel in «دوراتي» for a course class of the student’s own', () => {
@@ -62,7 +62,7 @@ describe('studentLessonsTarget (CH-0402)', () => {
 
   it('prefers the school subject when both answers name the class', () => {
     const both = makeMyClassItem({ class: { ...makeMyClassItem().class, id: SCHOOL_CLASS_ID } })
-    expect(studentLessonsTarget(byClass(SCHOOL_CLASS_ID), sources(makeMySchool(), [both]))).toBe(`/my-school/${LINK_ID}`)
+    expect(studentLessonsTarget(byClass(SCHOOL_CLASS_ID), sources(makeMySchool(), [both]))).toBe(`/my-school?subject=${LINK_ID}`)
   })
 
   it('falls back to the timetable for a class it cannot find', () => {
@@ -71,7 +71,7 @@ describe('studentLessonsTarget (CH-0402)', () => {
   })
 
   it('opens a lesson of the former «دروسي» popup in its subject’s page or its course’s panel', () => {
-    expect(studentLessonsTarget(byCourse(SCHOOL_COURSE_ID, LESSON_ID), sources(makeMySchool(), []))).toBe(`/my-school/${LINK_ID}?course=${SCHOOL_COURSE_ID}&lesson=${LESSON_ID}`)
+    expect(studentLessonsTarget(byCourse(SCHOOL_COURSE_ID, LESSON_ID), sources(makeMySchool(), []))).toBe(`/my-school?subject=${LINK_ID}&course=${SCHOOL_COURSE_ID}&lesson=${LESSON_ID}`)
     expect(studentLessonsTarget(byCourse(CLASS_COURSE_ID, LESSON_ID), sources(makeMySchool(), [makeMyClassItem()]))).toBe(`/my-classes?course=${CLASS_COURSE_ID}&lesson=${LESSON_ID}`)
     // A course without a lesson opens its panel.
     expect(studentLessonsTarget(byCourse(CLASS_COURSE_ID), sources(null, [makeMyClassItem()]))).toBe(`/my-classes?course=${CLASS_COURSE_ID}`)
@@ -81,7 +81,7 @@ describe('studentLessonsTarget (CH-0402)', () => {
 
   it('lets a named class win over a named course', () => {
     const query: StudentLessonsQuery = { classId: SCHOOL_CLASS_ID, courseId: CLASS_COURSE_ID, lessonId: LESSON_ID }
-    expect(studentLessonsTarget(query, sources(makeMySchool(), [makeMyClassItem()]))).toBe(`/my-school/${LINK_ID}`)
+    expect(studentLessonsTarget(query, sources(makeMySchool(), [makeMyClassItem()]))).toBe(`/my-school?subject=${LINK_ID}`)
   })
 })
 

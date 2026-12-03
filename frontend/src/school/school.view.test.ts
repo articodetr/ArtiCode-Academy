@@ -4,7 +4,24 @@ import { ApiError } from '../api/client'
 import { ar } from '../i18n/ar'
 import { en } from '../i18n/en'
 import { makeGrade, makeLink, makeSectionDetail } from '../test/school'
-import { SECTION_TABS, groupBySection, isGone, isSchoolClassCode, isNameTaken, markText, planGradePatch, planSectionPatch, schoolFailureKey, sectionPagePath, tabOf, teachersOf, withoutTeacher } from './school.view'
+import {
+  SECTION_TABS,
+  chosenSubjectOf,
+  groupBySection,
+  isGone,
+  isSchoolClassCode,
+  isNameTaken,
+  markText,
+  mySchoolRedirectPath,
+  mySchoolSubjectPath,
+  planGradePatch,
+  planSectionPatch,
+  schoolFailureKey,
+  sectionPagePath,
+  tabOf,
+  teachersOf,
+  withoutTeacher,
+} from './school.view'
 
 const failure = (status: number, code?: string) => new ApiError(status, 'refused', code ? { statusCode: status, code, message: 'refused' } : { statusCode: status, message: 'refused' })
 
@@ -86,5 +103,37 @@ describe('what the pages derive from the server’s answer', () => {
 
   it('writes a mark as people do', () => {
     expect([markText(17), markText(17.5), markText(76.666)]).toEqual(['17', '17.5', '76.67'])
+  })
+})
+
+// TEST-367 (unit part) — the addresses of «مدرستي» with a subject chosen below its cards (CH-0403).
+describe('the chosen subject of «مدرستي»', () => {
+  const subjects = [
+    { id: 'link-a', courseId: 'course-a' },
+    { id: 'link-b', courseId: 'course-b' },
+  ]
+
+  it('writes the subject in the query, and its lesson after it', () => {
+    expect(mySchoolSubjectPath('link-a')).toBe('/my-school?subject=link-a')
+    expect(mySchoolSubjectPath('link-a', { courseId: 'course-a', lessonId: 'i3' })).toBe('/my-school?subject=link-a&course=course-a&lesson=i3')
+    expect(mySchoolSubjectPath('link-a', { courseId: 'course-a', lessonId: null })).toBe('/my-school?subject=link-a&course=course-a')
+    expect(mySchoolSubjectPath('a b')).toBe('/my-school?subject=a+b')
+  })
+
+  it('moves the former page of a subject to the query, keeping every other parameter', () => {
+    expect(mySchoolRedirectPath('link-a', '')).toBe('/my-school?subject=link-a')
+    expect(mySchoolRedirectPath('link-a', '?lesson=i3')).toBe('/my-school?subject=link-a&lesson=i3')
+    expect(mySchoolRedirectPath('link-a', '?course=course-a&lesson=i3')).toBe('/my-school?subject=link-a&course=course-a&lesson=i3')
+    // The path names the subject: a `subject` in its query never wins.
+    expect(mySchoolRedirectPath('link-a', '?subject=link-b&lesson=i3')).toBe('/my-school?subject=link-a&lesson=i3')
+  })
+
+  it('chooses the subject the address names, else the one whose course it names, else none', () => {
+    expect(chosenSubjectOf(subjects, new URLSearchParams('subject=link-b'))?.id).toBe('link-b')
+    expect(chosenSubjectOf(subjects, new URLSearchParams('course=course-a&lesson=i3'))?.id).toBe('link-a')
+    // A named subject that is not one of the student's is none, whatever the course says.
+    expect(chosenSubjectOf(subjects, new URLSearchParams('subject=other&course=course-a'))).toBeNull()
+    expect(chosenSubjectOf(subjects, new URLSearchParams('course=other'))).toBeNull()
+    expect(chosenSubjectOf(subjects, new URLSearchParams(''))).toBeNull()
   })
 })

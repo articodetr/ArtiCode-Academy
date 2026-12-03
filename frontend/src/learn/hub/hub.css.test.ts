@@ -90,4 +90,12 @@ describe('the hub look of the learner pages — TabseetCourse Cairo typography a
     expect(css.indexOf('.hub-lesson .learn-card.learn-completion {')).toBeLessThan(phoneRule)
     expect(declarationsOf(css, '.hub-lesson .learn-completion').has('padding')).toBe(false)
   })
+
+  it('has no rule left for the card of the course, level, teacher, kind and time the popup no longer shows (TEST-367, CH-0403)', async () => {
+    const css = await readCss('./hub.css')
+    expect(css).not.toContain('hub-lesson__fact')
+    // The content follows the popup's head with only the head's own margin between them.
+    expect(declarationsOf(css, '.hub-player-modal .hub-player__head').get('margin-block-end')).toBe('16px')
+    expect(declarationsOf(css, '.hub-lesson').get('gap')).toBe('16px')
+  })
 })

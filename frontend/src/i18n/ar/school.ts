@@ -240,9 +240,10 @@ export const school = {
     progress: 'تقدّمك',
     open: 'فتح المادة',
     openSubject: 'فتح مادة {{name}}',
+    // CH-0403: the whole card chooses the subject; its lessons show below the cards.
+    select: 'عرض دروس مادة {{name}}',
     back: 'رجوع إلى «مدرستي»',
     notFound: 'هذه المادة ليست من مواد شعبتك الآن.',
-    teacher: 'المعلم: {{name}}',
     tabs: { lessons: 'الدروس والاختبارات', grades: 'درجاتي' },
     grades: {
       empty: 'لا درجات منشورة في هذه المادة بعد',

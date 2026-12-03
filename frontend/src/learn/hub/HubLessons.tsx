@@ -1,5 +1,5 @@
-// The lessons panel of one course (J-F64 in «دروسي»; since J-F67 under the cards of «دوراتي», and since MOD-21 on a
-// subject page of «مدرستي» — «دروسي» is no longer a student's page since CH-0402): the level-by-level list
+// The lessons panel of one course (J-F64 in «دروسي»; since J-F67 under the cards of «دوراتي», and since MOD-21 for a
+// subject of «مدرستي» — under its cards since CH-0403; «دروسي» is no longer a student's page since CH-0402): the level-by-level list
 // with «الكل / المباشرة / المسجلة», and the opened lesson playing inside the page above it — the app's menu stays beside
 // it. The opened lesson lives in the address (`?course=…&lesson=…`), so a reload keeps it and the browser's back
 // closes it. The row and the player are its own (`HubRow`, `HubPlayer` — J-F67); everything about a lesson

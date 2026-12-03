@@ -355,36 +355,29 @@ describe('«إكمال الدرس» in the lesson popup of «دوراتي» (TES
 
 describe('the lesson popup as in Jallal’s reference (J-F69)', () => {
   const popup = () => screen.findByRole('region', { name: hub.player.label })
-  const facts = hub.player.facts
 
-  it('heads the popup with the lesson’s title and «×», then the card of the course, level, teacher, kind and time', async () => {
+  // CH-0403 (TEST-367): the card of the course, level, teacher, kind and time is gone — the content follows the title.
+  it('heads the popup with the lesson’s title and «×», then the content at once — no card of the course, level, teacher, kind or time', async () => {
     serve()
     renderClasses('/my-classes?course=c1&lesson=i2')
     const player = await popup()
     expect(await within(player).findByRole('heading', { name: TITLES.i2 })).toBeInTheDocument()
     expect(within(player).getByRole('button', { name: hub.player.close })).toBeInTheDocument()
 
-    const card = within(player).getByLabelText(facts.label)
-    const fact = (label: string) => within(card).getByText(label).closest('div')!
-    expect(fact(facts.course)).toHaveTextContent('أساسيات البرمجة')
-    expect(fact(facts.level)).toHaveTextContent('المستوى الأول — أساسيات')
-    expect(fact(facts.teacher)).toHaveTextContent('خالد المعلم')
-    expect(fact(facts.kind)).toHaveTextContent(facts.kinds.recorded)
-    expect(fact(facts.when)).toHaveTextContent(facts.noDate)
+    // Nothing between the title and the content: the lesson's body opens with its content.
+    const body = player.querySelector('.hub-lesson')!
+    expect(body.firstElementChild).toHaveClass('hub-lesson__content')
+    expect(player.querySelector('dl')).toBeNull()
+    for (const label of ['معلومات الدرس', 'المادة:', 'المستوى:', 'المعلم:', 'نوع المحاضرة:', 'الموعد:']) {
+      expect(within(player).queryByText(label)).not.toBeInTheDocument()
+    }
+    expect(within(player).queryByText('خالد المعلم')).not.toBeInTheDocument()
 
     // The video in its dark frame, «مشاهدة على YouTube» and «المشاهدة المحتسبة» under it; no bottom navigation.
     await waitFor(() => expect(player.querySelector('.learn-embed--framed iframe')).not.toBeNull())
     expect(within(player).getByRole('link', { name: new RegExp(ar.learn.lesson.watch.openOnYouTube) })).toBeInTheDocument()
     expect(within(player).getByText(ar.learn.lesson.watch.counted)).toBeInTheDocument()
     expect(within(player).queryByText(ar.learn.nav.backToContents)).not.toBeInTheDocument()
-  })
-
-  it('says «غير محدد» without a lead teacher', async () => {
-    serve({ courses: [{ ...COURSE, leadTeacher: null }] })
-    renderClasses('/my-classes?course=c1&lesson=i2')
-    const player = await popup()
-    const card = await within(player).findByLabelText(facts.label)
-    expect(within(card).getByText(facts.teacher).closest('div')).toHaveTextContent(facts.noTeacher)
   })
 
   it('steps to the next and the previous lesson with the side arrows, the popup staying open', async () => {
