@@ -13,7 +13,7 @@
 // the rows; the per-row rule (a text a row cannot be sent without) is its
 // Arabic field's.
 //
-// TSK-089 (local): the same list serves the types with options — the choices
+// TSK-089: the same list serves the types with options — the choices
 // (with the one «correct» radio and an optional https picture each), the
 // accepted answers of a fill-in-the-blank question (from one row, no radio),
 // the items of an ordering question (the arrows set the key: the order shown is

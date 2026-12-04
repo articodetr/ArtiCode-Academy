@@ -39,7 +39,7 @@ export function formatMediaDuration(seconds: number): string {
   return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${rest}` : `${minutes}:${rest}`
 }
 
-/** TSK-091 (local): «الوحدة الثانية» / «Unit 2» — the feminine ordinal, as «الوحدة» is feminine. */
+/** TSK-091: «الوحدة الثانية» / «Unit 2» — the feminine ordinal, as «الوحدة» is feminine. */
 export function unitNumberName(t: Translate, language: Language, number: number): string {
   return t('curriculum.unit.name', { ordinal: unitOrdinalWord(number, language) })
 }

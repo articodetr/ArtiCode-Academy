@@ -12,7 +12,7 @@
 // each with its join link, video, exam and attachments beside each other (`MyLessonRow` — the exams are the class's,
 // read once here for «اختبارات الدورة» too), narrowed by the same pills; the curriculum (MOD-20)
 // follows under «منهج الدورة», and «لا توجد دروس» shows only when both are empty.
-// TSK-091 (local): a level with units lists its own lessons, then each unit as an accordion (`HubUnit`) with its
+// TSK-091: a level with units lists its own lessons, then each unit as an accordion (`HubUnit`) with its
 // own counts as the server gives them; the unit of the opened lesson — else of the lesson to resume — starts open.
 import { DownOutlined, LockOutlined, PlayCircleFilled } from '@ant-design/icons'
 import { Alert, Button, Skeleton } from 'antd'

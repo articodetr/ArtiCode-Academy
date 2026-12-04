@@ -267,7 +267,7 @@
   list-style: none;
 }
 
-/* TSK-091 (local): a level with units — its own lessons, then each unit as a nested toggle. */
+/* TSK-091: a level with units — its own lessons, then each unit as a nested toggle. */
 .learn-level__body {
   display: flex;
   flex-direction: column;
@@ -1035,7 +1035,7 @@ a.learn-csession__lesson {
   }
 }
 
-/* TSK-089 (local): «أنشطة الدرس» — a lesson's elements and interactive exercises (LessonBlocks, ExercisePlayer). */
+/* TSK-089: «أنشطة الدرس» — a lesson's elements and interactive exercises (LessonBlocks, ExercisePlayer). */
 .learn-blocks {
   display: flex;
   flex-direction: column;
@@ -1137,7 +1137,7 @@ a.learn-csession__lesson {
   margin: 0;
 }
 
-/* TSK-090 (local): the teacher's reading instructions under a lesson's textbook. */
+/* TSK-090: the teacher's reading instructions under a lesson's textbook. */
 .learn-book__instructions {
   margin-block-start: 6px;
   padding: 6px 10px;

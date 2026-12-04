@@ -1,6 +1,6 @@
-// «معاينة كطالب» of one exercise in the lesson's elements (TSK-089 — local): the question as a learner is served it —
+// «معاينة كطالب» of one exercise in the lesson's elements (TSK-089): the question as a learner is served it —
 // the server's own presentation for a saved exercise, else one built here with the server's opaque keys
-// (presentedOf()) — answered with the shared controls, and checked by API-379, which grades it on the server and
+// (presentedOf()) — answered with the shared controls, and checked by API-382, which grades it on the server and
 // answers the key; nothing is stored. Mounted per session.
 import { Alert, Button, Flex, Modal, Skeleton, Tag, Typography } from 'antd'
 import { useEffect, useId, useState } from 'react'

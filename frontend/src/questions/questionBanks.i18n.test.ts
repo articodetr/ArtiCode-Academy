@@ -61,7 +61,7 @@ describe('the translation keys of the question banks page', () => {
       'questionBanks.editor.created': QUESTION_STATUSES,
       'questionBanks.editor.saved': QUESTION_STATUSES,
       'questionBanks.editor.validation': ['optionArabicFirst', 'correctOptionBlank', 'optionTextRequired', 'tagsMax', 'tagMax'],
-      // TSK-089 (local): the words of each kind of option row (QuestionOptionsField WORDS and its text label).
+      // TSK-089: the words of each kind of option row (QuestionOptionsField WORDS and its text label).
       'questionBanks.editor': ['option', 'answer', 'item', 'pair', 'addOption', 'addAnswer', 'addItem', 'addPair'],
       'questionBanks.editor.fields': ['options', 'answers', 'items', 'pairs', 'optionAr', 'answerAr', 'itemAr', 'pairLeft'],
       'questionBanks.editor.hints': ['options', 'answers', 'items', 'pairs'],

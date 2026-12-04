@@ -328,7 +328,7 @@ export class WorkspaceItemDto {
   @ApiProperty({ format: 'uuid' })
   id: string;
 
-  @ApiProperty({ type: String, format: 'uuid', nullable: true, description: 'TSK-091 (local): the unit of its level the lesson sits in (one of the level’s `units`); null = directly in the level' })
+  @ApiProperty({ type: String, format: 'uuid', nullable: true, description: 'TSK-091: the unit of its level the lesson sits in (one of the level’s `units`); null = directly in the level' })
   unitId: string | null;
 
   @ApiProperty({ type: () => LocalizedTextDto })
@@ -399,7 +399,7 @@ export class WorkspaceItemExamDto {
   done: boolean;
 }
 
-/** TSK-091 (local): a unit of a level as the learner sees it; its lessons are the level's `items` whose `unitId` names it. */
+/** TSK-091: a unit of a level as the learner sees it; its lessons are the level's `items` whose `unitId` names it. */
 export class WorkspaceUnitDto {
   @ApiProperty({ format: 'uuid' })
   id: string;
@@ -433,7 +433,7 @@ export class WorkspaceSectionDto {
   @ApiProperty({ type: () => [WorkspaceItemDto], description: 'Published lessons in learning order (the level’s direct lessons, then its units’ lessons)' })
   items: WorkspaceItemDto[];
 
-  @ApiProperty({ type: () => [WorkspaceUnitDto], description: 'TSK-091 (local): the level’s units that hold a published lesson, in order; [] = none' })
+  @ApiProperty({ type: () => [WorkspaceUnitDto], description: 'TSK-091: the level’s units that hold a published lesson, in order; [] = none' })
   units: WorkspaceUnitDto[];
 
   @ApiProperty({ type: () => MyLearningProgressCountsDto, description: 'Counts every published lesson of the level, a closed level’s too (D-R145)' })
@@ -678,11 +678,11 @@ export class LearningItemDto {
 
   @ApiProperty({
     type: () => [LearnerBlockDto],
-    description: 'TSK-089 (local): the lesson’s elements after its own content, in order — media, and exercises without their key until the exercise’s rule shows it; [] = none',
+    description: 'TSK-089: the lesson’s elements after its own content, in order — media, and exercises without their key until the exercise’s rule shows it; [] = none',
   })
   blocks: LearnerBlockDto[];
 
-  @ApiProperty({ type: [String], description: 'TSK-089 (local): the required exercises not done yet; the lesson completes after them' })
+  @ApiProperty({ type: [String], description: 'TSK-089: the required exercises not done yet; the lesson completes after them' })
   pendingExercises: string[];
 
   @ApiProperty()
@@ -793,7 +793,7 @@ export class LearningPlaybackResultDto {
   @ApiProperty({ description: 'True when the server clock trimmed what the save claimed (more new seconds than could have played since the previous save)' })
   capped: boolean;
 
-  @ApiProperty({ type: [String], description: 'TSK-089 (local): the required exercises not done yet — while any is, the coverage never completes the lesson; the last exercise done does' })
+  @ApiProperty({ type: [String], description: 'TSK-089: the required exercises not done yet — while any is, the coverage never completes the lesson; the last exercise done does' })
   pendingExercises: string[];
 
   @ApiProperty({ type: () => LearningCertificateDto, nullable: true, description: 'The certificate this request earned, else null' })
@@ -807,7 +807,7 @@ export class LearningCompleteResultDto {
   @ApiProperty({ type: () => MyLearningProgressCountsDto, description: 'The progress of the lesson’s level (the group it is shown in)' })
   section: MyLearningProgressCountsDto;
 
-  @ApiProperty({ type: () => MyLearningProgressCountsDto, nullable: true, description: 'TSK-091 (local): the progress of the lesson’s unit; null for a lesson directly in its level' })
+  @ApiProperty({ type: () => MyLearningProgressCountsDto, nullable: true, description: 'TSK-091: the progress of the lesson’s unit; null for a lesson directly in its level' })
   unit: MyLearningProgressCountsDto | null;
 
   @ApiProperty({ type: () => MyLearningProgressCountsDto })
@@ -820,7 +820,7 @@ export class LearningCompleteResultDto {
   certificate: LearningCertificateDto | null;
 }
 
-/** TSK-089 (local) — API-380: one answer to an exercise of a lesson. */
+/** TSK-089 — API-383: one answer to an exercise of a lesson. */
 export class ExerciseAttemptResultDto {
   @ApiProperty({ type: () => ExerciseAttemptOutcomeDto })
   attempt: ExerciseAttemptOutcomeDto;

@@ -1,4 +1,4 @@
-// TSK-090 (local) — the textbook reader inside a lesson: the part of the book the teacher set (pages, unit) with the
+// TSK-090 — the textbook reader inside a lesson: the part of the book the teacher set (pages, unit) with the
 // teacher's reading instructions, read where the book lives (D-R181 — the library never re-hosts a file). A direct
 // PDF moves page by page and zooms through the browser's own viewer; a Google Drive book shows Google's preview,
 // which opens at its first page and has its own page bar and zoom (the reader names the pages to go to). Full screen

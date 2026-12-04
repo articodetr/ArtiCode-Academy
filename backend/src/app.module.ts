@@ -75,7 +75,7 @@ import { UsersModule } from './users/users.module.js';
     SchoolModule, // MOD-21: the school — grades, sections, the subjects of a section and its students.
     MediaModule, // TSK-092: lesson files uploaded into the database (API-370/371).
     LibraryModule, // MOD-22: the curriculum library — textbooks linked to subjects × grades, and the books of a lesson.
-    ExercisesModule, // TSK-089 (local): a lesson's elements and interactive exercises on the question banks.
+    ExercisesModule, // TSK-089: a lesson's elements and interactive exercises on the question banks.
     SubjectsModule, // PORTAL-04: the school subjects of the courses (a mirror of the levels).
     // MOD-04-T03: courses.
     CoursesModule,

@@ -72,7 +72,7 @@ const ATTEMPT_KEYS = [
   'submittedAt',
   'timeUp',
 ];
-// TSK-089 (local): `imageUrl`, `items` and `matches` are additive (null for the two original types).
+// TSK-089: `imageUrl`, `items` and `matches` are additive (null for the two original types).
 const QUESTION_KEYS = ['answer', 'id', 'imageUrl', 'items', 'matches', 'options', 'points', 'prompt', 'review', 'sortOrder', 'type'];
 const MY_EXAM_KEYS = [
   'class',
@@ -181,7 +181,7 @@ describe.skipIf(!available)('MOD-09 phase 2 — taking an online exam (e2e, TEST
     for (const question of attempt.questions) {
       expect(Object.keys(question).sort()).toEqual(QUESTION_KEYS);
       expect(question).toMatchObject({ points: 2, answer: null, review: null });
-      for (const option of question.options) expect(Object.keys(option).sort()).toEqual(['id', 'imageUrl', 'text']); // + TSK-089 (local)
+      for (const option of question.options) expect(Object.keys(option).sort()).toEqual(['id', 'imageUrl', 'text']); // + TSK-089
     }
     expect(attempt.questions[0]!.options.map((option) => option.text.ar)).toEqual(['4', '5', '6', '23']);
     expect(attempt.questions[2]!.options).toEqual([]);
@@ -481,7 +481,7 @@ describe.skipIf(!available)('MOD-09 phase 2 — taking an online exam (e2e, TEST
     const review = await attemptOf('s1', first);
     expect(review).toMatchObject({ resultReleased: true, reviewReleased: true, result: { score: 6, correctCount: 3 } });
     const [q1, , q3, q4, q5] = review.questions as [AttemptQuestionBody, AttemptQuestionBody, AttemptQuestionBody, AttemptQuestionBody, AttemptQuestionBody];
-    // TSK-089 (local): the keys of the three new types, null for these two.
+    // TSK-089: the keys of the three new types, null for these two.
     const NEW_KEYS = { acceptedAnswers: null, correctOrder: null, correctPairs: null };
     expect(q1.review).toEqual({ isCorrect: true, pointsAwarded: 2, correctOptionId: q1.options[1]!.id, correctAnswer: null, ...NEW_KEYS, explanation: { ar: 'عملية جمع' } });
     expect(q3.review).toEqual({ isCorrect: true, pointsAwarded: 2, correctOptionId: null, correctAnswer: true, ...NEW_KEYS, explanation: null });

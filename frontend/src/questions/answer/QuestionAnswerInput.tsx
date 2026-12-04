@@ -1,4 +1,4 @@
-// The answering controls of one presented question (TSK-089 — local, roadmap §4u), shared by the online exam page and
+// The answering controls of one presented question (TSK-089 — roadmap §4u), shared by the online exam page and
 // the lesson exercises — the five types of the server's one engine:
 //
 //   - single_choice / true_false: native radios of one name (the arrow keys walk them), each a full-width label; a

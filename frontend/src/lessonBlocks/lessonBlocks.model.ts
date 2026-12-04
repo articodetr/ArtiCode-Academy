@@ -1,6 +1,6 @@
-// The elements of a lesson as the author edits them (TSK-089 — local, roadmap §4u): pure rules, unit-tested in
+// The elements of a lesson as the author edits them (TSK-089 — roadmap §4u): pure rules, unit-tested in
 // lessonBlocks.model.test.ts. The list on screen is a list of DRAFTS — one per element, the stored ones kept by id —
-// turned into the body of API-378 (the WHOLE ordered list) only when it differs from what the server holds.
+// turned into the body of API-381 (the WHOLE ordered list) only when it differs from what the server holds.
 //
 //   - A media element (text, image, video, audio, pdf) carries the content of its kind in the shape of a lesson's
 //     content (learning.content.ts on the server): a text `{ body }`, an image `{ url, alt }`, a video
@@ -171,7 +171,7 @@ export function contentOf(draft: BlockDraft): Record<string, unknown> | null {
   }
 }
 
-/** One element of API-378. */
+/** One element of API-381. */
 export function inputOf(draft: BlockDraft): LessonBlockInput {
   const title = draft.title.trim() ? labelWith(draft.title, draft.titleRest) : null
   const base: LessonBlockInput = { ...(draft.id ? { id: draft.id } : {}), kind: draft.kind, title }
@@ -193,7 +193,7 @@ function canonical(value: unknown): string {
   return JSON.stringify(value ?? null)
 }
 
-/** The body of API-378, or null when the list on screen is the one the server holds. */
+/** The body of API-381, or null when the list on screen is the one the server holds. */
 export function planBlocks(stored: readonly AuthorBlock[], drafts: readonly BlockDraft[]): LessonBlockInput[] | null {
   const next = drafts.map(inputOf)
   const before = stored.map((block) => inputOf(draftOf(block)))

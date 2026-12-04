@@ -3,7 +3,7 @@
 // list (API-361). The lesson's own content is never touched. A book the lesson already had keeps its row even after
 // the office unpublished or unlinked it (the server accepts it again); a new row offers the available books only.
 // Mounted per session (KI-049).
-// TSK-090 (local): each row also carries the teacher's reading instructions for students (≤ 1,000 characters, blank =
+// TSK-090: each row also carries the teacher's reading instructions for students (≤ 1,000 characters, blank =
 // none) and a «معاينة» that opens the reader exactly as a student will see it (BookReader).
 import { DeleteOutlined, EyeOutlined, PlusOutlined } from '@ant-design/icons'
 import { Alert, App, Button, Flex, Input, InputNumber, Modal, Select, Skeleton, Space, Switch, Tag, Typography } from 'antd'

@@ -225,7 +225,7 @@ model User {
   mfaRecoveryCodes        MfaRecoveryCode[]
   /// MOD-20: their own learning progress as a student (Restrict — accounts are soft-deleted, never removed).
   learningProgress        LearningProgress[]       @relation("LearningProgressStudent")
-  /// TSK-089 (local): the learner's attempts at the exercises of lessons.
+  /// TSK-089: the learner's attempts at the exercises of lessons.
   exerciseAttempts        ExerciseAttempt[]        @relation("ExerciseAttemptStudent")
   /// MOD-09 phase 2: question banks and questions they authored, and their own online exam attempts as a student.
   questionBanksCreated    QuestionBank[]           @relation("QuestionBankCreatedBy")
@@ -513,7 +513,7 @@ model Course {
   enrollmentFeePlan FeePlan?             @relation("CourseEnrollmentFeePlan", fields: [enrollmentFeePlanId], references: [id], onDelete: NoAction)
   /// MOD-20: the curriculum levels of this course (deleted with it).
   sections          CourseSection[]
-  /// TSK-091 (local): the units («الوحدات») inside the course's levels.
+  /// TSK-091: the units («الوحدات») inside the course's levels.
   units             CourseUnit[]
   /// MOD-20: the learners' progress on this course's lessons (Restrict).
   learningProgress  LearningProgress[]
@@ -544,7 +544,7 @@ model CourseSyllabusItem {
   estimatedMinutes Int?             @map("estimated_minutes") @db.SmallInt
   /// MOD-20 (D-R130): the curriculum level («المستوى») of the course the lesson sits in; null = not placed in one.
   sectionId        String?          @map("section_id") @db.Uuid
-  /// TSK-091 (local): the unit («الوحدة») of its level the lesson sits in; null = directly in the level (or outside every level).
+  /// TSK-091: the unit («الوحدة») of its level the lesson sits in; null = directly in the level (or outside every level).
   unitId           String?          @map("unit_id") @db.Uuid
   /// MOD-20 (D-R131): what the lesson holds; its `content` follows this kind (validated in code).
   kind             LearningItemKind @default(text)
@@ -562,7 +562,7 @@ model CourseSyllabusItem {
   course   Course             @relation(fields: [courseId], references: [id], onDelete: Cascade)
   /// MOD-20: the level the lesson sits in (the link is cleared when the level goes).
   section  CourseSection?     @relation(fields: [sectionId], references: [id], onDelete: SetNull)
-  /// TSK-091 (local): the unit the lesson sits in (the link is cleared when the unit goes).
+  /// TSK-091: the unit the lesson sits in (the link is cleared when the unit goes).
   unit     CourseUnit?        @relation(fields: [unitId], references: [id], onDelete: SetNull)
   /// MOD-06: lessons that cover this item (the link is cleared when the item goes).
   lessons  Lesson[]
@@ -570,7 +570,7 @@ model CourseSyllabusItem {
   progress LearningProgress[]
   /// MOD-22: the library books the lesson is taught from (deleted with the lesson).
   books    LearningItemBook[]
-  /// TSK-089 (local): the lesson's ordered elements after its own content (texts, media, exercises).
+  /// TSK-089: the lesson's ordered elements after its own content (texts, media, exercises).
   blocks   LessonBlock[]
 
   @@unique([courseId, sortOrder], map: "uq_course_syllabus_items_course_order")
@@ -1709,7 +1709,7 @@ model CourseSection {
 
   course Course               @relation(fields: [courseId], references: [id], onDelete: Cascade)
   items  CourseSyllabusItem[]
-  /// TSK-091 (local): the level's units, deleted with it.
+  /// TSK-091: the level's units, deleted with it.
   units  CourseUnit[]
 
   @@unique([courseId, sortOrder], map: "uq_course_sections_course_order")
@@ -1803,11 +1803,11 @@ enum ExamResultSource {
 enum QuestionType {
   single_choice
   true_false
-  /// TSK-089 (local): the learner types the answer; the options hold the accepted answers (compared normalized).
+  /// TSK-089: the learner types the answer; the options hold the accepted answers (compared normalized).
   fill_blank
-  /// TSK-089 (local): the options in their correct order; the learner puts them in order.
+  /// TSK-089: the options in their correct order; the learner puts them in order.
   ordering
-  /// TSK-089 (local): each option a pair — its text and its `match_text`; the learner matches the two sides.
+  /// TSK-089: each option a pair — its text and its `match_text`; the learner matches the two sides.
   matching
 
   @@map("question_type")
@@ -1883,7 +1883,7 @@ model Question {
   points         Decimal             @default(1) @db.Decimal(6, 2)
   /// The key of a `true_false` question; NULL for any other type, NOT NULL once such a question is `ready` (CHECKs in SQL).
   correctBoolean Boolean?            @map("correct_boolean")
-  /// TSK-089 (local): an https image shown with the prompt; NULL = none (CHECK in SQL).
+  /// TSK-089: an https image shown with the prompt; NULL = none (CHECK in SQL).
   imageUrl       String?             @map("image_url")
   difficulty     QuestionDifficulty?
   /// Free topic labels, at most 10 (CHECK in SQL); trimmed and lower-cased by the service.
@@ -1897,7 +1897,7 @@ model Question {
   options       QuestionOption[]
   /// Restrict: a question linked to an exam is archived, not deleted.
   examQuestions ExamQuestion[]
-  /// TSK-089 (local): the lesson exercises that use it (Restrict, as for exams).
+  /// TSK-089: the lesson exercises that use it (Restrict, as for exams).
   lessonBlocks  LessonBlock[]
 
   @@index([bankId, status])
@@ -1915,9 +1915,9 @@ model QuestionOption {
   /// Localized text `{ ar, en?, tr? }` (D1); `ar` is required (CHECK in SQL).
   text       Json
   isCorrect  Boolean @map("is_correct")
-  /// TSK-089 (local): the other side of a `matching` pair (localized, `ar` required); NULL for any other type (CHECK in SQL).
+  /// TSK-089: the other side of a `matching` pair (localized, `ar` required); NULL for any other type (CHECK in SQL).
   matchText  Json?   @map("match_text")
-  /// TSK-089 (local): an https image of a `single_choice` option; NULL = text only (CHECK in SQL).
+  /// TSK-089: an https image of a `single_choice` option; NULL = text only (CHECK in SQL).
   imageUrl   String? @map("image_url")
   /// Position inside the question (0 first).
   sortOrder  Int     @map("sort_order") @db.SmallInt
@@ -2302,7 +2302,7 @@ model LearningItemBook {
   pageTo            Int?     @map("page_to") @db.SmallInt
   /// false = a reference for the teacher only.
   visibleToLearners Boolean  @default(true) @map("visible_to_learners")
-  /// TSK-090 (local): the teacher's instructions for reading this part; null = none (never blank — CHECK in SQL).
+  /// TSK-090: the teacher's instructions for reading this part; null = none (never blank — CHECK in SQL).
   instructions      String?  @db.VarChar(1000)
   /// Position in the lesson's list (0 first).
   sortOrder         Int      @map("sort_order") @db.SmallInt
@@ -2353,7 +2353,7 @@ model MediaFile {
 }
 
 // ---------------------------------------------------------------------------
-// TSK-091 (local branch local/lms-fikra-tasks, provisional ids): units inside the
+// TSK-091 (provisional ids — roadmap §4u): units inside the
 // curriculum levels — course → level («المستوى») → unit («الوحدة») → lessons.
 // A unit is optional: a level may hold lessons directly, units, or both (its
 // direct lessons first, then its units in order). Completing a unit or a level
@@ -2386,7 +2386,7 @@ model CourseUnit {
 }
 
 // ---------------------------------------------------------------------------
-// TSK-089 (local, roadmap §4u) — interactive exercises inside the lessons. A
+// TSK-089 (roadmap §4u) — interactive exercises inside the lessons. A
 // lesson keeps its own content (MOD-20) and gains ordered elements after it:
 // a text, an image, a medium, a PDF, or an exercise that serves a bank
 // question (MOD-09 phase 2 types, graded by the one engine of

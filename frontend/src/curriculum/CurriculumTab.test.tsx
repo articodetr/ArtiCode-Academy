@@ -415,7 +415,7 @@ describe('CurriculumTab (MOD-20)', () => {
     expect(saveButton()).toBeDisabled()
   })
 
-  // TEST-391 (local, provisional — TSK-091): units inside a level.
+  // TEST-400 (provisional — TSK-091): units inside a level.
   it('TSK-091 — adds a unit with a named lesson inside a level and saves ONE PUT whose level carries `units`; a level without units sends none', async () => {
     const calls = mockCurriculumApi(
       () => makeCurriculum(),

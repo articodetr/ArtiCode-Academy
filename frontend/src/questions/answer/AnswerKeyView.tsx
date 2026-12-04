@@ -1,4 +1,4 @@
-// A learner's answer beside the key the SERVER sent (TSK-089 — local, roadmap §4u): which choice was right, the
+// A learner's answer beside the key the SERVER sent (TSK-089 — roadmap §4u): which choice was right, the
 // accepted answers of a fill-in-the-blank question, the correct order beside the learner's, and each pair with its
 // correct match. Shared by the lesson exercises and the finished online exam. It never decides what is right: without
 // a key it shows only what the learner answered.

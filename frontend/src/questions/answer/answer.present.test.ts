@@ -1,4 +1,4 @@
-// TEST-394 (local, provisional — TSK-089): a question the teacher holds with its key, turned into the shared views' shape and key, and the
+// TEST-403 (provisional — TSK-089): a question the teacher holds with its key, turned into the shared views' shape and key, and the
 // learner's preview with the server's opaque keys. Pure. The expected keys were computed with Node's crypto:
 // sha256('<id>:<side>').hex.slice(0, 16), as backend/src/questions/question-engine.ts itemKey() does.
 

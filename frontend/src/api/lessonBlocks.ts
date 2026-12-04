@@ -1,16 +1,16 @@
-// A lesson's elements and interactive exercises (TSK-089 — local, provisional; roadmap §4u). Types mirror
+// A lesson's elements and interactive exercises (TSK-089 — provisional; roadmap §4u). Types mirror
 // backend/src/exercises/exercises.dto.ts field by field:
 //
-//   - API-377 `GET  /api/courses/:id/curriculum/items/:itemId/blocks` — the author's list, WITH the keys (the author
+//   - API-380 `GET  /api/courses/:id/curriculum/items/:itemId/blocks` — the author's list, WITH the keys (the author
 //     rule of API-227/228: `courses.manage`, or the teacher of a class of the course reads; `canManage` says who writes).
-//   - API-378 `PUT  /api/courses/:id/curriculum/items/:itemId/blocks` — the whole ordered list (≤ 30): kept by id,
+//   - API-381 `PUT  /api/courses/:id/curriculum/items/:itemId/blocks` — the whole ordered list (≤ 30): kept by id,
 //     created without one, removed when left out; one audit event per effective write. An exercise somebody answered
 //     keeps its question and cannot be removed (409 `exercise_has_attempts`); its points and rules may change.
-//   - API-379 `POST /api/courses/:id/curriculum/exercises/check` — the author checks an answer to a bank question
+//   - API-382 `POST /api/courses/:id/curriculum/exercises/check` — the author checks an answer to a bank question
 //     (the preview); nothing is stored.
-//   - API-380 `POST /api/me/learning/items/:itemId/blocks/:blockId/attempts` — a learner's answer, graded by the
+//   - API-383 `POST /api/me/learning/items/:itemId/blocks/:blockId/attempts` — a learner's answer, graded by the
 //     server at once (api/learning.ts); the key comes back only as the exercise's rule allows it.
-//   - API-381 `GET  /api/classes/:id/exercise-results` — a class's results per exercise and per student.
+//   - API-384 `GET  /api/classes/:id/exercise-results` — a class's results per exercise and per student.
 //
 // The question a learner sees is the PRESENTED one: options without their key, the items of an ordering question
 // shuffled and named by opaque keys, the two sides of a matching question shuffled apart — the same engine as the
@@ -86,7 +86,7 @@ export interface ShownAnswer {
 }
 
 // ---------------------------------------------------------------------------
-// The author (API-377..379)
+// The author (API-380..379)
 // ---------------------------------------------------------------------------
 
 export interface AuthorQuestionOption {
@@ -143,7 +143,7 @@ export interface LessonBlocks {
   blocks: AuthorBlock[]
 }
 
-/** One element of API-378: kept by `id`, created without one. A media element carries `content`, an exercise `questionId` and its rules. */
+/** One element of API-381: kept by `id`, created without one. A media element carries `content`, an exercise `questionId` and its rules. */
 export interface LessonBlockInput {
   id?: string
   kind: LessonBlockKind
@@ -165,23 +165,23 @@ export interface ExerciseCheckResult {
 
 const blocksPath = (courseId: string, itemId: string) => `/api/courses/${encodeURIComponent(courseId)}/curriculum/items/${encodeURIComponent(itemId)}/blocks`
 
-/** API-377. */
+/** API-380. */
 export function getLessonBlocks(courseId: string, itemId: string, signal?: AbortSignal): Promise<LessonBlocks> {
   return apiRequest<LessonBlocks>(blocksPath(courseId, itemId), { signal })
 }
 
-/** API-378: 400 `blocks_invalid { problems }`, 409 `exercise_has_attempts { blockIds }`, 422 `question_not_available { questionIds }`. */
+/** API-381: 400 `blocks_invalid { problems }`, 409 `exercise_has_attempts { blockIds }`, 422 `question_not_available { questionIds }`. */
 export function replaceLessonBlocks(courseId: string, itemId: string, blocks: LessonBlockInput[]): Promise<LessonBlocks> {
   return apiRequest<LessonBlocks>(blocksPath(courseId, itemId), { method: 'PUT', body: { blocks } })
 }
 
-/** API-379: the author's preview check — 400 `exercise_response_invalid { problem }` for a malformed answer. */
+/** API-382: the author's preview check — 400 `exercise_response_invalid { problem }` for a malformed answer. */
 export function checkExercise(courseId: string, questionId: string, response: ExerciseResponse): Promise<ExerciseCheckResult> {
   return apiRequest<ExerciseCheckResult>(`/api/courses/${encodeURIComponent(courseId)}/curriculum/exercises/check`, { method: 'POST', body: { questionId, response } })
 }
 
 // ---------------------------------------------------------------------------
-// The learner (API-231 `blocks`, API-380)
+// The learner (API-231 `blocks`, API-383)
 // ---------------------------------------------------------------------------
 
 export interface LearnerExerciseAttempt {
@@ -223,7 +223,7 @@ export interface ExerciseAttemptOutcome {
 }
 
 // ---------------------------------------------------------------------------
-// A class's results (API-381)
+// A class's results (API-384)
 // ---------------------------------------------------------------------------
 
 export interface ClassExercise {
@@ -259,7 +259,7 @@ export interface ClassExerciseResults {
   students: ClassExerciseStudent[]
 }
 
-/** API-381: `enrollments.read` with the class visibility (a teacher of the class, or `classes.manage`); others 404. */
+/** API-384: `enrollments.read` with the class visibility (a teacher of the class, or `classes.manage`); others 404. */
 export function getClassExerciseResults(classId: string, signal?: AbortSignal): Promise<ClassExerciseResults> {
   return apiRequest<ClassExerciseResults>(`/api/classes/${encodeURIComponent(classId)}/exercise-results`, { signal })
 }

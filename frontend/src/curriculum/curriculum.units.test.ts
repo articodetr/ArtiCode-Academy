@@ -1,4 +1,4 @@
-// TEST-391 (local, provisional — TSK-091): units inside the levels, in the curriculum editor's pure rules — the draft
+// TEST-400 (provisional — TSK-091): units inside the levels, in the curriculum editor's pure rules — the draft
 // of API-226 split into a level's direct lessons and its units, the unit edits (add, rename, move, remove keeping the
 // lessons in the level), lessons moved into and out of a unit, the API-227 body with `units`, the dirty check and
 // the local checks. A level without units drafts and saves exactly as before (no `units` key in its body).

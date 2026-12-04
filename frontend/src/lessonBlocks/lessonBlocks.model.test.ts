@@ -1,4 +1,4 @@
-// TEST-394 (local, provisional — TSK-089): the author's list of a lesson's elements — drafts, the body of API-378 and the local checks. Pure.
+// TEST-403 (provisional — TSK-089): the author's list of a lesson's elements — drafts, the body of API-381 and the local checks. Pure.
 import { describe, expect, it } from 'vitest'
 import type { AuthorBlock } from '../api/lessonBlocks'
 import { blockIssues, draftOf, emptyBlockDraft, inputOf, isRemovable, moveDraft, planBlocks, questionDraft } from './lessonBlocks.model'

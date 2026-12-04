@@ -1,4 +1,4 @@
-// The ONE engine of the bank question types (MOD-09 phase 2, extended by TSK-089 — local, roadmap §4u): how a frozen
+// The ONE engine of the bank question types (MOD-09 phase 2, extended by TSK-089 — roadmap §4u): how a frozen
 // question is shown to a learner, which responses fit it, whether a response is correct, and what its key is once the
 // release rules allow it. The online exams (exams/online-grading.ts) and the lesson exercises (exercises/*) both call
 // it, so a type is graded the same way everywhere. Pure — no Nest, no Prisma; unit-tested in question-engine.spec.ts.

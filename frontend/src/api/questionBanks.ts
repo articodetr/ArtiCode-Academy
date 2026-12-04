@@ -18,7 +18,7 @@ import type { LocalizedLabel } from './users'
 
 /**
  * In the order of the Prisma enum `question_type` (D-R163): the two auto-graded types of the first version, then the
- * three of TSK-089 (local) — `fill_blank` (the options = the accepted answers), `ordering` (the options in their correct
+ * three of TSK-089 — `fill_blank` (the options = the accepted answers), `ordering` (the options in their correct
  * order) and `matching` (each option pairs `text` with `matchText`), graded by the one engine the exams and the lesson
  * exercises share.
  */
@@ -63,7 +63,7 @@ export const QUESTION_PROBLEMS = [
   'options_too_few',
   'correct_option_required',
   'correct_answer_required',
-  // TSK-089 (local)
+  // TSK-089
   'answer_required',
   'match_text_required',
   'match_text_not_allowed',

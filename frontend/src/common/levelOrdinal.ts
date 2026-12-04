@@ -27,7 +27,7 @@ export function levelOrdinalWord(number: number, language: Language): string {
   return language === 'ar' ? arabicOrdinal(number) : String(number)
 }
 
-// TSK-091 (local): a unit of a level is «الوحدة» — feminine — so its ordinal is the feminine word:
+// TSK-091: a unit of a level is «الوحدة» — feminine — so its ordinal is the feminine word:
 // «الوحدة الأولى»، «الوحدة الحادية عشرة»، «الوحدة الثانية والعشرون».
 const UNITS_FEMININE = ['', 'الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة', 'السابعة', 'الثامنة', 'التاسعة'] as const
 

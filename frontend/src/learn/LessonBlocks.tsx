@@ -1,6 +1,6 @@
-// «أنشطة الدرس» (TSK-089 — local, roadmap §4u): the elements a lesson carries after its own content, in their order —
+// «أنشطة الدرس» (TSK-089 — roadmap §4u): the elements a lesson carries after its own content, in their order —
 // a text, a picture, a video, an audio, a PDF or an interactive exercise (ExercisePlayer). The media here are not
-// measured: a lesson completes by its own content and its REQUIRED exercises (D-R191, provisional). While a required
+// measured: a lesson completes by its own content and its REQUIRED exercises (D-R195, provisional). While a required
 // exercise is not done yet the section says so (the server refuses the completion — 409 `exercises_pending` — and the
 // completion panel waits). Shared by the course player (LessonView) and the lesson popup of «مدرستي» / «دوراتي»
 // (HubLessonBody). Shows nothing for a lesson without elements.

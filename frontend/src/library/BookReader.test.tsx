@@ -1,4 +1,4 @@
-// TEST-395 (local, provisional — TSK-090): the textbook reader — a direct PDF moves inside the lesson's pages and zooms through the browser's
+// TEST-404 (provisional — TSK-090): the textbook reader — a direct PDF moves inside the lesson's pages and zooms through the browser's
 // viewer, a Google Drive book shows Google's preview with the pages to go to, a link that cannot be embedded is only
 // opened at its source, the teacher's instructions come first, and full screen goes through the Fullscreen API.
 import { fireEvent, screen } from '@testing-library/react'

@@ -9,7 +9,7 @@
   padding: 10px 12px;
 }
 
-/* TSK-090 (local) — the textbook reader inside a lesson. */
+/* TSK-090 — the textbook reader inside a lesson. */
 .book-reader__instructions {
   border-inline-start: 3px solid var(--ant-color-primary, #1677ff);
   background: var(--ant-color-fill-quaternary, #fafafa);

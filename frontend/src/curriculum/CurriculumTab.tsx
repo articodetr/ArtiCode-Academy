@@ -19,7 +19,7 @@
 // tab (/learn/:courseId/preview), so it waits for a save while the draft
 // differs; a level may open some days after the class starts (D-R145); each
 // lesson names the class sessions linked to it (`sessionCount`, D-R143).
-// TSK-091 (local): a level may hold units («الوحدة الأولى: قصار السور») with their
+// TSK-091: a level may hold units («الوحدة الأولى: قصار السور») with their
 // own lessons; the level's lessons outside its units come first. Units are
 // optional — a level without units shows and saves exactly as before.
 import {

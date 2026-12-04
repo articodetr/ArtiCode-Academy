@@ -32,7 +32,7 @@
 // («حفظ وإضافة إلى الاختبار» = ready, since a draft cannot be linked to an exam) and a line saying the
 // question is also kept in the bank; the exam's tab adds the saved question to its list.
 //
-// TSK-089 (local): five types — the options list serves every type but true/false (choices,
+// TSK-089: five types — the options list serves every type but true/false (choices,
 // accepted answers, items in their order, pairs), and an optional https picture goes with the
 // prompt. `allowedTypes` narrows the type choice (a lesson exercise may use all five).
 import { Alert, App, Button, Col, Drawer, Flex, Form, Input, InputNumber, Radio, Row, Select, Space, Tag, Typography } from 'antd'

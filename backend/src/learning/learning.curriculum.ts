@@ -11,7 +11,7 @@
 // every device. Learners see published lessons only, and a level without a
 // published lesson is not shown to them.
 //
-// TSK-091 (local): a level may hold units («الوحدات»). Inside a level the
+// TSK-091: a level may hold units («الوحدات»). Inside a level the
 // learning order is its direct lessons first, then its units in order, each
 // with its lessons by position; a unit is a heading inside its level — it has
 // no release date and completing it is never a condition either. Learners see

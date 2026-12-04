@@ -12,7 +12,7 @@ export const curriculum = {
   emptyManager: 'لا مستويات ولا دروس بعد. أضف مستوى ثم دروسه، أو أضف الدروس مباشرة.',
   // `levels` and `lessons` are the plural keys below, already worded.
   summary: '{{levels}} · {{lessons}}',
-  // TSK-091 (local): with units — «مستويان · 3 وحدات · 12 درساً».
+  // TSK-091: with units — «مستويان · 3 وحدات · 12 درساً».
   summaryWithUnits: '{{levels}} · {{units}} · {{lessons}}',
   unitCount: 'لا وحدات',
   unitCount_one: 'وحدة واحدة',
@@ -82,7 +82,7 @@ export const curriculum = {
     releaseTag_many: 'يُفتح بعد {{count}} يوماً من بدء الفصل',
     releaseTag_other: 'يُفتح بعد {{count}} يوم من بدء الفصل',
   },
-  // TSK-091 (local): a unit of a level — «الوحدة الأولى: قصار السور». Optional: a level without units works as before.
+  // TSK-091: a unit of a level — «الوحدة الأولى: قصار السور». Optional: a level without units works as before.
   unit: {
     name: 'الوحدة {{ordinal}}',
     withTitle: '{{name}}: {{title}}',

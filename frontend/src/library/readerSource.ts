@@ -1,4 +1,4 @@
-// TSK-090 (local) — the rules of the textbook reader inside a lesson. Pure.
+// TSK-090 — the rules of the textbook reader inside a lesson. Pure.
 //
 // The library never re-hosts a book (D-R181): the reader embeds the book where it lives.
 //   - Google Drive (every entry of the approved catalog): Google's own preview page `…/file/d/<id>/preview`. It opens

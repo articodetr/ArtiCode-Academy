@@ -96,9 +96,9 @@ const TABLES = [
   'learning_item_books',
   // Uploaded files in the database (20261204190000_media_files) — CH-0412, details in TEST-371.
   'media_files',
-  // TSK-091 (local, 20261205010000_tsk091_course_units): the units inside a curriculum level.
+  // TSK-091 (20261205010000_tsk091_course_units): the units inside a curriculum level.
   'course_units',
-  // TSK-089 (local, 20261205010100_tsk089_lesson_exercises): a lesson's elements and the learners' exercise attempts.
+  // TSK-089 (20261205010100_tsk089_lesson_exercises): a lesson's elements and the learners' exercise attempts.
   'learning_item_blocks',
   'learning_exercise_attempts',
 ] as const;

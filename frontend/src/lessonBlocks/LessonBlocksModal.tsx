@@ -1,13 +1,13 @@
-// «العناصر والتمارين» of a saved lesson (TSK-089 — local, roadmap §4u): the elements a learner sees after the lesson's
+// «العناصر والتمارين» of a saved lesson (TSK-089 — roadmap §4u): the elements a learner sees after the lesson's
 // own content — a text, a picture, a video, an audio, a PDF, or an interactive EXERCISE on a bank question — in their
-// order, read with API-377 and saved as ONE complete list with API-378, only when it differs from the stored one.
+// order, read with API-380 and saved as ONE complete list with API-381, only when it differs from the stored one.
 //
 //   - «تمارين من بنك الأسئلة» picks ready questions of any bank the author sees (the exam's picker, QuestionPickerModal);
 //     «تمرين بسؤال جديد» writes one with the bank page's editor into the course's bank (courseQuestionBank(): the one
 //     named «أسئلة <الدورة>», else the course's first, else a new one) — saved `ready`, then added here.
 //   - Each exercise has its points (the question's by default), whether it is required to complete the lesson, its
 //     attempts (empty = unlimited) and when it shows its answer and explanation; «معاينة كطالب» answers it as a
-//     learner would and checks the answer on the server (API-379, nothing stored).
+//     learner would and checks the answer on the server (API-382, nothing stored).
 //   - An exercise learners answered keeps its question and cannot be removed (the server refuses it too).
 //   - Unsaved work: Escape and a mask click do nothing, the close button asks first.
 // Mounted per session (KI-049). The author rule is the server's: `canManage` false = read-only.

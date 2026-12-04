@@ -1,9 +1,9 @@
-// TEST-393 (local, provisional — TSK-089, roadmap §4u): a lesson's elements and interactive exercises against the
+// TEST-402 (provisional — TSK-089, roadmap §4u): a lesson's elements and interactive exercises against the
 // local database (skipped without one): the new question types in the banks (fill-in-the-blank, ordering, matching,
-// images), the author's list of a lesson's elements (API-377/378/379) with its rules and its one audit event, the
-// learner's lesson and answers (API-231, API-380) graded on the server with no key before the exercise's rule shows
+// images), the author's list of a lesson's elements (API-380/378/379) with its rules and its one audit event, the
+// learner's lesson and answers (API-231, API-383) graded on the server with no key before the exercise's rule shows
 // it, a required exercise holding back the completion (API-234) and the playback (API-233), what learners' answers lock
-// for the author, a class's results (API-381), and an online exam taking the same new types (one shared engine).
+// for the author, a class's results (API-384), and an online exam taking the same new types (one shared engine).
 // Fixtures carry a unique prefix and are deleted at the end — attempts, progress and elements first (Restrict).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { itemKey } from '../src/questions/question-engine.js';
@@ -34,7 +34,7 @@ interface LearnerBlockBody {
   } | null;
 }
 
-describe.skipIf(!available)('TSK-089 lesson exercises (e2e, TEST-393)', () => {
+describe.skipIf(!available)('TSK-089 lesson exercises (e2e, TEST-402)', () => {
   let h: Harness;
   const items: Record<string, string> = {};
   const questions: Record<string, { id: string; options: { id: string; text: { ar: string }; isCorrect: boolean }[] }> = {};
@@ -63,7 +63,7 @@ describe.skipIf(!available)('TSK-089 lesson exercises (e2e, TEST-393)', () => {
   }
 
   beforeAll(async () => {
-    h = await bootHarness('TEST-393');
+    h = await bootHarness('TEST-402');
     const author = await h.createRole('exauthor', ['courses.read', 'courses.manage', 'questions.manage', 'classes.read', 'classes.manage', 'enrollments.read', 'enrollments.manage', 'exams.read', 'exams.manage']);
     const outsider = await h.createRole('exoutsider', ['courses.read', 'enrollments.read']);
     await h.createUser('author', [author]);

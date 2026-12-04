@@ -17,7 +17,7 @@
 // save button names — neither is left to a server default. The smallest PATCH
 // is planned in questions.patch.ts. Pure; unit-tested in questions.form.test.ts.
 //
-// TSK-089 (local): the rows serve every type that has options — the choices of
+// TSK-089: the rows serve every type that has options — the choices of
 // a `single_choice` question (with an optional https picture each), the
 // accepted answers of a `fill_blank` one (all correct), the items of an
 // `ordering` one (their order is the key) and the pairs of a `matching` one (a

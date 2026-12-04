@@ -10,7 +10,7 @@
 // «publish all» only switch the draft's flags, the usual ONE PUT sends them —
 // and a level may open some days after its class starts (`releaseAfterDays`,
 // D-R145), part of the body and of the dirty check like its texts.
-// TSK-091 (local): a level may hold units («الوحدات»), each with its own lessons; a
+// TSK-091: a level may hold units («الوحدات»), each with its own lessons; a
 // level's `lessons` are its direct lessons (before its units). A lesson's group is
 // a level key, a unit key or `LOOSE_GROUP`; moving a lesson between units is a
 // move between groups. Removing a unit keeps its lessons: they go to the end of
@@ -56,11 +56,11 @@ export interface LevelDraft {
   releaseAfterDays: number | null
   /** The level's direct lessons (shown and learnt before its units). */
   lessons: LessonDraft[]
-  /** TSK-091 (local): the level's units in order. */
+  /** TSK-091: the level's units in order. */
   units: UnitDraft[]
 }
 
-/** TSK-091 (local): a unit of a level, with its lessons in order. */
+/** TSK-091: a unit of a level, with its lessons in order. */
 export interface UnitDraft {
   key: string
   id?: string

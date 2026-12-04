@@ -13,7 +13,7 @@
 //   - Tags are stored trimmed, single-spaced, lower-cased and without repeats.
 //   - A PATCH is a smallest diff: the options are compared as one ordered list
 //     (text and key), the points as `numeric(6,2)` text.
-//   - TSK-089 (local): three more types — `fill_blank` (the options = 1..10
+//   - TSK-089: three more types — `fill_blank` (the options = 1..10
 //     accepted answers, compared after normalizeAnswerText()), `ordering`
 //     (2..10 options in their correct order) and `matching` (2..10 pairs, an
 //     option's text and its `matchText`); an image on the prompt (any type) and

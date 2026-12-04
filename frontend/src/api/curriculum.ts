@@ -22,7 +22,7 @@ export const LESSON_MINUTES_MAX = 1440
 export const LESSON_RESOURCES_MAX = 20
 /** A level opens at most a year after its class starts (D-R145 — the CHECK 0..365 of `course_sections.release_after_days`). */
 export const RELEASE_AFTER_DAYS_MAX = 365
-/** TSK-091 (local): at most 30 units in a level and 200 in a course (CURRICULUM_UNITS_PER_SECTION_MAX / CURRICULUM_UNITS_MAX). */
+/** TSK-091: at most 30 units in a level and 200 in a course (CURRICULUM_UNITS_PER_SECTION_MAX / CURRICULUM_UNITS_MAX). */
 export const CURRICULUM_UNITS_PER_SECTION_MAX = 30
 export const CURRICULUM_UNITS_MAX = 200
 /** A title or description in one language (LocalizedTextDto). */
@@ -45,7 +45,7 @@ export interface CurriculumItem {
   id: string
   /** Its position in the flattened order (levels in order, then the loose lessons). */
   sortOrder: number
-  /** TSK-091 (local): the unit of its level it sits in; null (or absent from an older server) = directly in the level. */
+  /** TSK-091: the unit of its level it sits in; null (or absent from an older server) = directly in the level. */
   unitId?: string | null
   title: LocalizedLabel
   description: LocalizedLabel | null
@@ -83,11 +83,11 @@ export interface CurriculumSection {
   releaseAfterDays: number | null
   /** Every lesson of the level in learning order: its direct lessons, then its units' lessons. */
   items: CurriculumItem[]
-  /** TSK-091 (local): the level's units in order; absent from an older server = none. */
+  /** TSK-091: the level's units in order; absent from an older server = none. */
   units?: CurriculumUnit[]
 }
 
-/** TSK-091 (local): a unit («الوحدة {number}») of a level; its lessons are the level's items whose `unitId` names it. */
+/** TSK-091: a unit («الوحدة {number}») of a level; its lessons are the level's items whose `unitId` names it. */
 export interface CurriculumUnit {
   id: string
   /** 1-based inside its level. */
@@ -127,11 +127,11 @@ export interface CurriculumSectionInput {
   releaseAfterDays?: number | null
   /** The lessons directly in the level, before its units. */
   items: CurriculumItemInput[]
-  /** TSK-091 (local): the level's units in order; absent = none. */
+  /** TSK-091: the level's units in order; absent = none. */
   units?: CurriculumUnitInput[]
 }
 
-/** TSK-091 (local): one unit of the PUT body: no `id` = a new unit; its lessons in order. */
+/** TSK-091: one unit of the PUT body: no `id` = a new unit; its lessons in order. */
 export interface CurriculumUnitInput {
   id?: string
   title: LocalizedLabel

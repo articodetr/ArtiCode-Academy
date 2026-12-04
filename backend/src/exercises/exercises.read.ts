@@ -1,4 +1,4 @@
-// TSK-089 (local, provisional — roadmap §4u): the reads of a lesson's elements shared by the author's routes
+// TSK-089 (provisional — roadmap §4u): the reads of a lesson's elements shared by the author's routes
 // (exercises.service.ts), the learner's lesson and attempts (learning/my-learning.service.ts) and a class's results.
 import { readLocalizedText } from '../authorization/localized-text.js';
 import { buildSnapshot } from '../exams/exams.online.js';
@@ -119,7 +119,7 @@ export async function loadAttempts(db: Db, blockIds: readonly string[], studentI
   return out;
 }
 
-/** The required exercises of a lesson the learner has not done yet (what a completion waits for — D-R191). */
+/** The required exercises of a lesson the learner has not done yet (what a completion waits for — D-R195). */
 export async function pendingExercisesOf(db: Db, itemId: string, studentId: string): Promise<string[]> {
   const required = await db.lessonBlock.findMany({
     where: { itemId, kind: 'exercise', isRequired: true, question: { status: { not: 'draft' } } },

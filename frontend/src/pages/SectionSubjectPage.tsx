@@ -87,7 +87,7 @@ function SubjectContent({ link, cls, source, home }: Opened & { source: 'office'
     { key: 'exams', label: t('school.workspace.tabs.exams'), children: <ClassExamsTab key={examsVersion} cls={cls} />, allowed: hasPermission('exams.read') },
     { key: 'students', label: `${t('school.workspace.tabs.students')} (${cls.enrolledCount})`, children: <SubjectRoster classId={cls.id} />, allowed: hasPermission('enrollments.read') },
     { key: 'progress', label: t('school.workspace.tabs.progress'), children: <ClassLearningProgressTab cls={cls} />, allowed: hasPermission('enrollments.read') },
-    // TSK-089 (local): how the section answered the lessons' exercises (API-381) — read as the progress tab is.
+    // TSK-089: how the section answered the lessons' exercises (API-384) — read as the progress tab is.
     { key: 'exerciseResults', label: t('exercises.results.tab'), children: <ClassExerciseResultsTab cls={cls} />, allowed: hasPermission('enrollments.read') },
     { key: 'grades', label: t('school.workspace.tabs.grades'), children: <ClassGradebookTab cls={cls} />, allowed: hasPermission('grades.read_all') },
     {

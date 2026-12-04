@@ -10,7 +10,7 @@ export { MANAGE_SCHOOL_PERMISSION as MANAGE_LIBRARY_PERMISSION } from '../school
 export const BOOK_LINKS_MAX = 100;
 export const LESSON_BOOKS_MAX = 10;
 export const BOOK_PAGES_MAX = 5000;
-/** TSK-090 (local): the longest instructions of a lesson's book part (the column is VARCHAR(1000)). */
+/** TSK-090: the longest instructions of a lesson's book part (the column is VARCHAR(1000)). */
 export const LESSON_BOOK_INSTRUCTIONS_MAX = 1000;
 export const BOOK_PARTS_MAX = 20;
 export const BOOK_TEXT_MAX = 2000;
@@ -100,7 +100,7 @@ export interface LessonBookRef {
   pageFrom: number | null;
   pageTo: number | null;
   visibleToLearners: boolean;
-  /** TSK-090 (local): the teacher's instructions for reading this part; null = none. */
+  /** TSK-090: the teacher's instructions for reading this part; null = none. */
   instructions: string | null;
 }
 

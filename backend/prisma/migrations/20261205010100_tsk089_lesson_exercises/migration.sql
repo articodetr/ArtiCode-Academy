@@ -91,7 +91,7 @@ ALTER TABLE "learning_exercise_attempts" ADD CONSTRAINT "learning_exercise_attem
 
 
 -- ---------------------------------------------------------------------------
--- Hand-written (TSK-089, local — roadmap §4u). Every CHECK is NULL-safe; none
+-- Hand-written (TSK-089 — roadmap §4u). Every CHECK is NULL-safe; none
 -- uses the three new values of `question_type` (PostgreSQL forbids using a
 -- value added in the same transaction).
 -- ---------------------------------------------------------------------------

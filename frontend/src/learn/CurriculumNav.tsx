@@ -10,7 +10,7 @@
 // author's preview (LearnPreviewPage) renders the same list with its own
 // links, the drafts tagged and each level's release rule stated. Every state
 // shown is the server's.
-// TSK-091 (local): a level with units lists its own lessons first, then each
+// TSK-091: a level with units lists its own lessons first, then each
 // unit as a nested toggle with its own «n/m» and completion mark (the server's
 // unit counts); the unit holding the current lesson opens with its level.
 import { DownOutlined, LockOutlined } from '@ant-design/icons'

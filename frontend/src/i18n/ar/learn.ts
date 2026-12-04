@@ -33,7 +33,7 @@ export const learn = {
     notOpenYet: 'لم يُفتح بعد',
     locked: 'مستوى مقفل حتى موعد فتحه',
   },
-  // TSK-091 (local): a unit of a level — «الوحدة الأولى: قصار السور» (the feminine ordinal).
+  // TSK-091: a unit of a level — «الوحدة الأولى: قصار السور» (the feminine ordinal).
   unit: {
     name: 'الوحدة {{ordinal}}',
     named: 'الوحدة {{ordinal}}: {{title}}',

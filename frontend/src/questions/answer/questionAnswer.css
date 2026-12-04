@@ -1,4 +1,4 @@
-/* The answering controls and the key view of a question (TSK-089 — local), shared by the exam page and the lesson
+/* The answering controls and the key view of a question (TSK-089), shared by the exam page and the lesson
    exercises. Logical properties only (inline-start/end), so the Arabic interface reads right to left. */
 
 .qa-image {

@@ -1,5 +1,5 @@
-// One interactive exercise of a lesson as its learner answers it (TSK-089 — local, roadmap §4u). The question is the
-// PRESENTED one (no key); the answer is graded by the server (API-380), which answers the outcome, the exercise as the
+// One interactive exercise of a lesson as its learner answers it (TSK-089 — roadmap §4u). The question is the
+// PRESENTED one (no key); the answer is graded by the server (API-383), which answers the outcome, the exercise as the
 // learner sees it now — attempts used, done, and the key once the exercise's rule allows it — and the lesson's state.
 //
 //   - «تحقّق من إجابتي» is enabled once the answer is whole (an ordering confirmed, every matching pair chosen).

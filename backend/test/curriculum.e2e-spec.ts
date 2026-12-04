@@ -501,7 +501,7 @@ describe.skipIf(!available)('MOD-20 course curriculum (e2e, TEST-260)', () => {
     expect((await eventsSince(m)).map((event) => event.action)).toEqual(['courses.curriculum.changed', 'courses.curriculum.changed']);
   });
 
-  // TEST-391 (local, provisional — TSK-091): units inside the levels, for the author and for the learner.
+  // TEST-400 (provisional — TSK-091): units inside the levels, for the author and for the learner.
   it('TSK-091 — units: created with their lessons, lessons moved between units, a unit moved and removed; one event per effective write; the learner sees units with their own counts', async () => {
     const courseId = await createCourse('U');
     const m = await mark();

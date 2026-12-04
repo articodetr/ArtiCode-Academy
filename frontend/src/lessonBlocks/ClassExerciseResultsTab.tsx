@@ -1,4 +1,4 @@
-// «نتائج التمارين» of the class drawer (TSK-089 — local, roadmap §4u), on API-381: the interactive exercises of the
+// «نتائج التمارين» of the class drawer (TSK-089 — roadmap §4u), on API-384: the interactive exercises of the
 // course's published lessons — per exercise how many students answered it, how many were right and the success rate,
 // and per student (each active or completed enrollment) what they answered, their points and the required exercises
 // not done yet. Read-only; every number is the server's. Shown to the roster's readers (`canReadRoster()`); the server

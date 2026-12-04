@@ -30,7 +30,7 @@ import type { CompletionMode } from './learning.content.js';
 /** At most 50 levels per course (D-R130); the lessons stay bounded by SYLLABUS_ITEMS_MAX in total. */
 export const CURRICULUM_SECTIONS_MAX = 50;
 
-/** TSK-091 (local): at most 30 units in one level and 200 in a course. */
+/** TSK-091: at most 30 units in one level and 200 in a course. */
 export const CURRICULUM_UNITS_PER_SECTION_MAX = 30;
 export const CURRICULUM_UNITS_MAX = 200;
 
@@ -91,7 +91,7 @@ export class CurriculumItemInputDto {
   isPublished: boolean;
 }
 
-/** TSK-091 (local): a unit of a level with its lessons in order. */
+/** TSK-091: a unit of a level with its lessons in order. */
 export class CurriculumUnitInputDto {
   @ApiPropertyOptional({ format: 'uuid', description: 'Id of an existing unit of this course (it may move to another level); absent for a new unit' })
   @IsOptional()
@@ -172,7 +172,7 @@ export class CurriculumSectionInputDto {
   @ApiPropertyOptional({
     type: [CurriculumUnitInputDto],
     maxItems: CURRICULUM_UNITS_PER_SECTION_MAX,
-    description: 'TSK-091 (local): the units of this level in order, each with its lessons; absent = a level without units (the structure is the complete state)',
+    description: 'TSK-091: the units of this level in order, each with its lessons; absent = a level without units (the structure is the complete state)',
   })
   @ValidateIf((dto: { units?: unknown }) => dto.units !== undefined)
   @IsArray()
@@ -279,7 +279,7 @@ export class CurriculumItemDto {
   @ApiProperty({ type: 'integer', description: 'Position in the course (0 first; the learning order sorts by level first)' })
   sortOrder: number;
 
-  @ApiProperty({ type: String, format: 'uuid', nullable: true, description: 'TSK-091 (local): the unit of its level the lesson sits in; null = directly in the level (or loose)' })
+  @ApiProperty({ type: String, format: 'uuid', nullable: true, description: 'TSK-091: the unit of its level the lesson sits in; null = directly in the level (or loose)' })
   unitId: string | null;
 
   @ApiProperty({ type: () => LocalizedTextDto, description: 'Localized title `{ ar, en?, tr? }`' })
@@ -325,7 +325,7 @@ export class CurriculumItemDto {
   updatedAt: string;
 }
 
-/** TSK-091 (local): a unit of a level (its lessons are the level's `items` whose `unitId` names it). */
+/** TSK-091: a unit of a level (its lessons are the level's `items` whose `unitId` names it). */
 export class CurriculumUnitDto {
   @ApiProperty({ format: 'uuid' })
   id: string;
@@ -371,7 +371,7 @@ export class CurriculumSectionDto {
   @ApiProperty({ type: () => [CurriculumItemDto], description: 'Every lesson of the level in learning order — its direct lessons, then its units’ lessons; empty for an empty level' })
   items: CurriculumItemDto[];
 
-  @ApiProperty({ type: () => [CurriculumUnitDto], description: 'TSK-091 (local): the level’s units in order; [] = none' })
+  @ApiProperty({ type: () => [CurriculumUnitDto], description: 'TSK-091: the level’s units in order; [] = none' })
   units: CurriculumUnitDto[];
 }
 

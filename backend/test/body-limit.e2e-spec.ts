@@ -61,7 +61,7 @@ class CurriculumProbeController {
     return { resources: body.resources.length };
   }
 
-  // TSK-089 (local — API-378): PUT /courses/:id/curriculum/items/:itemId/blocks with the real ReplaceLessonBlocksDto.
+  // TSK-089 (API-381): PUT /courses/:id/curriculum/items/:itemId/blocks with the real ReplaceLessonBlocksDto.
   @Put('items/:itemId/blocks')
   blocks(@Body() body: ReplaceLessonBlocksDto): { blocks: number } {
     return { blocks: body.blocks.length };
@@ -273,7 +273,7 @@ describe('JSON body limits (KI-050, TEST-064)', () => {
     await api().put(CONTENT_PATH).send({ kind: 'text', content: null, resources: [], pad: 'x'.repeat(200 * KB) }).expect(413);
   });
 
-  it('TSK-089 (local): the largest elements list of a lesson is above 2 MB and below 2.5 MB, PUT …/items/:itemId/blocks reads and validates it, every other route and method keeps its limit', async () => {
+  it('TSK-089: the largest elements list of a lesson is above 2 MB and below 2.5 MB, PUT …/items/:itemId/blocks reads and validates it, every other route and method keeps its limit', async () => {
     const blocks = largestBlocks();
     const blocksBytes = Buffer.byteLength(JSON.stringify(blocks));
     expect(blocksBytes).toBeGreaterThan(2 * KB * KB);

@@ -1,4 +1,4 @@
-// TEST-395 (local, provisional — TSK-090): the rules of the textbook reader — which links can be read inside the page, the pages a lesson
+// TEST-404 (provisional — TSK-090): the rules of the textbook reader — which links can be read inside the page, the pages a lesson
 // asks for, and the zoom scale. Pure.
 import { describe, expect, it } from 'vitest'
 import { driveFileIdOf, movePage, pageRangeOf, pdfPageSrc, readerSourceOf, stepZoom } from './readerSource'

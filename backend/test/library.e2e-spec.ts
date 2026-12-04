@@ -373,7 +373,7 @@ describe.skipIf(!available)('MOD-22 — the curriculum library (e2e, TEST-381/TE
     }
     await call('teacher', 'put', `${path}/items/${NIL_ID}/books`, { books: [] }).expect(404);
     await call('otherTeacher', 'put', `${path}/items/${fatiha!.id}/books`, items(ids['imported']!)).expect(403);
-    // TSK-090 (local): the reading instructions are at most 1,000 characters.
+    // TSK-090: the reading instructions are at most 1,000 characters.
     expect((await call('teacher', 'put', `${path}/items/${fatiha!.id}/books`, items(ids['imported']!, { instructions: 'أ'.repeat(1001) })).expect(400)).body.message.join(' ')).toContain('instructions');
 
     const written = await call('teacher', 'put', `${path}/items/${fatiha!.id}/books`, {

@@ -1,4 +1,4 @@
-// TEST-392 (local, provisional — TSK-089): the pure rules of a lesson's elements and exercises — the checks of each
+// TEST-401 (provisional — TSK-089): the pure rules of a lesson's elements and exercises — the checks of each
 // element, the plan of a replacement, what learners' attempts lock, when an exercise is done, when a new attempt is
 // refused, when the answer shows, and what a completion waits for.
 import { describe, expect, it } from 'vitest';

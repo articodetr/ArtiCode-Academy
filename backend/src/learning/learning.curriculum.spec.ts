@@ -178,7 +178,7 @@ describe('levelOpensOn, isLevelOpen and levelStateOf', () => {
   });
 });
 
-// TEST-391 (local, provisional — TSK-091): units inside a level.
+// TEST-400 (provisional — TSK-091): units inside a level.
 describe('buildCurriculum — units (TSK-091)', () => {
   const sections = [{ id: 's1', sortOrder: 0 }];
   const items = [

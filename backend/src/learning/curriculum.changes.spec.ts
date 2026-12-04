@@ -252,7 +252,7 @@ describe('curriculum replacement planning', () => {
   });
 });
 
-// TEST-391 (local, provisional — TSK-091): units inside the levels.
+// TEST-400 (provisional — TSK-091): units inside the levels.
 describe('curriculum replacement planning — units (TSK-091)', () => {
   // Stored: level s1 with a direct lesson a and unit u1 (b, c); level s2 with unit u2 (d); no loose lesson.
   const unit = (id: string, sectionId: string, sortOrder: number, title = id): ExistingUnit => ({ id, sectionId, sortOrder, title: { ar: title }, description: null });

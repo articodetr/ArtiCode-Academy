@@ -97,7 +97,7 @@ export const ar = {
   examOnline,
   examAttempts,
   takeExam,
-  // TSK-089 (local, roadmap §4u): a lesson's elements and interactive exercises.
+  // TSK-089 (roadmap §4u): a lesson's elements and interactive exercises.
   exercises,
   // PORTAL-04 (#208): the academy's public home page (/home).
   publicHome,

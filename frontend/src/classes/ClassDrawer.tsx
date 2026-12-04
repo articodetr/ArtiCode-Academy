@@ -331,7 +331,7 @@ export function ClassDrawer({ classId, onClose, onUpdated, onDeleted, variant = 
                   },
                   // MOD-20 (D-R137): the roster's readers; the server answers 404 to anyone else.
                   { key: 'learning', label: t('learningProgress.tab'), children: <ClassLearningProgressTab cls={cls} />, disabled: editing },
-                  // TSK-089 (local): the results of the lessons' exercises — the same readers (API-381).
+                  // TSK-089: the results of the lessons' exercises — the same readers (API-384).
                   { key: 'exerciseResults', label: t('exercises.results.tab'), children: <ClassExerciseResultsTab cls={cls} />, disabled: editing },
                 ]
               : []),

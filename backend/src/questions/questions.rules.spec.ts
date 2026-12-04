@@ -57,7 +57,7 @@ describe('questionProblems()', () => {
     expect(hasDuplicateOptions([])).toBe(false);
   });
 
-  // TEST-392 (local, provisional — TSK-089): the rules of the three new types and of the images.
+  // TEST-401 (provisional — TSK-089): the rules of the three new types and of the images.
   const pair = (ar: string, match: string | null): OptionContent => ({ text: { ar }, isCorrect: false, matchText: match === null ? null : { ar: match } });
   const of = (type: QuestionContent['type'], options: OptionContent[], over: Partial<QuestionContent> = {}): QuestionContent => ({ type, status: 'ready', options, correctAnswer: null, ...over });
 

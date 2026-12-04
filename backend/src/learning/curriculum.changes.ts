@@ -11,7 +11,7 @@
 // listed under (none for a loose lesson). A structure identical to the stored
 // one writes nothing and records nothing.
 //
-// TSK-091 (local): a level may also hold units («الوحدات»), each with its
+// TSK-091: a level may also hold units («الوحدات»), each with its
 // lessons in order. The learning order inside a level is its direct lessons
 // first, then its units in order, each with its lessons; so every lesson's
 // position is its index in: for each level, the direct lessons then the units'

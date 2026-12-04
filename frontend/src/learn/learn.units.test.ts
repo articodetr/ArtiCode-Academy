@@ -1,4 +1,4 @@
-// TEST-391 (local, provisional — TSK-091): units in the learner's views — a level's lessons split by unit in the
+// TEST-400 (provisional — TSK-091): units in the learner's views — a level's lessons split by unit in the
 // server's order, the unit counts an answer of API-234 carries, the «دوراتي»/«مدرستي» groups (a unit the filter
 // empties is left out, the course numbering kept), the author's preview with the units that hold a shown lesson,
 // and the unit's name with the feminine ordinal.

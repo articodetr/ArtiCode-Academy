@@ -35,7 +35,7 @@ export interface LearningItemReading {
   retry: () => void
   /** Carries a progress answer of the server into the lesson on screen (ignored for another lesson). */
   setProgress: (itemId: string, progress: ItemProgress) => void
-  /** TSK-089: an exercise as API-380 answered it and the required exercises still pending (ignored for another lesson). */
+  /** TSK-089: an exercise as API-383 answered it and the required exercises still pending (ignored for another lesson). */
   setExercise: (itemId: string, block: LearnerBlock, pendingExercises: string[]) => void
   /** TSK-089: the required exercises a played lesson still waits for (API-233). */
   setPending: (itemId: string, pendingExercises: string[]) => void

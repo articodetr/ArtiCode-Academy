@@ -155,11 +155,11 @@ export interface WorkspaceItem {
   resources?: LessonResource[]
   /** J-F67: the scheduled or published exams of the learner's class linked to a session of this lesson, soonest first. */
   exams?: WorkspaceItemExam[]
-  /** TSK-091 (local): the unit of its level the lesson sits in; null or absent = directly in the level. */
+  /** TSK-091: the unit of its level the lesson sits in; null or absent = directly in the level. */
   unitId?: string | null
 }
 
-/** TSK-091 (local): a unit of a level as the learner sees it — its lessons are the level's `items` naming it. */
+/** TSK-091: a unit of a level as the learner sees it — its lessons are the level's `items` naming it. */
 export interface WorkspaceUnit {
   id: string
   /** 1-based in its level as shown: «الوحدة الأولى» = 1. */
@@ -195,7 +195,7 @@ export interface WorkspaceSection {
   isOpen: boolean
   /** `YYYY-MM-DD` (the academy's zone) of a level that opens on a date; null for a level that is always open. */
   opensOn: string | null
-  /** TSK-091 (local): the level's units that hold a shown lesson, in order; absent or [] = a level without units. */
+  /** TSK-091: the level's units that hold a shown lesson, in order; absent or [] = a level without units. */
   units?: WorkspaceUnit[]
 }
 
@@ -279,9 +279,9 @@ export interface LearningItem {
   resources: LessonResource[]
   /** MOD-22 (D-R185): the published library books the lesson is taught from and shows to learners; absent from an older server and from the preview. */
   books?: LearningItemBook[]
-  /** TSK-089 (local): the lesson's elements after its content — text, pictures, media and interactive exercises, keys hidden by the exercise's rule. */
+  /** TSK-089: the lesson's elements after its content — text, pictures, media and interactive exercises, keys hidden by the exercise's rule. */
   blocks?: LearnerBlock[]
-  /** TSK-089 (local): the required exercises not done yet — the lesson completes only once they are (API-234 answers 409 exercises_pending). */
+  /** TSK-089: the required exercises not done yet — the lesson completes only once they are (API-234 answers 409 exercises_pending). */
   pendingExercises?: string[]
   isRequired: boolean
   estimatedMinutes: number | null
@@ -310,11 +310,11 @@ export interface PlaybackResult {
   capped: boolean
   /** The certificate this save earned, else null. */
   certificate: LearningCertificate | null
-  /** TSK-089 (local): the required exercises a played lesson still waits for. */
+  /** TSK-089: the required exercises a played lesson still waits for. */
   pendingExercises?: string[]
 }
 
-/** TSK-089 (local) — API-380: the graded answer, the exercise as the learner sees it now, and the lesson's state. */
+/** TSK-089 — API-383: the graded answer, the exercise as the learner sees it now, and the lesson's state. */
 export interface ExerciseAttemptResult {
   attempt: ExerciseAttemptOutcome
   block: LearnerBlock
@@ -331,7 +331,7 @@ export interface ExerciseAttemptResult {
 export interface CompletionResult {
   progress: ItemProgress
   section: ProgressCounts
-  /** TSK-091 (local): the counts of the lesson's unit; null for a lesson outside every unit. */
+  /** TSK-091: the counts of the lesson's unit; null for a lesson outside every unit. */
   unit?: ProgressCounts | null
   course: ProgressCounts
   completedNow: boolean
@@ -376,7 +376,7 @@ export function savePlayback(itemId: string, input: PlaybackInput, options: { ke
   })
 }
 
-/** TSK-089 (local) — API-380: one answer to a lesson exercise; 400 exercise_response_invalid, 409 exercise_done | exercise_attempts_exhausted. */
+/** TSK-089 — API-383: one answer to a lesson exercise; 400 exercise_response_invalid, 409 exercise_done | exercise_attempts_exhausted. */
 export function attemptExercise(itemId: string, blockId: string, response: ExerciseResponse): Promise<ExerciseAttemptResult> {
   return apiRequest<ExerciseAttemptResult>(`/api/me/learning/items/${encodeURIComponent(itemId)}/blocks/${encodeURIComponent(blockId)}/attempts`, { method: 'POST', body: { response } })
 }

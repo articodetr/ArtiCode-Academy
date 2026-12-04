@@ -37,7 +37,7 @@ interface QuestionBody {
 }
 
 const BANK_KEYS = ['course', 'createdAt', 'createdBy', 'description', 'id', 'name', 'questionCount', 'readyCount', 'updatedAt'];
-// TSK-089 (local): `imageUrl` and `lessonCount` are additive.
+// TSK-089: `imageUrl` and `lessonCount` are additive.
 const QUESTION_KEYS = ['bankId', 'correctAnswer', 'createdAt', 'createdBy', 'difficulty', 'examCount', 'explanation', 'id', 'imageUrl', 'lessonCount', 'missing', 'options', 'points', 'prompt', 'status', 'tags', 'type', 'updatedAt'];
 
 describe.skipIf(!available)('MOD-09 phase 2 — question banks (e2e, TEST-281)', () => {

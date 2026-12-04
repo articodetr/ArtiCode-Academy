@@ -41,7 +41,7 @@ ALTER TABLE "course_units" ADD CONSTRAINT "course_units_section_id_course_id_fke
 
 
 -- ---------------------------------------------------------------------------
--- Hand-written (TSK-091, local): what Prisma cannot express. Every CHECK is
+-- Hand-written (TSK-091): what Prisma cannot express. Every CHECK is
 -- written so that it cannot evaluate to NULL (a NULL CHECK lets the row through).
 -- Additive only: course_syllabus_items.unit_id is a new nullable column, so every
 -- existing lesson keeps its level and position and simply has no unit.

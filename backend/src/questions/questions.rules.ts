@@ -13,7 +13,7 @@
 //     keeps whatever it had.
 //   - A PATCH is a smallest diff: only the fields that really change are
 //     written, and the options are compared as a whole ordered list.
-//   - TSK-089 (local, roadmap §4u) adds three types graded by the one engine
+//   - TSK-089 (roadmap §4u) adds three types graded by the one engine
 //     of question-engine.ts: `fill_blank` (the options = 1..10 accepted
 //     answers, all correct), `ordering` (2..10 options in their correct order)
 //     and `matching` (2..10 pairs — an option's text and its `matchText`); and
@@ -73,7 +73,7 @@ export const QUESTION_PROBLEMS = [
   'options_too_few',
   'correct_option_required',
   'correct_answer_required',
-  // TSK-089 (local)
+  // TSK-089
   'answer_required',
   'match_text_required',
   'match_text_not_allowed',

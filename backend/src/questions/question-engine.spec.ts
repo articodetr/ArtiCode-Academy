@@ -1,4 +1,4 @@
-// TEST-392 (local, provisional — TSK-089): the one engine of the bank question types — what a learner sees (no key,
+// TEST-401 (provisional — TSK-089): the one engine of the bank question types — what a learner sees (no key,
 // opaque keys for ordering and matching, a fixed shuffle that never shows the answer), which responses fit each type,
 // the Arabic-aware comparison of a typed answer, the grading, the key once it may be shown, and a stored answer read
 // back. The online exams (exams/online-grading.ts) and the lesson exercises call exactly these functions.

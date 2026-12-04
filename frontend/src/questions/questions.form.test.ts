@@ -36,7 +36,7 @@ describe('newQuestionForm() and questionFormValuesOf()', () => {
       tags: [],
       options: [emptyOption(), emptyOption(), emptyOption(), emptyOption()],
       correctAnswer: null,
-      // TSK-089 (local): the question's picture, an https link or empty.
+      // TSK-089: the question's picture, an https link or empty.
       imageUrl: '',
     })
     // Each row is its own object: editing one never touches another.

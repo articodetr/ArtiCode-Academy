@@ -101,7 +101,7 @@ describe('the books of a lesson (TEST-381)', () => {
     expect(sameLessonBooks([ref()], [ref()])).toBe(true);
     expect(sameLessonBooks([ref(), ref({ bookId: 'book-2' })], [ref({ bookId: 'book-2' }), ref()])).toBe(false);
     expect(sameLessonBooks([ref()], [ref({ visibleToLearners: false })])).toBe(false);
-    // TSK-090 (local): the reading instructions are part of the stored state.
+    // TSK-090: the reading instructions are part of the stored state.
     expect(sameLessonBooks([ref({ instructions: 'اقرأ الآيات' })], [ref({ instructions: 'اقرأ الآيات' })])).toBe(true);
     expect(sameLessonBooks([ref()], [ref({ instructions: 'اقرأ الآيات' })])).toBe(false);
     expect(sameLessonBooks([ref()], [])).toBe(false);

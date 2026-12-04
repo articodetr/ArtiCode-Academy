@@ -4,7 +4,7 @@
 // covers the lesson (D-R136 — they stay MOD-08/MOD-09 work: the learner opens
 // them from «my assignments» and «my exams»; they are never part of the
 // lesson's progress).
-// TSK-090 (local): a textbook shows the teacher's reading instructions and «قراءة الكتاب», which reads the set part
+// TSK-090: a textbook shows the teacher's reading instructions and «قراءة الكتاب», which reads the set part
 // inside the page (BookReader) when the book's link can be embedded; «فتح» still opens it at its source.
 import { BookOutlined, LinkOutlined, ReadOutlined } from '@ant-design/icons'
 import { Button, Tag } from 'antd'

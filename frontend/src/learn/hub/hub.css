@@ -1482,7 +1482,7 @@ a.hub-btn--open:visited {
   }
 }
 
-/* TSK-091 (local): a unit of a level in the lessons panel — an accordion with its own counts. */
+/* TSK-091: a unit of a level in the lessons panel — an accordion with its own counts. */
 .hub-unit {
   margin-block: 10px;
   background: #fafbfc;

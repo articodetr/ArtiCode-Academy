@@ -665,7 +665,7 @@ export class MyLearningService {
         completionPercent,
         now,
       );
-      // TSK-089 (D-R191): the coverage completes the lesson only once its required exercises are done.
+      // TSK-089 (D-R195): the coverage completes the lesson only once its required exercises are done.
       const pending = await pendingExercisesOf(tx, item.id, caller.id);
       const completes = planned.completes && pending.length === 0;
       await tx.learningProgress.update({
@@ -708,7 +708,7 @@ export class MyLearningService {
     const mode: CompletionMode = completionModeOf(item.kind, contentOf(item));
     if (mode === 'playback') throw learningError.completionByPlayback(item.id, academy.completionPercent);
     if (mode === 'attendance') throw learningError.completionByAttendance(item.id);
-    // TSK-089 (D-R191): a required exercise not done yet keeps the lesson from completing (a completed lesson stays so).
+    // TSK-089 (D-R195): a required exercise not done yet keeps the lesson from completing (a completed lesson stays so).
     const pending = await pendingExercisesOf(db, item.id, caller.id);
     if (pending.length > 0 && (await this.itemState(db, caller.id, item)).state !== 'completed') throw learningError.exercisesPending(item.id, pending);
 
@@ -737,7 +737,7 @@ export class MyLearningService {
   }
 
   // -------------------------------------------------------------------------
-  // API-380 — one answer to an exercise (TSK-089, local)
+  // API-383 — one answer to an exercise (TSK-089)
   // -------------------------------------------------------------------------
 
   /**

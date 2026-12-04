@@ -1,6 +1,6 @@
-// TSK-089 (local, provisional — roadmap §4u): the contracts of a lesson's elements and exercises — the author's list and
-// its replacement (API-377/378), the author's check of an answer (API-379), the learner's element (in API-231 and the
-// answer of API-380) and the results of a class (API-381).
+// TSK-089 (provisional — roadmap §4u): the contracts of a lesson's elements and exercises — the author's list and
+// its replacement (API-380/378), the author's check of an answer (API-382), the learner's element (in API-231 and the
+// answer of API-383) and the results of a class (API-384).
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsBoolean, IsDefined, IsIn, IsInt, IsObject, IsOptional, IsUUID, Max, Min, ValidateIf, ValidateNested } from 'class-validator';
@@ -253,7 +253,7 @@ export class AuthorExerciseDto {
   @ApiProperty({ type: () => AuthorExerciseQuestionDto, nullable: true, description: 'The current bank question with its key; null when the caller does not see its bank' })
   question: AuthorExerciseQuestionDto | null;
 
-  @ApiProperty({ type: () => PresentedQuestionDto, description: 'The question as a learner sees it (for the preview and API-379)' })
+  @ApiProperty({ type: () => PresentedQuestionDto, description: 'The question as a learner sees it (for the preview and API-382)' })
   presented: PresentedQuestionDto;
 }
 
@@ -284,7 +284,7 @@ export class LessonBlocksDto {
   @ApiProperty({ format: 'uuid' })
   itemId: string;
 
-  @ApiProperty({ description: 'Whether the caller may change the elements (API-378)' })
+  @ApiProperty({ description: 'Whether the caller may change the elements (API-381)' })
   canManage: boolean;
 
   @ApiProperty({ type: [AuthorBlockDto] })

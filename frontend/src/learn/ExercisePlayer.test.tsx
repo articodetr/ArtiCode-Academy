@@ -1,4 +1,4 @@
-// TEST-394 (local, provisional — TSK-089): a learner answers a lesson exercise — the answer goes to API-380 as typed, the verdict and the key
+// TEST-403 (provisional — TSK-089): a learner answers a lesson exercise — the answer goes to API-383 as typed, the verdict and the key
 // are the server's, «محاولة جديدة» clears the controls, and a finished exercise shows the answer beside the key.
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'

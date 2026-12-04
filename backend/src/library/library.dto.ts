@@ -264,7 +264,7 @@ export class LessonBookInputDto {
   @IsBoolean()
   visibleToLearners?: boolean;
 
-  @ApiPropertyOptional({ type: String, nullable: true, maxLength: LESSON_BOOK_INSTRUCTIONS_MAX, description: 'TSK-090 (local): the teacher’s instructions for reading this part; blank or null = none' })
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: LESSON_BOOK_INSTRUCTIONS_MAX, description: 'TSK-090: the teacher’s instructions for reading this part; blank or null = none' })
   @IsOptional()
   @Transform(nullableTextParam)
   @ValidateIf((_dto, value) => value !== null)
@@ -571,7 +571,7 @@ export class LessonBookDto {
   @ApiProperty()
   visibleToLearners: boolean;
 
-  @ApiProperty({ type: String, nullable: true, description: 'TSK-090 (local): the teacher’s instructions for reading this part' })
+  @ApiProperty({ type: String, nullable: true, description: 'TSK-090: the teacher’s instructions for reading this part' })
   instructions: string | null;
 
   @ApiProperty({ type: String, nullable: true })
@@ -606,7 +606,7 @@ export class LearningItemBookDto {
   @ApiProperty({ type: 'integer', nullable: true })
   pageTo: number | null;
 
-  @ApiProperty({ type: String, nullable: true, description: 'TSK-090 (local): the teacher’s instructions for reading this part' })
+  @ApiProperty({ type: String, nullable: true, description: 'TSK-090: the teacher’s instructions for reading this part' })
   instructions: string | null;
 
   @ApiProperty({ type: String, nullable: true, description: 'Where the book opens at its source (the library does not re-host it)' })

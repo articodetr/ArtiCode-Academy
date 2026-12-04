@@ -1,4 +1,4 @@
-// One learner's answer to a presented question (TSK-089 — local, roadmap §4u), shared by the online exam page and the
+// One learner's answer to a presented question (TSK-089 — roadmap §4u), shared by the online exam page and the
 // lesson exercises: the five types the server's one engine grades (questions/question-engine.ts). Pure; unit-tested in
 // answer.model.test.ts. Nothing here knows which answer is right — the server grades, and shows the key only as its
 // rule allows (SEC-R-24).
@@ -68,7 +68,7 @@ export function isCompleteAnswer(question: QuestionShape, answer: AnswerDraft | 
   }
 }
 
-/** The body the server takes for a whole answer (API-379/380 `response`); null while the answer is not whole. */
+/** The body the server takes for a whole answer (API-382/380 `response`); null while the answer is not whole. */
 export function responseOf(question: QuestionShape, answer: AnswerDraft | null | undefined): ExerciseResponse | null {
   if (!answer || !isCompleteAnswer(question, answer)) return null
   switch (question.type) {

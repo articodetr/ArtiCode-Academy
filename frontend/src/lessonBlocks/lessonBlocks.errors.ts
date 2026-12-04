@@ -1,7 +1,7 @@
-// Maps a failed request of a lesson's elements and exercises (API-377..381) to a translation key, with the details a
+// Maps a failed request of a lesson's elements and exercises (API-380..381) to a translation key, with the details a
 // screen acts on: the elements the server refused (400 `blocks_invalid { problems }`), the exercises learners answered
 // (409 `exercise_has_attempts { blockIds }`). Codes: backend/src/exercises/exercises.errors.ts, the curriculum ones it
-// shares (course_not_found, lesson_not_found) and the guards. TSK-089 (local).
+// shares (course_not_found, lesson_not_found) and the guards. TSK-089.
 import { ApiError } from '../api/client'
 
 export interface BlockProblemDetail {
@@ -41,7 +41,7 @@ function bodyOf(error: ApiError): Record<string, unknown> {
   return (typeof error.body === 'object' && error.body !== null ? error.body : {}) as Record<string, unknown>
 }
 
-/** A failure of the author's editor (API-377..379). */
+/** A failure of the author's editor (API-380..379). */
 export function describeBlocksFailure(error: unknown): BlocksFailure {
   if (!(error instanceof ApiError)) return { key: 'login.errors.network', code: null }
   const body = bodyOf(error)
@@ -61,7 +61,7 @@ export function describeBlocksFailure(error: unknown): BlocksFailure {
   return { key: 'exercises.editor.errors.generic', code: error.code }
 }
 
-/** A failure of a learner's answer (API-380). */
+/** A failure of a learner's answer (API-383). */
 export function describeAttemptFailure(error: unknown): BlocksFailure {
   if (!(error instanceof ApiError)) return { key: 'exercises.player.errors.generic', code: null }
   if (error.code && PLAYER_CODES.has(error.code)) return { key: `exercises.player.errors.${error.code}`, code: error.code }

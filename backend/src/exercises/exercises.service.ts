@@ -72,8 +72,8 @@ function dataOf(block: PlannedBlock, sortOrder: number) {
 }
 
 /**
- * TSK-089 (local, provisional — roadmap §4u) — a lesson's elements and interactive exercises for their authors
- * (API-377 read, API-378 replace, API-379 check an answer) and a class's results (API-381).
+ * TSK-089 (provisional — roadmap §4u) — a lesson's elements and interactive exercises for their authors
+ * (API-380 read, API-381 replace, API-382 check an answer) and a class's results (API-384).
  *
  *   - The authors are the curriculum's: `courses.manage`, or the teacher of the school subject whose course this is
  *     while it is taught (the MOD-21 rule of API-227/228). A teacher of a class of the course reads (API-226's rule).
@@ -91,7 +91,7 @@ export class ExercisesService {
     private readonly audit: AuditService,
   ) {}
 
-  /** API-377. */
+  /** API-380. */
   async list(courseId: string, itemId: string, caller: AuthPrincipal): Promise<LessonBlocksDto> {
     const db = this.prisma.db;
     const course = await db.course.findUnique({ where: { id: courseId }, select: { id: true } });
@@ -106,7 +106,7 @@ export class ExercisesService {
     return this.read(db, itemId, canManage, caller);
   }
 
-  /** API-378: the complete, ordered list; the same list writes and records nothing. */
+  /** API-381: the complete, ordered list; the same list writes and records nothing. */
   async replace(courseId: string, itemId: string, input: LessonBlockInputDto[], caller: AuthPrincipal, ctx: RequestContext): Promise<LessonBlocksDto> {
     const checked = checkBlocks(input.map(requestOf));
     if (!checked.ok) throw exercisesError.blocksInvalid(checked.problems);
@@ -199,7 +199,7 @@ export class ExercisesService {
     });
   }
 
-  /** API-379: grades an answer against a question the caller sees, without storing anything. */
+  /** API-382: grades an answer against a question the caller sees, without storing anything. */
   async check(courseId: string, input: CheckExerciseDto, caller: AuthPrincipal): Promise<ExerciseCheckResultDto> {
     const db = this.prisma.db;
     const course = await db.course.findUnique({ where: { id: courseId }, select: { id: true } });
@@ -213,7 +213,7 @@ export class ExercisesService {
     return { isCorrect: isCorrectResponse(engine, parsed.response), key: toKeyDto(engine) };
   }
 
-  /** API-381: the exercises of the class's course and how its students answered them. */
+  /** API-384: the exercises of the class's course and how its students answered them. */
   async classResults(classId: string, caller: AuthPrincipal): Promise<ClassExerciseResultsDto> {
     const db = this.prisma.db;
     const klass = await db.class.findUnique({ where: { id: classId }, select: { id: true, courseId: true } });

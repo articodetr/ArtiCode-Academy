@@ -1,4 +1,4 @@
-// TSK-089 (local, provisional — roadmap §4u): the error dictionary of a lesson's elements and exercises. The body is
+// TSK-089 (provisional — roadmap §4u): the error dictionary of a lesson's elements and exercises. The body is
 // `{ statusCode, error, code, message, ...details }`; the frontend maps the stable `code` to a localized message. A
 // detail is never named `code`.
 //

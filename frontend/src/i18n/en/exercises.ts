@@ -1,4 +1,4 @@
-// English texts of a lesson's elements and interactive exercises (TSK-089 — local); the keys follow ../ar/exercises.ts
+// English texts of a lesson's elements and interactive exercises (TSK-089); the keys follow ../ar/exercises.ts
 // (`Translation = typeof ar`).
 import type { exercises as arExercises } from '../ar/exercises'
 

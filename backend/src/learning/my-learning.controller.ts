@@ -170,9 +170,9 @@ export class MyLearningController {
   @ApiParam({ name: 'itemId', format: 'uuid' })
   @ApiParam({ name: 'blockId', format: 'uuid', description: 'An exercise of the lesson' })
   @ApiOperation({
-    summary: 'Answer an exercise of a lesson (API-380)',
+    summary: 'Answer an exercise of a lesson (API-383)',
     description:
-      'TSK-089 (local): the server grades `response` (one of `{ optionId }`, `{ value }`, `{ text }`, `{ order }`, `{ pairs }` — the keys the lesson shows) and keeps the attempt with a copy of the question. ' +
+      'TSK-089: the server grades `response` (one of `{ optionId }`, `{ value }`, `{ text }`, `{ order }`, `{ pairs }` — the keys the lesson shows) and keeps the attempt with a copy of the question. ' +
       'Answers the outcome, the exercise as the learner sees it now (its key once its rule allows it), the required exercises still pending and the progress; a medium that was played enough completes the lesson with its last required exercise. ' +
       'By ownership; no audit event (D-R139).',
   })

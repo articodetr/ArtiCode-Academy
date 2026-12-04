@@ -1,4 +1,4 @@
-// TSK-089 (local, provisional — roadmap §4u): the pure rules of a lesson's elements and its interactive exercises.
+// TSK-089 (provisional — roadmap §4u): the pure rules of a lesson's elements and its interactive exercises.
 // No Nest, no Prisma; unit-tested in exercises.policy.spec.ts.
 //
 //   - A lesson keeps its own content first; its ELEMENTS follow in their order: a text, an image, a video, an audio, a
@@ -6,7 +6,7 @@
 //     with its points, whether it is required, its attempts and when its answer is shown). «أسئلة المراجعة» are optional
 //     exercises with a title.
 //   - An exercise is DONE when an attempt was correct, or when its attempts are used up (a limited number only): a
-//     required exercise that is not done keeps the lesson from completing (D-R191); an optional one never does.
+//     required exercise that is not done keeps the lesson from completing (D-R195); an optional one never does.
 //   - The answer (and the explanation) is shown by the exercise's rule: never, after any attempt, or once it is done.
 //   - Every attempt keeps a copy of the question as it was answered, so editing the bank question later changes no
 //     past result; an exercise somebody answered keeps its question and is not removed.
@@ -43,7 +43,7 @@ export interface BlockProblem {
   details?: string[];
 }
 
-/** One element as the author sends it (API-378), already through the DTO's shape checks. */
+/** One element as the author sends it (API-381), already through the DTO's shape checks. */
 export interface BlockRequest {
   id: string | null;
   kind: LessonBlockKindValue;

@@ -28,7 +28,7 @@ describe('level ordinals (MOD-20, D-R130)', () => {
   })
 })
 
-describe('unit ordinals (TSK-091, local)', () => {
+describe('unit ordinals (TSK-091)', () => {
   it('names 1..99 by the feminine Arabic ordinal word («الوحدة» is feminine) and anything else by its digits', () => {
     expect([1, 2, 3, 10, 11, 12, 19, 20, 21, 22, 35, 99, 100].map(arabicOrdinalFeminine)).toEqual([
       'الأولى',

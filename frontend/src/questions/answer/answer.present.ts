@@ -1,4 +1,4 @@
-// A question the TEACHER holds with its key (TSK-089 — local, roadmap §4u) — a frozen exam copy, a student's graded
+// A question the TEACHER holds with its key (TSK-089 — roadmap §4u) — a frozen exam copy, a student's graded
 // attempt — turned into what the shared views take: the presented shape (options, items, matches) and the key, the
 // way the server's one engine reads the options (backend/src/questions/question-engine.ts):
 //
@@ -107,7 +107,7 @@ export async function serverItemKey(optionId: string, side: 'left' | 'right'): P
 
 /**
  * A bank question as a learner would be served it, with the SERVER's keys — so an answer built on it can be checked
- * by API-379 — and its items and matches scrambled. Null when the keys cannot be computed here.
+ * by API-382 — and its items and matches scrambled. Null when the keys cannot be computed here.
  */
 export async function presentedOf(question: KeyedQuestion & { prompt: LocalizedLabel; imageUrl?: string | null }): Promise<PresentedQuestion | null> {
   const base: PresentedQuestion = { type: question.type, prompt: question.prompt, imageUrl: question.imageUrl ?? null, options: [], items: [], matches: [] }
