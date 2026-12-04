@@ -6,7 +6,7 @@
 import type { LearningItemKind } from '../api/learning'
 import type { LocalizedLabel } from '../api/users'
 import type { Language } from '../i18n/language'
-import { levelOrdinalWord } from '../common/levelOrdinal'
+import { levelOrdinalWord, unitOrdinalWord } from '../common/levelOrdinal'
 import { localizedLabel } from '../users/users.format'
 import type { Translate } from '../users/users.format'
 import { isOwnMediaPath } from '../media/media.rules'
@@ -21,6 +21,13 @@ export function levelName(section: { number: number; title: LocalizedLabel | nul
   const ordinal = levelOrdinal(section.number, language)
   const title = section.title ? localizedLabel(section.title, language).trim() : ''
   return title ? t('learn.level.named', { ordinal, title }) : t('learn.level.name', { ordinal })
+}
+
+/** TSK-091: «الوحدة الأولى»، or «الوحدة الأولى: قصار السور» — the feminine ordinal («الوحدة» is feminine). */
+export function unitName(unit: { number: number; title: LocalizedLabel | null }, t: Translate, language: Language): string {
+  const ordinal = unitOrdinalWord(unit.number, language)
+  const title = unit.title ? localizedLabel(unit.title, language).trim() : ''
+  return title ? t('learn.unit.named', { ordinal, title }) : t('learn.unit.name', { ordinal })
 }
 
 /**

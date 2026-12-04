@@ -356,8 +356,12 @@ describe.skipIf(!available)('MOD-20 my learning (e2e, TEST-247)', () => {
     expect(body.sections[0]).toMatchObject({ title: { ar: 'الأساسيات' }, description: null, progress: { total: 2, required: 2, percent: 0 } });
     expect(body.sections[1]).toMatchObject({ title: null, description: { ar: 'وصف المستوى الثاني' }, progress: { total: 3, required: 2, percent: 0 } });
     expect(body.sections[2]).toMatchObject({ title: null, description: null });
+    // TSK-091 (local): a course without units shows none.
+    expect(body.sections.every((section) => Array.isArray((section as { units?: unknown }).units) && (section as { units: unknown[] }).units.length === 0)).toBe(true);
     expect(workspaceItem(body, 'T1')).toEqual({
       id: items['T1'],
+      // TSK-091 (local): no unit — the lesson sits directly in its level.
+      unitId: null,
       title: { ar: 'درس T1', en: 'Lesson T1' },
       kind: 'text',
       isRequired: true,

@@ -10,7 +10,7 @@
 // Nothing is progress: every lesson is «not started». Pure; unit-tested in
 // learn.preview.test.ts.
 import type { Curriculum, CurriculumItem, CurriculumSection } from '../api/curriculum'
-import type { ItemProgress, LearningItem, LearningWorkspace, ProgressCounts, WorkspaceItem, WorkspaceSection } from '../api/learning'
+import type { ItemProgress, LearningItem, LearningWorkspace, ProgressCounts, WorkspaceItem, WorkspaceSection, WorkspaceUnit } from '../api/learning'
 import type { LocalizedLabel } from '../api/users'
 import { sectionKeyOf } from './learn.state'
 
@@ -58,18 +58,27 @@ function workspaceItemOf(item: CurriculumItem): WorkspaceItem {
     state: 'not_started',
     completedAt: null,
     available: true,
+    unitId: item.unitId ?? null,
   }
+}
+
+/** TSK-091: the level's units that hold a shown lesson, numbered as shown (backend buildCurriculum — learners never see an empty unit). */
+function previewUnitsOf(section: CurriculumSection, items: readonly CurriculumItem[]): WorkspaceUnit[] {
+  return (section.units ?? [])
+    .map((unit) => ({ unit, items: items.filter((item) => item.unitId === unit.id) }))
+    .filter((group) => group.items.length > 0)
+    .map(({ unit, items: unitItems }, index) => ({ id: unit.id, number: index + 1, title: unit.title, description: unit.description, progress: emptyCounts(unitItems) }))
 }
 
 export function previewModelOf(curriculum: Curriculum, options: { showDrafts: boolean }): PreviewModel {
   const shown = (item: CurriculumItem) => options.showDrafts || item.isPublished
-  const groups: { id: string | null; title: LocalizedLabel | null; description: LocalizedLabel | null; release: number | null; items: CurriculumItem[] }[] = []
+  const groups: { id: string | null; title: LocalizedLabel | null; description: LocalizedLabel | null; release: number | null; items: CurriculumItem[]; units: WorkspaceUnit[] }[] = []
   for (const section of curriculum.sections) {
     const items = section.items.filter(shown)
-    if (items.length > 0) groups.push({ id: section.id, title: section.title, description: section.description, release: releaseDaysOf(section), items })
+    if (items.length > 0) groups.push({ id: section.id, title: section.title, description: section.description, release: releaseDaysOf(section), items, units: previewUnitsOf(section, items) })
   }
   const loose = curriculum.looseItems.filter(shown)
-  if (loose.length > 0) groups.push({ id: null, title: null, description: null, release: null, items: loose })
+  if (loose.length > 0) groups.push({ id: null, title: null, description: null, release: null, items: loose, units: [] })
 
   const places = new Map<string, PreviewPlace>()
   const releaseAfterDays = new Map<string, number | null>()
@@ -90,6 +99,7 @@ export function previewModelOf(curriculum: Curriculum, options: { showDrafts: bo
       progress: emptyCounts(group.items),
       isOpen: true,
       opensOn: null,
+      units: group.units,
     }
   })
   const every = groups.flatMap((group) => group.items)

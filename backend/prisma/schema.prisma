@@ -511,6 +511,8 @@ model Course {
   enrollmentFeePlan FeePlan?             @relation("CourseEnrollmentFeePlan", fields: [enrollmentFeePlanId], references: [id], onDelete: NoAction)
   /// MOD-20: the curriculum levels of this course (deleted with it).
   sections          CourseSection[]
+  /// TSK-091 (local): the units («الوحدات») inside the course's levels.
+  units             CourseUnit[]
   /// MOD-20: the learners' progress on this course's lessons (Restrict).
   learningProgress  LearningProgress[]
   /// MOD-09 phase 2: question banks filed under this course (SetNull — a bank outlives its course).
@@ -540,6 +542,8 @@ model CourseSyllabusItem {
   estimatedMinutes Int?             @map("estimated_minutes") @db.SmallInt
   /// MOD-20 (D-R130): the curriculum level («المستوى») of the course the lesson sits in; null = not placed in one.
   sectionId        String?          @map("section_id") @db.Uuid
+  /// TSK-091 (local): the unit («الوحدة») of its level the lesson sits in; null = directly in the level (or outside every level).
+  unitId           String?          @map("unit_id") @db.Uuid
   /// MOD-20 (D-R131): what the lesson holds; its `content` follows this kind (validated in code).
   kind             LearningItemKind @default(text)
   /// MOD-20 (D-R131): the lesson's content by kind — an object (CHECK in SQL); null = no content yet.
@@ -556,6 +560,8 @@ model CourseSyllabusItem {
   course   Course             @relation(fields: [courseId], references: [id], onDelete: Cascade)
   /// MOD-20: the level the lesson sits in (the link is cleared when the level goes).
   section  CourseSection?     @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  /// TSK-091 (local): the unit the lesson sits in (the link is cleared when the unit goes).
+  unit     CourseUnit?        @relation(fields: [unitId], references: [id], onDelete: SetNull)
   /// MOD-06: lessons that cover this item (the link is cleared when the item goes).
   lessons  Lesson[]
   /// MOD-20: the learners' progress on this lesson (Restrict — a lesson someone studied is unpublished, never deleted).
@@ -567,6 +573,7 @@ model CourseSyllabusItem {
   /// MOD-20: the target of the composite FK that keeps `learning_progress.course_id` equal to the lesson's course.
   @@unique([id, courseId], map: "uq_course_syllabus_items_id_course")
   @@index([sectionId])
+  @@index([unitId])
   @@map("course_syllabus_items")
 }
 
@@ -1698,8 +1705,12 @@ model CourseSection {
 
   course Course               @relation(fields: [courseId], references: [id], onDelete: Cascade)
   items  CourseSyllabusItem[]
+  /// TSK-091 (local): the level's units, deleted with it.
+  units  CourseUnit[]
 
   @@unique([courseId, sortOrder], map: "uq_course_sections_course_order")
+  /// TSK-091: the target of the composite FK that keeps `course_units.course_id` equal to its level's course.
+  @@unique([id, courseId], map: "uq_course_sections_id_course")
   @@map("course_sections")
 }
 
@@ -2319,4 +2330,37 @@ model MediaFile {
   @@index([courseId], map: "ix_media_files_course")
   @@index([uploadedBy], map: "ix_media_files_uploaded_by")
   @@map("media_files")
+}
+
+// ---------------------------------------------------------------------------
+// TSK-091 (local branch local/lms-fikra-tasks, provisional ids): units inside the
+// curriculum levels — course → level («المستوى») → unit («الوحدة») → lessons.
+// A unit is optional: a level may hold lessons directly, units, or both (its
+// direct lessons first, then its units in order). Completing a unit or a level
+// is never a condition for opening the next one (D-R132 unchanged).
+// ---------------------------------------------------------------------------
+
+/// A unit of a curriculum level. Written only by API-227 (the whole curriculum, one transaction).
+model CourseUnit {
+  id          String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  /// The level's course (kept equal to it by the composite FK) for the per-course reads.
+  courseId    String   @map("course_id") @db.Uuid
+  sectionId   String   @map("section_id") @db.Uuid
+  /// Position of the unit in its level (0 first); deferred unique per level (ADR-046 — swaps inside one transaction).
+  sortOrder   Int      @map("sort_order") @db.SmallInt
+  /// Localized text `{ ar, en?, tr? }` (D1); `ar` is required (CHECK in SQL).
+  title       Json
+  /// Optional localized description; `ar` required when present (CHECK in SQL).
+  description Json?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  course  Course               @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  section CourseSection        @relation(fields: [sectionId, courseId], references: [id, courseId], onDelete: Cascade)
+  items   CourseSyllabusItem[]
+
+  @@unique([sectionId, sortOrder], map: "uq_course_units_section_order")
+  @@index([courseId])
+  @@index([sectionId, courseId])
+  @@map("course_units")
 }

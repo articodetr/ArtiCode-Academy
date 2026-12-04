@@ -7,7 +7,7 @@
 // «completion never reverts»: an older answer that arrives late never turns a
 // completed lesson back. Tested through the pages that use it, and
 // completesByButton() in CompletionPanel.test.tsx.
-import type { ItemProgress, LearningItem, LearningItemKind, LearningWorkspace, ProgressCounts, WorkspaceItem, WorkspaceSection } from '../api/learning'
+import type { ItemProgress, LearningItem, LearningItemKind, LearningWorkspace, ProgressCounts, WorkspaceItem, WorkspaceSection, WorkspaceUnit } from '../api/learning'
 
 /** Where a learner opens a lesson of the course: `/learn/:courseId/:itemId`. */
 export function learnerItemPath(courseId: string): (itemId: string) => string {
@@ -111,6 +111,8 @@ export function mergeProgress(current: ItemProgress | null, next: ItemProgress):
 export interface CountsUpdate {
   /** The lesson's level counts, when the answer carried them (API-234). */
   section?: ProgressCounts
+  /** TSK-091: the lesson's unit counts, when the answer carried them (API-234); null = the lesson is in no unit. */
+  unit?: ProgressCounts | null
   /** The course counts (API-233, API-234). */
   course?: ProgressCounts
 }
@@ -135,7 +137,9 @@ export function withItemProgress(
       if (item.state === 'completed' && progress.state !== 'completed') return item
       return { ...item, state: progress.state, completedAt: progress.completedAt }
     })
-    return { ...section, items, progress: counts.section ?? section.progress }
+    const unitId = section.items[index]!.unitId
+    const units = counts.unit && unitId && section.units ? section.units.map((unit) => (unit.id === unitId ? { ...unit, progress: counts.unit! } : unit)) : section.units
+    return { ...section, items, progress: counts.section ?? section.progress, ...(units ? { units } : {}) }
   })
   return { ...workspace, sections, progress: counts.course ?? workspace.progress }
 }
@@ -143,4 +147,26 @@ export function withItemProgress(
 /** True when this answer is the one that completed the course: it says so, and the course was not complete before (never inferred locally). */
 export function completesCourse(before: ProgressCounts, after: ProgressCounts | undefined, completedNow: boolean): boolean {
   return completedNow && after !== undefined && after.isComplete && !before.isComplete
+}
+
+/** TSK-091: the toggle key of a unit in the curriculum sidebar (beside the levels' sectionKeyOf). */
+export function unitKeyOf(unitId: string): string {
+  return `unit:${unitId}`
+}
+
+export interface SectionUnitGroups {
+  /** The level's lessons outside its units (and any lesson naming a unit the level does not list), first. */
+  direct: WorkspaceItem[]
+  /** Each unit with its lessons in order; a unit without a lesson is left out. */
+  units: { unit: WorkspaceUnit; items: WorkspaceItem[] }[]
+}
+
+/** TSK-091: a level's lessons split by unit, in the server's order. A level without units has every lesson direct. */
+export function sectionUnitsOf(section: Pick<WorkspaceSection, 'items' | 'units'>): SectionUnitGroups {
+  const units = section.units ?? []
+  const known = new Set(units.map((unit) => unit.id))
+  return {
+    direct: section.items.filter((item) => !item.unitId || !known.has(item.unitId)),
+    units: units.map((unit) => ({ unit, items: section.items.filter((item) => item.unitId === unit.id) })).filter((group) => group.items.length > 0),
+  }
 }

@@ -62,11 +62,14 @@ export interface CurriculumIdProblems {
   duplicateSections: string[];
   unknownItems: string[];
   duplicateItems: string[];
+  /** TSK-091 (local): unknown or repeated unit ids; always present (empty when none). */
+  unknownUnits: string[];
+  duplicateUnits: string[];
 }
 
 export const learningError = {
   curriculumInvalid: (problems: CurriculumIdProblems) =>
-    new LearningHttpException(HttpStatus.BAD_REQUEST, 'curriculum_invalid', 'Unknown or repeated level or lesson ids in the curriculum', { ...problems }),
+    new LearningHttpException(HttpStatus.BAD_REQUEST, 'curriculum_invalid', 'Unknown or repeated level, unit or lesson ids in the curriculum', { ...problems }),
   contentInvalid: (problems: readonly string[]) =>
     new LearningHttpException(HttpStatus.BAD_REQUEST, 'content_invalid', 'The content does not fit the lesson kind', { problems: [...problems] }),
   lessonHasProgress: (itemIds: readonly string[]) =>

@@ -267,6 +267,65 @@
   list-style: none;
 }
 
+/* TSK-091 (local): a level with units — its own lessons, then each unit as a nested toggle. */
+.learn-level__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-block-end: 10px;
+}
+
+.learn-level__body > .learn-level__items {
+  padding-block-end: 0;
+}
+
+.learn-unit {
+  margin-inline: 10px;
+  background: #fafbfc;
+  border: 1px solid #e6e8eb;
+  border-inline-start: 3px solid #b7c9e2;
+  border-radius: 8px;
+}
+
+.learn-unit__toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  inline-size: 100%;
+  padding-block: 8px;
+  padding-inline: 10px;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+}
+
+.learn-unit__toggle:hover {
+  background: #f1f4f8;
+}
+
+.learn-unit__toggle:focus-visible {
+  outline: 2px solid #0f6cbd;
+  outline-offset: 2px;
+}
+
+.learn-unit__name {
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.learn-unit__toggle[aria-expanded='true'] .learn-level__chevron {
+  transform: rotate(180deg);
+}
+
+.learn-unit__items {
+  padding-inline: 6px;
+}
+
 .learn-item {
   display: flex;
   align-items: center;

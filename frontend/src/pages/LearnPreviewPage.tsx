@@ -21,7 +21,7 @@ import { useLocalized } from '../i18n/useLocalized'
 import { CurriculumNav } from '../learn/CurriculumNav'
 import { levelName } from '../learn/learn.format'
 import { previewItemOf, previewModelOf } from '../learn/learn.preview'
-import { placeOf, sectionKeyOf } from '../learn/learn.state'
+import { placeOf, sectionKeyOf, unitKeyOf } from '../learn/learn.state'
 import { LearnHeader } from '../learn/LearnHeader'
 import type { LearnHome } from '../learn/LearnHeader'
 import { LessonView } from '../learn/LessonView'
@@ -63,7 +63,7 @@ export function LearnPreviewPage() {
   const completionPercent = videoCompletionPercentOf(academy?.settings) ?? DEFAULT_VIDEO_COMPLETION_PERCENT
 
   const place = placeOf(model?.workspace ?? null, itemId)
-  const toggles = useLevelToggles(`preview.${courseId}`, place ? sectionKeyOf(place.section) : null)
+  const toggles = useLevelToggles(`preview.${courseId}`, place ? sectionKeyOf(place.section) : null, place?.item.unitId ? unitKeyOf(place.item.unitId) : null)
   const sidebarRef = useRef<HTMLElement>(null)
 
   // The heading of a lesson takes the focus when the author came from another lesson (not on arrival).

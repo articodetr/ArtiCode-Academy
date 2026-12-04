@@ -154,6 +154,19 @@ export interface WorkspaceItem {
   resources?: LessonResource[]
   /** J-F67: the scheduled or published exams of the learner's class linked to a session of this lesson, soonest first. */
   exams?: WorkspaceItemExam[]
+  /** TSK-091 (local): the unit of its level the lesson sits in; null or absent = directly in the level. */
+  unitId?: string | null
+}
+
+/** TSK-091 (local): a unit of a level as the learner sees it — its lessons are the level's `items` naming it. */
+export interface WorkspaceUnit {
+  id: string
+  /** 1-based in its level as shown: «الوحدة الأولى» = 1. */
+  number: number
+  title: LocalizedLabel
+  description: LocalizedLabel | null
+  /** The unit's own counts, by the course progress rules (the server's). */
+  progress: ProgressCounts
 }
 
 /** An exam of the learner's class linked to a lesson (API-230 since J-F67) — what «my exams» already shows them. */
@@ -181,6 +194,8 @@ export interface WorkspaceSection {
   isOpen: boolean
   /** `YYYY-MM-DD` (the academy's zone) of a level that opens on a date; null for a level that is always open. */
   opensOn: string | null
+  /** TSK-091 (local): the level's units that hold a shown lesson, in order; absent or [] = a level without units. */
+  units?: WorkspaceUnit[]
 }
 
 /** One class session of the workspace (D-R143): a MOD-06 lesson of the learner's class, with their own attendance only. */
@@ -295,6 +310,8 @@ export interface PlaybackResult {
 export interface CompletionResult {
   progress: ItemProgress
   section: ProgressCounts
+  /** TSK-091 (local): the counts of the lesson's unit; null for a lesson outside every unit. */
+  unit?: ProgressCounts | null
   course: ProgressCounts
   completedNow: boolean
   /** The certificate this completion earned, else null. */

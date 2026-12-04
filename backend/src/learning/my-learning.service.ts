@@ -18,7 +18,7 @@ import { learningError } from './learning.errors.js';
 import { learningActionOf, planPlayback, progressOf, readStoredRanges } from './learning.progress.js';
 import type { ProgressCounts } from './learning.progress.js';
 import { ITEM_SELECT, loadCurriculumRows, loadLastOpened, loadLessonStates, stateOf } from './learning.read.js';
-import type { ItemRow, LessonStates, SectionRow, StoredLessonState } from './learning.read.js';
+import type { ItemRow, LessonStates, SectionRow, StoredLessonState, UnitRow } from './learning.read.js';
 import type {
   LearningCompleteResultDto,
   LearningItemDto,
@@ -113,6 +113,8 @@ interface AcademyLearning {
 /** One course as the learner sees it: the levels with their published lessons, and the learner's states. */
 interface CourseView {
   items: ItemRow[];
+  /** TSK-091: the units of the course's levels (title and description by id). */
+  units: UnitRow[];
   groups: Group[];
   published: ItemRow[];
   states: Map<string, StoredLessonState>;
@@ -162,6 +164,12 @@ function groupOf(groups: readonly Group[], itemId: string): Group | undefined {
 
 function ownedStatus(status: string): OwnedEnrollmentStatus {
   return status === 'completed' ? 'completed' : 'active';
+}
+
+/** TSK-091: the counts of the unit the lesson is shown in, else null (a lesson directly in its level). */
+function unitCountsOf(group: Group | undefined, itemId: string, states: ReadonlyMap<string, StoredLessonState>) {
+  const unit = group?.units.find((entry) => entry.items.some((item) => item.id === itemId));
+  return unit ? toCounts(progressOf(unit.items, states)) : null;
 }
 
 /** D-R145 — the lessons of the groups open for the learner today. */
@@ -385,12 +393,24 @@ export class MyLearningService {
       completionPercent: academy.completionPercent,
       sections: view.groups.map((group, index) => {
         const level = levels[index]!;
+        const unitRows = new Map(view.units.map((unit) => [unit.id, unit]));
         return {
           id: group.section?.id ?? null,
           number: group.number,
           title: group.section ? readLocalizedText(group.section.title) : null,
           description: group.section ? readLocalizedText(group.section.description) : null,
           items: group.items.map((item) => this.toWorkspaceItem(item, view.states.get(item.id)!, level.isOpen, examsOf.get(item.id) ?? [])),
+          // TSK-091: each unit's own counts, by the course progress rules.
+          units: group.units.map(({ unit, number, items }) => {
+            const row = unitRows.get(unit.id)!;
+            return {
+              id: row.id,
+              number,
+              title: readLocalizedText(row.title) ?? { ar: '' },
+              description: readLocalizedText(row.description),
+              progress: toCounts(progressOf(items, view.states)),
+            };
+          }),
           // A closed level's required lessons still count (D-R145): the course completes only once they are done.
           progress: toCounts(progressOf(group.items, view.states)),
           isOpen: level.isOpen,
@@ -469,6 +489,7 @@ export class MyLearningService {
     const content = contentOf(item);
     return {
       id: item.id,
+      unitId: item.unitId,
       title: titleOf(item.title),
       kind: item.kind,
       isRequired: item.isRequired,
@@ -686,6 +707,7 @@ export class MyLearningService {
     return {
       progress: toItemProgress(state, item),
       section: toCounts(progressOf(group?.items ?? [], view.states)),
+      unit: unitCountsOf(group, item.id, view.states),
       course: toCounts(progressOf(view.published, view.states)),
       completedNow: written > 0,
       certificate,
@@ -727,12 +749,12 @@ export class MyLearningService {
   }
 
   private async courseView(db: Db, studentId: string, courseId: string): Promise<CourseView> {
-    const rows = (await loadCurriculumRows(db, [courseId])).get(courseId) ?? { sections: [], items: [] };
-    const groups = buildCurriculum(rows.sections, rows.items, { learner: true });
+    const rows = (await loadCurriculumRows(db, [courseId])).get(courseId) ?? { sections: [], items: [], units: [] };
+    const groups = buildCurriculum(rows.sections, rows.items, { learner: true, units: rows.units });
     const published = groups.flatMap((group) => group.items);
     const states = await loadLessonStates(db, [studentId], [courseId], rows.items);
     const lastOpened = (await loadLastOpened(db, [studentId], [courseId])).get(`${studentId}|${courseId}`) ?? null;
-    return { items: rows.items, groups, published, states: statesFor(states, studentId, rows.items), lastOpened };
+    return { items: rows.items, units: rows.units, groups, published, states: statesFor(states, studentId, rows.items), lastOpened };
   }
 
   private async itemState(db: Db, studentId: string, item: ItemRow): Promise<StoredLessonState> {

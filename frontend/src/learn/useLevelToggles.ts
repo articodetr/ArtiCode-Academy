@@ -33,26 +33,29 @@ export interface LevelToggles {
   toggle: (key: string) => void
 }
 
-/** `currentKey` = the key (learn.state sectionKeyOf) of the level holding the current lesson, or null. */
-export function useLevelToggles(courseId: string, currentKey: string | null): LevelToggles {
+/**
+ * `currentKey` = the key (learn.state sectionKeyOf) of the level holding the current lesson, or null;
+ * `currentUnitKey` (TSK-091) = the key (unitKeyOf) of its unit, or null — it opens with its level.
+ */
+export function useLevelToggles(courseId: string, currentKey: string | null, currentUnitKey: string | null = null): LevelToggles {
   const storageKey = `${STORAGE_PREFIX}${courseId}`
   const [toggles, setToggles] = useState<Record<string, boolean>>(() => readToggles(storageKey))
+  const seen = `${currentKey ?? ''}|${currentUnitKey ?? ''}`
   const [seenKey, setSeenKey] = useState<string | null>(null)
 
-  // Arriving at a lesson of a collapsed level opens it (adjusted during render, not in an effect).
-  if (currentKey !== seenKey) {
-    setSeenKey(currentKey)
-    if (currentKey !== null && toggles[currentKey] === false) setToggles({ ...toggles, [currentKey]: true })
+  // Arriving at a lesson of a collapsed level (or unit) opens it (adjusted during render, not in an effect).
+  if (seen !== seenKey) {
+    setSeenKey(seen)
+    const reopen = [currentKey, currentUnitKey].filter((key): key is string => key !== null && toggles[key] === false)
+    if (reopen.length > 0) setToggles({ ...toggles, ...Object.fromEntries(reopen.map((key) => [key, true])) })
   }
 
   useEffect(() => {
     writeToggles(storageKey, toggles)
   }, [storageKey, toggles])
 
-  const isOpen = useCallback((key: string) => toggles[key] ?? key === currentKey, [toggles, currentKey])
-  const toggle = useCallback(
-    (key: string) => setToggles((previous) => ({ ...previous, [key]: !(previous[key] ?? key === currentKey) })),
-    [currentKey],
-  )
+  const isCurrent = useCallback((key: string) => key === currentKey || (currentUnitKey !== null && key === currentUnitKey), [currentKey, currentUnitKey])
+  const isOpen = useCallback((key: string) => toggles[key] ?? isCurrent(key), [toggles, isCurrent])
+  const toggle = useCallback((key: string) => setToggles((previous) => ({ ...previous, [key]: !(previous[key] ?? isCurrent(key)) })), [isCurrent])
   return { isOpen, toggle }
 }

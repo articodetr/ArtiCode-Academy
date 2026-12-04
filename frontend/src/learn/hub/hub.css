@@ -1481,3 +1481,98 @@ a.hub-btn--open:visited {
     inline-size: 100%;
   }
 }
+
+/* TSK-091 (local): a unit of a level in the lessons panel — an accordion with its own counts. */
+.hub-unit {
+  margin-block: 10px;
+  background: #fafbfc;
+  border: 1px solid #e6e8eb;
+  border-inline-start: 3px solid #b7c9e2;
+  border-radius: 10px;
+}
+
+.hub-unit.is-complete {
+  border-inline-start-color: #52c41a;
+}
+
+.hub-unit__toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  inline-size: 100%;
+  padding-block: 10px;
+  padding-inline: 14px;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+}
+
+.hub-unit__toggle:hover {
+  background: #f1f4f8;
+}
+
+.hub-unit__toggle:focus-visible {
+  outline: 2px solid #0f6cbd;
+  outline-offset: 2px;
+}
+
+.hub-unit__name {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.hub-unit__count {
+  flex: none;
+  color: #5f6368;
+  font-size: 13px;
+}
+
+.hub-unit__bar {
+  flex: none;
+  overflow: hidden;
+  inline-size: 72px;
+  block-size: 6px;
+  background: #e6e8eb;
+  border-radius: 3px;
+}
+
+.hub-unit__bar > span {
+  display: block;
+  block-size: 100%;
+  background: #1677ff;
+  border-radius: 3px;
+}
+
+.hub-unit.is-complete .hub-unit__bar > span {
+  background: #52c41a;
+}
+
+.hub-unit__chevron {
+  flex: none;
+  color: #5f6368;
+  font-size: 12px;
+  transition: transform 0.2s ease;
+}
+
+.hub-unit__toggle[aria-expanded='true'] .hub-unit__chevron {
+  transform: rotate(180deg);
+}
+
+.hub-unit__description {
+  margin-block: -4px 8px;
+  margin-inline: 14px;
+  color: #5f6368;
+  font-size: 13px;
+}
+
+.hub-unit .hub-list {
+  padding-inline: 8px;
+  padding-block-end: 8px;
+}

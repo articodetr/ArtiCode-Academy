@@ -177,3 +177,45 @@ describe('levelOpensOn, isLevelOpen and levelStateOf', () => {
     expect(levelStateOf({ releaseAfterDays: 0 }, '2026-11-25', today)).toEqual({ isOpen: false, opensOn: '2026-11-25' });
   });
 });
+
+// TEST-391 (local, provisional — TSK-091): units inside a level.
+describe('buildCurriculum — units (TSK-091)', () => {
+  const sections = [{ id: 's1', sortOrder: 0 }];
+  const items = [
+    { id: 'u2-lesson', sectionId: 's1', unitId: 'u2', sortOrder: 0, isPublished: true },
+    { id: 'direct', sectionId: 's1', unitId: null, sortOrder: 1, isPublished: true },
+    { id: 'u1-lesson', sectionId: 's1', unitId: 'u1', sortOrder: 2, isPublished: true },
+    { id: 'u3-draft', sectionId: 's1', unitId: 'u3', sortOrder: 3, isPublished: false },
+    { id: 'stray', sectionId: 's1', unitId: 'elsewhere', sortOrder: 4, isPublished: true },
+  ];
+  const units = [
+    { id: 'u2', sectionId: 's1', sortOrder: 1 },
+    { id: 'u1', sectionId: 's1', sortOrder: 0 },
+    { id: 'u3', sectionId: 's1', sortOrder: 2 },
+  ];
+
+  it('orders a level as its direct lessons, then its units in order; a lesson of an unknown unit is a direct lesson', () => {
+    const [group] = buildCurriculum(sections, items, { learner: false, units });
+    expect(group!.items.map((item) => item.id)).toEqual(['direct', 'stray', 'u1-lesson', 'u2-lesson', 'u3-draft']);
+    expect(group!.units.map((entry) => [entry.unit.id, entry.number, entry.items.map((item) => item.id)])).toEqual([
+      ['u1', 1, ['u1-lesson']],
+      ['u2', 2, ['u2-lesson']],
+      ['u3', 3, ['u3-draft']],
+    ]);
+  });
+
+  it('learners see a unit only with a published lesson, numbered as shown', () => {
+    const [group] = buildCurriculum(sections, items, { learner: true, units });
+    expect(group!.units.map((entry) => [entry.unit.id, entry.number])).toEqual([
+      ['u1', 1],
+      ['u2', 2],
+    ]);
+    expect(learningOrder([group!])).toEqual(['direct', 'stray', 'u1-lesson', 'u2-lesson']);
+  });
+
+  it('without units every lesson stays directly in its level, by position', () => {
+    const [group] = buildCurriculum(sections, items, { learner: false });
+    expect(group!.items.map((item) => item.id)).toEqual(['u2-lesson', 'direct', 'u1-lesson', 'u3-draft', 'stray']);
+    expect(group!.units).toEqual([]);
+  });
+});

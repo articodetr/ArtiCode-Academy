@@ -25,7 +25,7 @@ import { CourseDoneModal } from '../learn/CourseDoneModal'
 import { CurriculumNav } from '../learn/CurriculumNav'
 import { accessFailureOf, calendarDayOrNull, isLessonGone, levelNotOpenOf } from '../learn/learn.errors'
 import { levelName } from '../learn/learn.format'
-import { completesCourse, everyLessonLocked, firstOpeningDayOf, openingItemOf, placeOf, sectionKeyOf, withItemProgress } from '../learn/learn.state'
+import { completesCourse, everyLessonLocked, firstOpeningDayOf, openingItemOf, placeOf, sectionKeyOf, unitKeyOf, withItemProgress } from '../learn/learn.state'
 import type { CountsUpdate } from '../learn/learn.state'
 import { LearnAccessNotice } from '../learn/LearnAccessNotice'
 import { LearnHeader } from '../learn/LearnHeader'
@@ -150,7 +150,7 @@ export function LearnPage() {
   const completeItem = useCallback(
     async (id: string) => {
       const result = await completeLearningItem(id)
-      applyAnswer(id, result.progress, { section: result.section, course: result.course }, result.completedNow, result.certificate)
+      applyAnswer(id, result.progress, { section: result.section, unit: result.unit, course: result.course }, result.completedNow, result.certificate)
     },
     [applyAnswer],
   )
@@ -169,7 +169,7 @@ export function LearnPage() {
   }, [])
 
   const place = placeOf(workspace, itemId)
-  const toggles = useLevelToggles(courseId, place ? sectionKeyOf(place.section) : null)
+  const toggles = useLevelToggles(courseId, place ? sectionKeyOf(place.section) : null, place?.item.unitId ? unitKeyOf(place.item.unitId) : null)
   const sidebarRef = useRef<HTMLElement>(null)
 
   const backToContents = () => {

@@ -94,7 +94,7 @@ export function HubPlayer({ course, lessonId, workspace, updateWorkspace, reload
   const completeItem = useCallback(
     async (id: string) => {
       const result = await completeLearningItem(id)
-      applyAnswer(id, result.progress, { section: result.section, course: result.course }, result.completedNow, result.certificate ?? null)
+      applyAnswer(id, result.progress, { section: result.section, unit: result.unit, course: result.course }, result.completedNow, result.certificate ?? null)
     },
     [applyAnswer],
   )

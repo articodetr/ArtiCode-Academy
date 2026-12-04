@@ -14,7 +14,7 @@
 //   never written (D-R134); its completion instant is the session's start.
 import type { LearningItemKind, Prisma } from '../generated/prisma/client.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
-import type { CurriculumItemRow, CurriculumSectionRow } from './learning.curriculum.js';
+import type { CurriculumItemRow, CurriculumSectionRow, CurriculumUnitRow } from './learning.curriculum.js';
 import type { ItemState } from './learning.progress.js';
 
 type Db = PrismaService['db'] | Prisma.TransactionClient;
@@ -33,6 +33,8 @@ export const ITEM_SELECT = {
   id: true,
   courseId: true,
   sectionId: true,
+  /** TSK-091: the lesson's unit inside its level. */
+  unitId: true,
   sortOrder: true,
   title: true,
   description: true,
@@ -46,24 +48,39 @@ export const ITEM_SELECT = {
   createdAt: true,
 } satisfies Prisma.CourseSyllabusItemSelect;
 
+/** TSK-091: a unit of a level. */
+export const UNIT_SELECT = {
+  id: true,
+  courseId: true,
+  sectionId: true,
+  sortOrder: true,
+  title: true,
+  description: true,
+} satisfies Prisma.CourseUnitSelect;
+
 export type SectionRow = Prisma.CourseSectionGetPayload<{ select: typeof SECTION_SELECT }> & CurriculumSectionRow;
+export type UnitRow = Prisma.CourseUnitGetPayload<{ select: typeof UNIT_SELECT }> & CurriculumUnitRow;
 export type ItemRow = Prisma.CourseSyllabusItemGetPayload<{ select: typeof ITEM_SELECT }> & CurriculumItemRow;
 
 export interface CourseCurriculumRows {
   sections: SectionRow[];
   items: ItemRow[];
+  /** TSK-091: the units of the course's levels, by level then position. */
+  units: UnitRow[];
 }
 
 /** Every level and lesson (published or not) of the given courses, by course. */
 export async function loadCurriculumRows(db: Db, courseIds: readonly string[]): Promise<Map<string, CourseCurriculumRows>> {
   const out = new Map<string, CourseCurriculumRows>();
-  for (const id of courseIds) out.set(id, { sections: [], items: [] });
+  for (const id of courseIds) out.set(id, { sections: [], items: [], units: [] });
   if (courseIds.length === 0) return out;
-  const [sections, items] = await Promise.all([
+  const [sections, items, units] = await Promise.all([
     db.courseSection.findMany({ where: { courseId: { in: [...courseIds] } }, orderBy: [{ courseId: 'asc' }, { sortOrder: 'asc' }], select: SECTION_SELECT }),
     db.courseSyllabusItem.findMany({ where: { courseId: { in: [...courseIds] } }, orderBy: [{ courseId: 'asc' }, { sortOrder: 'asc' }], select: ITEM_SELECT }),
+    db.courseUnit.findMany({ where: { courseId: { in: [...courseIds] } }, orderBy: [{ courseId: 'asc' }, { sectionId: 'asc' }, { sortOrder: 'asc' }], select: UNIT_SELECT }),
   ]);
   for (const section of sections) out.get(section.courseId)?.sections.push(section);
+  for (const unit of units) out.get(unit.courseId)?.units.push(unit);
   for (const item of items) out.get(item.courseId)?.items.push(item);
   return out;
 }

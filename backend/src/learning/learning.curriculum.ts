@@ -11,6 +11,12 @@
 // every device. Learners see published lessons only, and a level without a
 // published lesson is not shown to them.
 //
+// TSK-091 (local): a level may hold units («الوحدات»). Inside a level the
+// learning order is its direct lessons first, then its units in order, each
+// with its lessons by position; a unit is a heading inside its level — it has
+// no release date and completing it is never a condition either. Learners see
+// a unit only when it holds a published lesson.
+//
 // Completing an earlier level is never a condition for opening a later one
 // (D-R132). A level may open by date instead (D-R145): with
 // `releaseAfterDays` N it opens for a learner on their class's `starts_on` + N
@@ -31,8 +37,24 @@ export interface CurriculumSectionRow {
 export interface CurriculumItemRow {
   id: string;
   sectionId: string | null;
+  /** TSK-091: the lesson's unit (absent on rows that do not carry it = no unit). */
+  unitId?: string | null;
   sortOrder: number;
   isPublished: boolean;
+}
+
+/** TSK-091: a unit of a level. */
+export interface CurriculumUnitRow {
+  id: string;
+  sectionId: string;
+  sortOrder: number;
+}
+
+export interface CurriculumUnitGroup<U extends CurriculumUnitRow, I extends CurriculumItemRow> {
+  unit: U;
+  /** 1-based number of the unit in its level as shown («الوحدة الأولى» = 1). */
+  number: number;
+  items: I[];
 }
 
 export interface CurriculumGroup<S extends CurriculumSectionRow, I extends CurriculumItemRow> {
@@ -40,12 +62,17 @@ export interface CurriculumGroup<S extends CurriculumSectionRow, I extends Curri
   section: S | null;
   /** 1-based number of the group in the displayed order («المستوى الأول» = 1). */
   number: number;
+  /** Every lesson of the group in learning order: the direct lessons, then the units' lessons. */
   items: I[];
+  /** TSK-091: the group's units in order with their lessons (empty when the level has none, and for the loose group). */
+  units: CurriculumUnitGroup<CurriculumUnitRow, I>[];
 }
 
 export interface BuildOptions {
-  /** Learners: published lessons only, and no empty level. Authors see everything. */
+  /** Learners: published lessons only, and no empty level or unit. Authors see everything. */
   learner: boolean;
+  /** TSK-091: the units of the course's levels; absent = no units (every lesson is directly in its level). */
+  units?: readonly CurriculumUnitRow[];
 }
 
 export function buildCurriculum<S extends CurriculumSectionRow, I extends CurriculumItemRow>(
@@ -62,14 +89,31 @@ export function buildCurriculum<S extends CurriculumSectionRow, I extends Curric
     list.push(item);
     bySection.set(key, list);
   }
+  const unitsBySection = new Map<string, CurriculumUnitRow[]>();
+  for (const unit of [...(options.units ?? [])].sort((a, b) => a.sortOrder - b.sortOrder)) {
+    const list = unitsBySection.get(unit.sectionId) ?? [];
+    list.push(unit);
+    unitsBySection.set(unit.sectionId, list);
+  }
   const groups: CurriculumGroup<S, I>[] = [];
   for (const section of [...sections].sort((a, b) => a.sortOrder - b.sortOrder)) {
     const list = bySection.get(section.id) ?? [];
-    if (options.learner && list.length === 0) continue;
-    groups.push({ section, number: groups.length + 1, items: list });
+    const sectionUnits = unitsBySection.get(section.id) ?? [];
+    const unitIds = new Set(sectionUnits.map((unit) => unit.id));
+    const inUnit = (item: I): string | null => (item.unitId != null && unitIds.has(item.unitId) ? item.unitId : null);
+    const direct = list.filter((item) => inUnit(item) === null);
+    const unitGroups: CurriculumUnitGroup<CurriculumUnitRow, I>[] = [];
+    for (const unit of sectionUnits) {
+      const unitItems = list.filter((item) => inUnit(item) === unit.id);
+      if (options.learner && unitItems.length === 0) continue;
+      unitGroups.push({ unit, number: unitGroups.length + 1, items: unitItems });
+    }
+    const ordered = [...direct, ...unitGroups.flatMap((group) => group.items)];
+    if (options.learner && ordered.length === 0) continue;
+    groups.push({ section, number: groups.length + 1, items: ordered, units: unitGroups });
   }
   const loose = bySection.get(null) ?? [];
-  if (loose.length > 0) groups.push({ section: null, number: groups.length + 1, items: loose });
+  if (loose.length > 0) groups.push({ section: null, number: groups.length + 1, items: loose, units: [] });
   return groups;
 }
 
