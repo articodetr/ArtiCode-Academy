@@ -81,13 +81,15 @@ export function courseFormValuesOf(course: Course): CourseFormValues {
 }
 
 /**
- * Mirror of the cover rule (ck_courses_cover_image_url + `IsUrl` of
+ * Mirror of the cover rule (ck_courses_cover_image_url + `IsCoverUrl` of
  * courses.dto.ts): an absolute http(s) URL without white space, at most 2,048
- * characters. Blank is valid (no cover).
+ * characters, or (TSK-092) an uploaded picture's `/api/media/<file>`. Blank is valid (no cover).
  */
 export function isCoverImageUrl(value: string | undefined): boolean {
   const text = (value ?? '').trim()
   if (!text) return true
+  // TSK-092: a picture uploaded for the course (API-370), by its same-origin path.
+  if (/^\/api\/media\/[0-9a-f]{32}\.(png|jpg|webp)$/.test(text)) return true
   if (text.length > COVER_IMAGE_URL_MAX || !/^https?:\/\/\S+$/i.test(text)) return false
   try {
     const url = new URL(text)

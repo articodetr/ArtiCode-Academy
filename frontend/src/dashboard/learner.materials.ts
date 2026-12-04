@@ -4,7 +4,7 @@
 // not open yet is never read (D-R145). Pure rules, no React.
 import type { FileContent, LearningItem, LearningWorkspace, MyLearningCourse, PdfContent, WorkspaceItem } from '../api/learning'
 import type { LocalizedLabel } from '../api/users'
-import { fileNameOf, isHttpsUrl } from '../learn/learn.format'
+import { fileNameOf, isContentUrl } from '../learn/learn.format'
 import { byRecentActivity } from '../mySchool/mySchool.view'
 
 /** How many lessons of a course the home reads at most; the whole course is one click away. */
@@ -41,9 +41,14 @@ export function materialCoursesOf(items: readonly MyLearningCourse[], studentId:
     })
 }
 
+/** The path of an address; an uploaded file's `/api/media/<file>` is read against this origin (TSK-092). */
+function pathOf(url: string): string {
+  return new URL(url, 'https://origin.invalid').pathname
+}
+
 function isDocumentUrl(url: string): boolean {
   try {
-    return DOCUMENT_PATH.test(new URL(url).pathname)
+    return DOCUMENT_PATH.test(pathOf(url))
   } catch {
     return false
   }
@@ -77,7 +82,7 @@ export function materialsOf(workspace: Pick<LearningWorkspace, 'sections'>, less
   const seen = new Set<string>()
   const rows: MaterialRow[] = []
   const add = (row: Omit<MaterialRow, 'key'>) => {
-    if (!isHttpsUrl(row.url) || seen.has(row.url)) return
+    if (!isContentUrl(row.url) || seen.has(row.url)) return
     seen.add(row.url)
     rows.push({ ...row, key: `${row.lessonId}:${row.url}` })
   }
@@ -85,15 +90,15 @@ export function materialsOf(workspace: Pick<LearningWorkspace, 'sections'>, less
     const base = { lessonId: lesson.id, lessonTitle: lesson.title }
     if (lesson.kind === 'pdf' && lesson.content) {
       const { url } = lesson.content as PdfContent
-      add({ ...base, kind: 'pdf', url, title: null, fileName: isHttpsUrl(url) ? fileNameOf(url, null) : null, downloadable: true })
+      add({ ...base, kind: 'pdf', url, title: null, fileName: isContentUrl(url) ? fileNameOf(url, null) : null, downloadable: true })
     }
     if (lesson.kind === 'file' && lesson.content) {
       const { url, fileName } = lesson.content as FileContent
-      add({ ...base, kind: 'file', url, title: null, fileName: isHttpsUrl(url) ? fileNameOf(url, typeof fileName === 'string' ? fileName : null) : null, downloadable: true })
+      add({ ...base, kind: 'file', url, title: null, fileName: isContentUrl(url) ? fileNameOf(url, typeof fileName === 'string' ? fileName : null) : null, downloadable: true })
     }
     for (const resource of lesson.resources) {
       const document = isDocumentUrl(resource.url)
-      add({ ...base, kind: document && /\.pdf$/i.test(new URL(resource.url).pathname) ? 'pdf' : document ? 'file' : 'link', url: resource.url, title: resource.title, fileName: document ? fileNameOf(resource.url, null) : null, downloadable: document })
+      add({ ...base, kind: document && /\.pdf$/i.test(pathOf(resource.url)) ? 'pdf' : document ? 'file' : 'link', url: resource.url, title: resource.title, fileName: document ? fileNameOf(resource.url, null) : null, downloadable: document })
     }
   }
   return rows

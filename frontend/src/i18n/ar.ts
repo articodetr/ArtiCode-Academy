@@ -28,6 +28,7 @@ import { courseClass } from './ar/courseClass'
 import { studentRegistration } from './ar/studentRegistration'
 import { publicHome } from './ar/publicHome'
 import { homepageImages } from './ar/homepageImages'
+import { mediaUpload } from './ar/mediaUpload'
 import { myStudents } from './ar/teaching'
 import { classPage } from './ar/classPage'
 import { library } from './ar/library'
@@ -104,6 +105,7 @@ export const ar = {
   studentRegistration,
   // Settings → «صور الصفحة الرئيسية»: the four pictures of /home the administration may replace.
   homepageImages,
+  mediaUpload,
 }
 
 export type Translation = typeof ar

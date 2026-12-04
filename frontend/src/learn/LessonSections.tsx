@@ -14,7 +14,7 @@ import { useLocalized } from '../i18n/useLocalized'
 import { bookLabel, pagesLabel } from '../library/library.format'
 import { formatLessonDateTime } from '../lessons/lessons.format'
 import { formatDateTime, localizedLabel } from '../users/users.format'
-import { isHttpsUrl } from './learn.format'
+import { isContentUrl, isHttpsUrl } from './learn.format'
 import { PlainText } from './PlainText'
 
 const ASSIGNMENT_STATUSES = new Set(['open', 'closed'])
@@ -38,7 +38,7 @@ export function LessonSections({ item, examZone, showExams = true }: { item: Lea
   const { t } = useTranslation()
   const { language } = useLocalized()
   const description = item.description ? localizedLabel(item.description, language) : ''
-  const resources = item.resources.filter((resource) => isHttpsUrl(resource.url))
+  const resources = item.resources.filter((resource) => isContentUrl(resource.url))
   // MOD-22: the textbook the lesson is taught from — the published books the server shows to learners.
   const books = item.books ?? []
 

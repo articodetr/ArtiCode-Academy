@@ -241,4 +241,14 @@ describe('CourseCoverField inside a Form', () => {
     fireEvent.submit(container.querySelector('form')!)
     await waitFor(() => expect(onFinish).toHaveBeenCalledWith({ coverImageUrl: '' }))
   })
+
+  it('TSK-092: accepts an uploaded picture by its own path, and offers the upload only for a saved course', () => {
+    expect(isCoverImageUrl('/api/media/0123456789abcdef0123456789abcdef.webp')).toBe(true)
+    expect(isCoverImageUrl('/api/media/0123456789abcdef0123456789abcdef.pdf')).toBe(false)
+    const { unmount } = renderWithProviders(<Controlled />)
+    expect(screen.queryByRole('button', { name: new RegExp(ar.mediaUpload.button) })).toBeNull()
+    unmount()
+    renderWithProviders(<CourseCoverField id="cover" aria-label="cover" value="" courseId="c1" />)
+    expect(screen.getByRole('button', { name: new RegExp(ar.mediaUpload.button) })).toBeInTheDocument()
+  })
 })

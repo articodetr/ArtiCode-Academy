@@ -90,6 +90,10 @@ describe('beforeToIso / hasActiveFilters / suggestions', () => {
     expect(AUDIT_ACTION_SUGGESTIONS).toEqual(expect.arrayContaining(['levels.', 'courses.']))
   })
 
+  it('offers the upload event of a course file once (TSK-092, CH-0441)', () => {
+    expect(AUDIT_ACTION_SUGGESTIONS.filter((suggestion) => suggestion === 'courses.media.uploaded')).toEqual(['courses.media.uploaded'])
+  })
+
   it('offers the two MOD-20 curriculum events once each (CH-0304)', () => {
     for (const event of ['courses.curriculum.changed', 'courses.curriculum.content.changed']) {
       expect(AUDIT_ACTION_SUGGESTIONS.filter((suggestion) => suggestion === event)).toEqual([event])

@@ -23,7 +23,7 @@ import { myCertificatePrintPath } from '../certificates/certificates.links'
 import { generalClassCodes } from '../courses/courses.openEnrollment'
 import { useLocalized } from '../i18n/useLocalized'
 import { ResourcesButton } from '../learn/hub/ResourcesButton'
-import { isHttpsUrl } from '../learn/learn.format'
+import { isContentUrl } from '../learn/learn.format'
 import { hasClassLessons } from '../lessons/myLessons.view'
 import { isSchoolClassCode } from '../school/school.view'
 import { displayNameOf, localizedLabel } from '../users/users.format'
@@ -57,7 +57,7 @@ export function MyClassCard({ row, learning, counts, learningLoading, showStuden
   const courseName = localizedLabel(row.class.course.name, language)
   // The general class of the course (its `-GEN` codes) is not named: the course is what the learner chose.
   const ownClass = generalClassCodes(row.class.course.code).includes(row.class.code) ? null : className
-  const cover = learning && isHttpsUrl(learning.course.coverImageUrl) ? learning.course.coverImageUrl : null
+  const cover = learning && isContentUrl(learning.course.coverImageUrl) ? learning.course.coverImageUrl : null
   const materials = learning?.course.resources ?? []
   // PORTAL-04: the course's school subject (المادة) from API-229; omitted when the course has none.
   const subject = learning?.course.subject ? localizedLabel(learning.course.subject.name, language) : null

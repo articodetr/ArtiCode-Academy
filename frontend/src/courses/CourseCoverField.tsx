@@ -21,13 +21,21 @@ import {
 } from './courses.cover'
 import type { CoverPreviewState } from './courses.cover'
 import { COVER_IMAGE_URL_MAX } from './courses.form'
+import { megabytes } from '../media/media.rules'
+import type { MediaFamily } from '../media/media.rules'
+import { MediaUploadButton } from '../media/MediaUploadButton'
+import { largestOf } from '../media/media.upload'
 import './courseCover.css'
+
+const COVER_FAMILIES: readonly MediaFamily[] = ['image']
 
 export interface CourseCoverFieldProps extends Omit<InputProps, 'value' | 'onChange'> {
   value?: string
   onChange?: (value: string) => void
   /** The page's origin, which decides whether an `http:` link can show (default: this page). */
   origin?: string
+  /** TSK-092: a saved course — a picture can then be uploaded for it (API-370). A new course has none yet. */
+  courseId?: string
 }
 
 const isPasted = (event: ChangeEvent<HTMLInputElement>) => {
@@ -41,7 +49,7 @@ function PreviewIcon({ state }: { state: CoverPreviewState }) {
   return <PictureOutlined aria-hidden />
 }
 
-export function CourseCoverField({ value, onChange, origin, ...inputProps }: CourseCoverFieldProps) {
+export function CourseCoverField({ value, onChange, origin, courseId, ...inputProps }: CourseCoverFieldProps) {
   const { t } = useTranslation()
   const inputRef = useRef<InputRef>(null)
   const [load, setLoad] = useState(() => {
@@ -102,6 +110,21 @@ export function CourseCoverField({ value, onChange, origin, ...inputProps }: Cou
           </bdi>{' '}
           {t('courseCover.sizeNote')}
         </span>
+        {courseId ? (
+          <div className="course-cover-field__upload">
+            <MediaUploadButton
+              courseId={courseId}
+              families={COVER_FAMILIES}
+              size="small"
+              disabled={inputProps.disabled}
+              onUploaded={(media) => {
+                onChange?.(media.url)
+                setLoad((current) => startCoverLoad(current, media.url))
+              }}
+            />
+            <span className="course-cover-field__hint">{t('mediaUpload.hint.cover', { max: megabytes(largestOf(COVER_FAMILIES)) })}</span>
+          </div>
+        ) : null}
       </div>
       <figure className="course-cover-field__figure">
         <div className="course-cover-field__frame" data-state={state} data-testid="course-cover-preview">

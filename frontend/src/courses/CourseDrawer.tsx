@@ -439,7 +439,7 @@ function CourseEditForm({ course, onSaved, onCancel, onUnsavedChange }: CourseEd
       disabled={saving}
     >
       {/* The simplified course form: the fields of the create modal, then the course's materials. */}
-      <CourseFormFields />
+      <CourseFormFields courseId={course.id} />
       {canPrice ? (
         <CoursePricingFields course={course} />
       ) : (

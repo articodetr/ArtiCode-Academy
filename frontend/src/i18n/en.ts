@@ -14,6 +14,7 @@ import { courseClass } from './en/courseClass'
 import { studentRegistration } from './en/studentRegistration'
 import { publicHome } from './en/publicHome'
 import { homepageImages } from './en/homepageImages'
+import { mediaUpload } from './en/mediaUpload'
 import { myStudents } from './en/teaching'
 import { classPage } from './en/classPage'
 import { library } from './en/library'
@@ -1084,7 +1085,7 @@ export const en: Translation = {
       full: 'The limit is reached ({{max}} files)',
     },
     hints: {
-      coverImageUrl: 'A full URL starting with https:// (or http://) of an image published online; no upload. Leave it empty to remove the cover.',
+      coverImageUrl: 'A full URL starting with https:// (or http://) of an image published online, or a picture uploaded from your device once the course is saved. Leave it empty to remove the cover.',
       resources: 'The course’s book or general files, shown to the learner as «Materials» on the course card in «My courses». A full URL starting with https://; no upload. A single lesson’s attachments are added on the lesson itself.',
       feePlan: 'An active fee plan of this course, or a general one; the student pays its total, and the enrollment becomes active only once the invoice is paid and the request approved.',
       feePlanCreate: 'An active general fee plan; the student pays its total, and the enrollment becomes active only once the invoice is paid and the request approved. A plan that prices this very course is chosen by editing the course once it is created.',
@@ -1107,7 +1108,7 @@ export const en: Translation = {
       nameRequired: 'The course name is required',
       arabicFirst: 'Enter the Arabic text first',
       maxLength: 'At most {{max}} characters',
-      coverUrl: 'Enter a full URL starting with http:// or https://, without spaces (up to 2048 characters)',
+      coverUrl: 'Enter a full URL starting with http:// or https://, without spaces (up to 2048 characters), or upload a picture from your device',
       resourceTitle: 'Enter the file’s title in Arabic',
       resourceUrl: 'Enter a full URL starting with https://, without spaces',
       feePlanRequired: 'Choose the fee plan of the paid course',
@@ -4654,4 +4655,5 @@ export const en: Translation = {
   studentRegistration,
   // Settings → Homepage images: the four pictures of /home the administration may replace.
   homepageImages,
+  mediaUpload,
 }

@@ -79,3 +79,11 @@
 .course-cover-field__caption .anticon {
   margin-block-start: 3px;
 }
+
+/* TSK-092: «رفع من الجهاز» under the cover link of a saved course. */
+.course-cover-field__upload {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
