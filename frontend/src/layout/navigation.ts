@@ -148,7 +148,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   // MOD-21: «موادي الدراسية» — the school subjects the caller teaches, by ownership (GET /api/me/school/teaching).
   { key: 'mySubjects', path: '/my-subjects', labelKey: 'nav.mySubjects', icon: createElement(BookOutlined), roleKeys: ['teacher'], module: 'MOD-21' },
   // MOD-21: «مدرستي» — a student's own section and its subjects, by ownership (GET /api/me/school); «دوراتي» keeps the courses.
-  { key: 'mySchool', path: '/my-school', labelKey: 'nav.mySchool', icon: createElement(ApartmentOutlined), roleKeys: ['student'], module: 'MOD-21' },
+  { key: 'mySchool', path: '/my-school', labelKey: 'nav.mySchool', icon: createElement(ApartmentOutlined), roleKeys: ['student', 'guardian'], module: 'MOD-21' },
   // MOD-05 (J-F04): «my classes» (API-060) needs no permission key — ownership; shown to whoever holds the
   // `student` or `guardian` server role, as the server reads them (an admin or a teacher alone gets an empty list).
   { key: 'myClasses', path: '/my-classes', labelKey: 'nav.myClasses', icon: createElement(ReadOutlined), roleKeys: ['student', 'guardian'], module: 'MOD-05' },

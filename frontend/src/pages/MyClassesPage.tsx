@@ -127,9 +127,9 @@ function MyClassCards() {
   const { t } = useTranslation()
   const { user } = useAuth()
   const [params, setParams] = useSearchParams()
-  // MOD-21: a student's school subjects have their own page, «مدرستي»; a guardian has none for their children, so
-  // whoever is a guardian (a student too) reads every class here.
-  const school = user?.roles.includes('student') && !user.roles.includes('guardian') ? 'exclude' : undefined
+  // MOD-21: school subjects have their own page, «مدرستي» — a student's own and, since CH-0442, a guardian's children's
+  // too — so «دوراتي» keeps the courses alone for both.
+  const school = 'exclude'
   const my = useMyClasses(school)
   const learning = useMyLearning(school)
   const lessons = useLearnerClassLessons()

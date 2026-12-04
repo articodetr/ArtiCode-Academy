@@ -573,7 +573,8 @@ describe('AppLayout — the grouped side menu (Admin Dashboard Modern Redesign, 
     // MOD-21: a teacher’s school subjects come first.
     expect(academics[1]).toEqual([ar.nav.mySubjects, ar.nav.classesForTeacher, ar.nav.myStudents, ar.nav.schedule])
     const mine = sections(menu).find(([heading]) => heading === ar.nav.groups.mine)!
-    expect(mine[1]).toEqual([ar.nav.myClasses, ar.nav.catalog, ar.nav.myLessons, ar.nav.myAssignments, ar.nav.myExams, ar.nav.myGrades, ar.nav.myCertificates])
+    // CH-0442: a guardian follows their children's «مدرستي» too.
+    expect(mine[1]).toEqual([ar.nav.mySchool, ar.nav.myClasses, ar.nav.catalog, ar.nav.myLessons, ar.nav.myAssignments, ar.nav.myExams, ar.nav.myGrades, ar.nav.myCertificates])
   })
 
   it('leaves «assignments» out of a teacher’s «evaluation» section — exams and question banks follow each other — and keeps it for a teacher who is also an admin (2026-11-26)', () => {
@@ -653,7 +654,8 @@ describe('AppLayout — the grouped side menu (Admin Dashboard Modern Redesign, 
     const menu = within(await screen.findByRole('dialog')).getByRole('menu')
     const labels = labelsIn(menu)
     expect(labels.indexOf(ar.nav.myLessons)).toBe(labels.indexOf(ar.nav.schedule) + 1)
-    expect(labels).not.toContain(ar.nav.mySchool)
+    // CH-0442: their children's school subjects are in «مدرستي».
+    expect(labels).toContain(ar.nav.mySchool)
   })
 
   it('styles the learner horizontal navigation bar with self-hosted Cairo 14px/700, 18px icons, TabseetCourse 1140px centered container, navy/gold active states, and print suppression (J-F66)', async () => {

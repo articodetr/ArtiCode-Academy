@@ -131,7 +131,19 @@ export interface MySchoolSubject {
   progress: { percent: number | null; completed: number; required: number }
 }
 
+/** Whose school the caller may read (API-341): themselves, or a linked child while they hold the `guardian` role. */
+export interface MySchoolStudent {
+  id: string
+  fullName: string
+  displayName: string | null
+  relation: 'self' | 'child'
+}
+
 export interface MySchool {
+  /** Everyone whose «مدرستي» the caller may read: self first, then the children by name. */
+  students: MySchoolStudent[]
+  /** The student this answer is about; null when there is none. */
+  student: MySchoolStudent | null
   section: { id: string; name: LocalizedLabel; gradeName: LocalizedLabel; isActive: boolean; joinedAt: string } | null
   subjects: MySchoolSubject[]
 }
@@ -286,8 +298,10 @@ export function removeSectionSubject(id: string): Promise<void> {
 
 // --- «مدرستي» and «موادي الدراسية» -----------------------------------------------------
 
-export function getMySchool(signal?: AbortSignal): Promise<MySchool> {
-  return apiRequest<MySchool>(MY_SCHOOL_API_PATH, { signal })
+/** «مدرستي» of the caller, or of `studentId` (one of `students` — a guardian's child). */
+export function getMySchool(signal?: AbortSignal, studentId?: string): Promise<MySchool> {
+  const path = studentId ? `${MY_SCHOOL_API_PATH}?${new URLSearchParams({ studentId }).toString()}` : MY_SCHOOL_API_PATH
+  return apiRequest<MySchool>(path, { signal })
 }
 
 export function listMyTeaching(signal?: AbortSignal): Promise<{ items: SectionSubject[] }> {

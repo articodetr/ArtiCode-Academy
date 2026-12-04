@@ -595,8 +595,41 @@ export class MySchoolSubjectDto {
   progress: MySchoolProgressDto;
 }
 
+export class MySchoolStudentDto {
+  @ApiProperty({ format: 'uuid' })
+  id: string;
+
+  @ApiProperty()
+  fullName: string;
+
+  @ApiProperty({ type: String, nullable: true })
+  displayName: string | null;
+
+  @ApiProperty({ enum: ['self', 'child'], description: '`self` = the caller; `child` = a linked student of a caller who holds the `guardian` role' })
+  relation: 'self' | 'child';
+}
+
+export class MySchoolQueryDto {
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Whose school to read: the caller or one of `students`. Absent = the caller when in a section, else the first child. Anyone else matches nothing (`student: null`).',
+  })
+  @ValidateIf((dto: MySchoolQueryDto) => dto.studentId !== undefined)
+  @IsUUID()
+  studentId?: string;
+}
+
 export class MySchoolDto {
-  @ApiProperty({ type: () => MySchoolSectionDto, nullable: true, description: 'The caller’s current section; null outside any' })
+  @ApiProperty({
+    type: [MySchoolStudentDto],
+    description: 'Whose school the caller may read: themselves while in a section, and — while they hold the `guardian` role — each linked, not soft-deleted child in a section; self first, then by name',
+  })
+  students: MySchoolStudentDto[];
+
+  @ApiProperty({ type: () => MySchoolStudentDto, nullable: true, description: 'The student this answer is about; null when there is none' })
+  student: MySchoolStudentDto | null;
+
+  @ApiProperty({ type: () => MySchoolSectionDto, nullable: true, description: 'That student’s current section; null outside any' })
   section: MySchoolSectionDto | null;
 
   @ApiProperty({ type: [MySchoolSubjectDto] })

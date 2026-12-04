@@ -14,15 +14,19 @@
 // subject lives in the address (`?subject=<id>`, plus `&course=…&lesson=…` while a lesson plays), so a reload, the
 // browser's back and forward, and a shared link keep it; the former page of a subject (`/my-school/<id>`) redirects
 // here (MySchoolSubjectRedirect). The card's progress follows the server's answers of the panel (a completed lesson).
+// CH-0442: a guardian reads their children's «مدرستي» too — read-only. API-341 lists whom the caller may read
+// (`students`); with more than one, or a child, a picker names them (`?student=<id>`). A child's cards show the child's
+// progress, and a chosen subject opens ChildSubjectPanel (its class sessions and the child's grades) instead of the
+// lessons, which open for the student alone.
 import { FileTextOutlined, PlayCircleOutlined, ReadOutlined, UserOutlined } from '@ant-design/icons'
-import { Alert, Button, ConfigProvider, Skeleton } from 'antd'
+import { Alert, Button, ConfigProvider, Segmented, Skeleton } from 'antd'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { getMyLearning } from '../api/learning'
 import type { MyLearningCourse, ProgressCounts } from '../api/learning'
 import { getMySchool } from '../api/school'
-import type { MySchool, MySchoolSubject } from '../api/school'
+import type { MySchool, MySchoolStudent, MySchoolSubject } from '../api/school'
 import { useAuth } from '../auth/auth-context'
 import { useLoad } from '../dashboard/useLoad'
 import type { Reloadable } from '../dashboard/useLoad'
@@ -34,8 +38,9 @@ import { COURSE_PARAM, LESSON_PARAM } from '../learn/hub/hub.view'
 import { useLearnerClassLessons } from '../lessons/useLearnerClassLessons'
 import type { LearnerClassLessons } from '../lessons/useLearnerClassLessons'
 import { SECTION_PARAM } from '../mySchool/mySchool.view'
+import { ChildSubjectPanel } from '../school/ChildSubjectPanel'
 import { MySchoolSubjectPanel } from '../school/MySchoolSubjectPanel'
-import { SUBJECT_PARAM, chosenSubjectOf, mySchoolRedirectPath, schoolFailureKey } from '../school/school.view'
+import { STUDENT_PARAM, SUBJECT_PARAM, chosenSubjectOf, mySchoolRedirectPath, schoolFailureKey } from '../school/school.view'
 import { displayNameOf, localizedLabel } from '../users/users.format'
 import '../publicCatalog/publicFonts.css'
 import '../learn/learn.css'
@@ -46,7 +51,8 @@ type Section = NonNullable<MySchool['section']>
 export function MySchoolPage() {
   const { t } = useTranslation()
   const [params] = useSearchParams()
-  const school = useLoad<MySchool>('school:mine', true, getMySchool)
+  const studentId = params.get(STUDENT_PARAM) ?? undefined
+  const school = useLoad<MySchool>(`school:mine:${studentId ?? ''}`, true, (signal) => getMySchool(signal, studentId))
 
   // An address of the former «مدرستي» (its sections moved to «دوراتي» in J-F61): «طلباتي» and the others are there.
   if (params.has(SECTION_PARAM)) return <Navigate to={{ pathname: '/my-classes', search: params.toString() }} replace />
@@ -89,29 +95,84 @@ export function MySchoolSubjectRedirect() {
 function SchoolContent({ school }: { school: MySchool }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { section, subjects } = school
-  if (!section) {
+  const { user } = useAuth()
+  const roles = user?.roles ?? []
+  const { section, subjects, student, students } = school
+  const child = student?.relation === 'child'
+  // Only whoever may read more than their own section (a guardian) chooses whose «مدرستي» to see.
+  const picker = students.length > 1 || students.some((row) => row.relation === 'child') ? <StudentPicker students={students} current={student} /> : null
+  if (!student && students.length > 0) {
+    // A `?student=` that names nobody the caller may read.
+    return (
+      <>
+        {picker}
+        <div className="hub-empty" data-testid="my-school-student-gone">
+          <p>{t('school.mySchool.guardian.notFound')}</p>
+        </div>
+      </>
+    )
+  }
+  if (!section || !student) {
+    // A guardian who is not a student themselves waits for a child's section, not for their own.
+    const guardian = !roles.includes('student') && roles.includes('guardian')
     return (
       <div className="hub-empty" data-testid="my-school-empty">
-        <h1>{t('school.mySchool.empty')}</h1>
-        <p>{t('school.mySchool.emptyHint')}</p>
+        <h1>{t(guardian ? 'school.mySchool.guardian.empty' : 'school.mySchool.empty')}</h1>
+        <p>{t(guardian ? 'school.mySchool.guardian.emptyHint' : 'school.mySchool.emptyHint')}</p>
         <Button type="primary" onClick={() => void navigate('/my-classes')}>
           {t('school.mySchool.toCourses')}
         </Button>
       </div>
     )
   }
-  return <SectionContent section={section} subjects={subjects} />
+  return (
+    <>
+      {picker}
+      <SectionContent key={student.id} section={section} subjects={subjects} student={student} childView={child} />
+    </>
+  )
 }
 
-function SectionContent({ section, subjects }: { section: Section; subjects: readonly MySchoolSubject[] }) {
+/** Whose «مدرستي» shows: the caller and each child the server listed (`?student=<id>`; the subject and lesson go). */
+function StudentPicker({ students, current }: { students: readonly MySchoolStudent[]; current: MySchoolStudent | null }) {
+  const { t } = useTranslation()
+  const [, setParams] = useSearchParams()
+  const choose = (id: string) =>
+    setParams((previous) => {
+      const next = new URLSearchParams(previous)
+      next.set(STUDENT_PARAM, id)
+      next.delete(SUBJECT_PARAM)
+      next.delete(COURSE_PARAM)
+      next.delete(LESSON_PARAM)
+      return next
+    })
+  return (
+    <div className="hub-section-head" data-testid="my-school-students">
+      <h2>{t('school.mySchool.guardian.student')}</h2>
+      <Segmented
+        value={current?.id ?? ''}
+        onChange={(value) => choose(String(value))}
+        options={students.map((row) => ({ value: row.id, label: row.relation === 'self' ? t('school.mySchool.guardian.self') : displayNameOf(row) }))}
+      />
+    </div>
+  )
+}
+
+interface SectionContentProps {
+  section: Section
+  subjects: readonly MySchoolSubject[]
+  /** Whose section this is: the caller, or a guardian's child (read-only). */
+  student: MySchoolStudent
+  childView: boolean
+}
+
+function SectionContent({ section, subjects, student, childView }: SectionContentProps) {
   const { t } = useTranslation()
   const { language } = useLocalized()
-  const { user } = useAuth()
   const [params, setParams] = useSearchParams()
-  // The student's own class lessons (API-101 also lists a guardian's children's): those of their own enrollments.
+  // The class lessons of the shown student's enrollments (API-101 lists a guardian's children's too).
   const lessons = useLearnerClassLessons()
-  const classLessonsOf = (subject: MySchoolSubject) => (lessons.settled && user ? enrollmentLessonCount(lessons.items, subject.classId, user.id) : 0)
+  const classLessonsOf = (subject: MySchoolSubject) => (lessons.settled ? enrollmentLessonCount(lessons.items, subject.classId, student.id) : 0)
   const total = (pick: (subject: MySchoolSubject) => number) => subjects.reduce((sum, subject) => sum + pick(subject), 0)
   const showSubjects = section.isActive && subjects.length > 0
   const selected = showSubjects ? chosenSubjectOf(subjects, params) : null
@@ -126,7 +187,8 @@ function SectionContent({ section, subjects }: { section: Section; subjects: rea
   // The student's enrollments in the subjects' hidden courses (API-229 `school=only`): read once a subject is first
   // chosen, then shared while the student moves between subjects.
   const [learningWanted, setLearningWanted] = useState(false)
-  if (selected && !learningWanted) setLearningWanted(true)
+  // A child's lessons do not open for a guardian (API-229 is the caller's own): nothing to read for them.
+  if (selected && !learningWanted && !childView) setLearningWanted(true)
   const learning = useLoad<MyLearningCourse[]>('mySchool:learning:only', learningWanted, (signal) => getMyLearning(signal, 'only').then((answer) => answer.items))
 
   const [reveal, setReveal] = useState(0)
@@ -170,7 +232,7 @@ function SectionContent({ section, subjects }: { section: Section; subjects: rea
             <ReadOutlined aria-hidden /> {t('school.mySchool.title')}
           </h1>
           <p className="hub-header__text" data-testid="my-school-section">
-            <bdi>{`${localizedLabel(section.gradeName, language)} — ${localizedLabel(section.name, language)}`}</bdi>
+            <bdi>{`${childView ? `${displayNameOf(student)} — ` : ''}${localizedLabel(section.gradeName, language)} — ${localizedLabel(section.name, language)}`}</bdi>
           </p>
         </div>
         <div className="hub-stats">
@@ -200,6 +262,7 @@ function SectionContent({ section, subjects }: { section: Section; subjects: rea
                 classLessons={classLessonsOf(subject)}
                 counts={live[subject.courseId] ?? null}
                 active={subject.id === selected?.id}
+                childView={childView}
                 onSelect={() => selectSubject(subject.id)}
               />
             ))}
@@ -208,7 +271,9 @@ function SectionContent({ section, subjects }: { section: Section; subjects: rea
       )}
 
       <div ref={panelRef} className="hub-panel-anchor">
-        {selected ? (
+        {selected && childView ? (
+          <ChildSubjectPanel key={selected.id} subject={selected} child={student} />
+        ) : selected ? (
           <ChosenSubject key={selected.id} subject={selected} learning={learning} lessons={lessons} onProgress={onProgress} />
         ) : unknownSubject ? (
           <div className="hub-empty" data-testid="my-school-subject-gone">
@@ -277,10 +342,13 @@ interface SubjectCardProps {
   counts: ProgressCounts | null
   /** The subject whose lessons show below the cards. */
   active: boolean
+  /** A guardian's child's card: «تقدّم الطالب» instead of «تقدّمك». */
+  childView: boolean
   onSelect: () => void
 }
 
-function SubjectCard({ item, classLessons, counts, active, onSelect }: SubjectCardProps) {
+function SubjectCard({ item, classLessons, counts, active, childView, onSelect }: SubjectCardProps) {
+  const progressLabel = childView ? 'school.mySchool.guardian.progress' : 'school.mySchool.progress'
   const { t } = useTranslation()
   const { language } = useLocalized()
   const name = localizedLabel(item.subject.name, language)
@@ -314,7 +382,7 @@ function SubjectCard({ item, classLessons, counts, active, onSelect }: SubjectCa
       {hasCurriculum ? (
         <div className="hub-progress">
           <div className="hub-progress__text">
-            <span>{t('school.mySchool.progress')}</span>
+            <span>{t(progressLabel)}</span>
             <span data-testid={`my-school-progress-${item.id}`}>
               <bdi dir="ltr">
                 {progress.completed} / {progress.required}
@@ -322,7 +390,7 @@ function SubjectCard({ item, classLessons, counts, active, onSelect }: SubjectCa
               ({t('learn.progress.percent', { percent })})
             </span>
           </div>
-          <div className="hub-progress__bar" role="progressbar" aria-label={`${t('school.mySchool.progress')}: ${name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+          <div className="hub-progress__bar" role="progressbar" aria-label={`${t(progressLabel)}: ${name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
             <div className="hub-progress__fill" style={{ inlineSize: `${percent}%` }} />
           </div>
         </div>

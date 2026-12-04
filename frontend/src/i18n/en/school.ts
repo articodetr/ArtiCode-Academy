@@ -245,6 +245,16 @@ export const school = {
       empty: 'No published grades in this subject yet',
       error: 'The grades could not be loaded.',
     },
+    guardian: {
+      student: 'Student',
+      self: 'Me',
+      empty: 'None of your children is in a section yet',
+      emptyHint: 'Once the office adds your child to a section, the subjects of their grade with their progress and grades show here. Their courses are on the “My courses” page.',
+      notFound: 'This student is not one of your children in a section. Pick a name above.',
+      progress: 'Student’s progress',
+      readOnly: 'Follow {{name}}’s sessions and grades in this subject here. The lessons themselves open from the student’s account.',
+      tabs: { sessions: 'Sessions', grades: 'Grades' },
+    },
   },
   errors: {
     unknown: 'Something went wrong. Try again.',

@@ -67,13 +67,8 @@ function ToMyClasses() {
   return <Navigate to={{ pathname: '/my-classes', search }} replace />
 }
 
-/**
- * «مدرستي» is a student's page: a guardian is in no section. A notification about their child's school lessons links
- * here, so a guardian who is not a student goes to «دوراتي», which lists the child's school subjects for them.
- */
+/** «مدرستي»: a student's own section and, since CH-0442, a guardian's children's (read-only). */
 function MySchoolRoute() {
-  const { user } = useAuth()
-  if (user && user.roles.includes('guardian') && !user.roles.includes('student')) return <ToMyClasses />
   return guarded('mySchool', <MySchoolPage />)
 }
 
