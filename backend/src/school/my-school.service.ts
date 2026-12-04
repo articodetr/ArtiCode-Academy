@@ -1,12 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import type { AuthPrincipal } from '../auth/principal.js';
+import { relationOf, seesChildren } from '../enrollments/my-classes.policy.js';
+import type { Prisma } from '../generated/prisma/client.js';
 import { buildCurriculum } from '../learning/learning.curriculum.js';
 import { progressOf } from '../learning/learning.progress.js';
 import { loadCurriculumRows, loadLessonStates, stateOf } from '../learning/learning.read.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { schoolTeacherWhere } from './school.access.js';
 import { TAUGHT_SUBJECT } from './school.policy.js';
-import type { MySchoolDto, MySchoolSubjectDto, TeachingSubjectListDto } from './school.dto.js';
+import type { MySchoolDto, MySchoolStudentDto, MySchoolSubjectDto, TeachingSubjectListDto } from './school.dto.js';
 import { compareSectionSubjects, readSectionSubjects, SECTION_SUBJECT_SELECT, text, toSubjectRef } from './school.read.js';
 
 /**
@@ -24,19 +26,42 @@ import { compareSectionSubjects, readSectionSubjects, SECTION_SUBJECT_SELECT, te
 export class MySchoolService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async mySchool(caller: AuthPrincipal): Promise<MySchoolDto> {
+  async mySchool(caller: AuthPrincipal, studentId?: string): Promise<MySchoolDto> {
     const db = this.prisma.db;
+    const students = await this.readableStudents(caller);
+    const student = studentId === undefined ? (students[0] ?? null) : (students.find((row) => row.id === studentId) ?? null);
+    if (!student) return { students, student: null, section: null, subjects: [] };
     const membership = await db.sectionStudent.findFirst({
-      where: { studentUserId: caller.id, leftAt: null },
+      where: { studentUserId: student.id, leftAt: null },
       select: { joinedAt: true, section: { select: { id: true, name: true, isActive: true, grade: { select: { name: true, isActive: true } } } } },
     });
-    if (!membership) return { section: null, subjects: [] };
+    if (!membership) return { students, student, section: null, subjects: [] };
     const { section } = membership;
     const isActive = section.isActive && section.grade.isActive;
     return {
+      students,
+      student,
       section: { id: section.id, name: text(section.name), gradeName: text(section.grade.name), isActive, joinedAt: membership.joinedAt.toISOString() },
-      subjects: isActive ? await this.subjectsOf(section.id, caller.id) : [],
+      subjects: isActive ? await this.subjectsOf(section.id, student.id) : [],
     };
+  }
+
+  /**
+   * Whose school the caller may read: themselves while they have an open section, and — while they hold the
+   * `guardian` role (links alone grant nothing, the API-060 rule) — each linked, not soft-deleted child with an open
+   * section. Self first, then by name. Read-only: a guardian sees the child's subjects, teachers by name and progress;
+   * the lessons themselves stay the student's (API-229..234 are by the caller's own enrollment).
+   */
+  private async readableStudents(caller: AuthPrincipal): Promise<MySchoolStudentDto[]> {
+    const owners: Prisma.UserWhereInput[] = [{ id: caller.id }];
+    if (seesChildren(caller.roles)) owners.push({ deletedAt: null, guardians: { some: { guardianUserId: caller.id } } });
+    const rows = await this.prisma.db.user.findMany({
+      where: { OR: owners, sectionMemberships: { some: { leftAt: null } } },
+      select: { id: true, fullName: true, displayName: true },
+    });
+    return rows
+      .map((row) => ({ ...row, relation: relationOf(row.id, caller.id) }))
+      .sort((a, b) => Number(a.relation === 'child') - Number(b.relation === 'child') || a.fullName.localeCompare(b.fullName, 'ar') || a.id.localeCompare(b.id));
   }
 
   private async subjectsOf(sectionId: string, studentId: string): Promise<MySchoolSubjectDto[]> {

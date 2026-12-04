@@ -27,6 +27,7 @@ import {
   ListSchoolStudentsQueryDto,
   MoveSchoolGradeDto,
   MySchoolDto,
+  MySchoolQueryDto,
   PlaceSectionStudentsDto,
   SchoolGradeDetailDto,
   SchoolGradeDto,
@@ -401,12 +402,14 @@ export class MySchoolController {
   @ApiOperation({
     summary: 'My school',
     description:
-      'The caller’s current section and grade with the subjects taught in it: the teacher by name, the course and class ids that open the lessons, exams and grades, the published lessons and exams, and the caller’s own progress. ' +
-      '`section: null` outside any section.',
+      'A student’s current section and grade with the subjects taught in it: the teacher by name, the course and class ids that open the lessons, exams and grades, the published lessons and exams, and the student’s progress. ' +
+      'The caller reads their own, and — while holding the `guardian` role — a linked child’s (`studentId`; `students` lists whom the caller may read). Read-only: the lessons open for the student alone (API-230). ' +
+      '`section: null` outside any section; a `studentId` the caller may not read matches nothing (`student: null`).',
   })
   @ApiOkResponse({ type: MySchoolDto })
-  mySchool(@CurrentUser() caller: AuthPrincipal): Promise<MySchoolDto> {
-    return this.school.mySchool(caller);
+  @ApiBadRequestResponse({ description: 'validation — `studentId` is not a uuid' })
+  mySchool(@Query() query: MySchoolQueryDto, @CurrentUser() caller: AuthPrincipal): Promise<MySchoolDto> {
+    return this.school.mySchool(caller, query.studentId);
   }
 
   @Get('teaching')
