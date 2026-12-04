@@ -472,6 +472,7 @@ export class MyLearningService {
       title: titleOf(item.title),
       kind: item.kind,
       isRequired: item.isRequired,
+      acceptsRecitation: item.acceptsRecitation,
       estimatedMinutes: item.estimatedMinutes,
       durationSeconds: displayDurationSecondsOf(item.kind, content, item.estimatedMinutes),
       completionMode: completionModeOf(item.kind, content),
@@ -548,6 +549,7 @@ export class MyLearningService {
       resources: readLessonResources(item.resources),
       books: await learnerBooksOf(db, item.id),
       isRequired: item.isRequired,
+      acceptsRecitation: item.acceptsRecitation,
       estimatedMinutes: item.estimatedMinutes,
       durationSeconds: displayDurationSecondsOf(item.kind, content, item.estimatedMinutes),
       section: group

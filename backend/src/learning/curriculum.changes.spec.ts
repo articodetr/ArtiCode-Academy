@@ -20,6 +20,7 @@ const item = (id: string, sectionId: string | null, sortOrder: number): Existing
   estimatedMinutes: null,
   isRequired: true,
   isPublished: true,
+  acceptsRecitation: false,
 });
 const keepItem = (existing: ExistingItem, overrides: Partial<RequestedItem> = {}): RequestedItem => ({
   id: existing.id,
@@ -91,8 +92,8 @@ describe('curriculum replacement planning', () => {
     expect(plan.changed).toBe(true);
     expect(plan.sections.create).toEqual([{ title: { ar: 'جديد' }, description: null, releaseAfterDays: 14, sortOrder: 2 }]);
     expect(plan.items.create).toEqual([
-      { ...newItem('e'), sortOrder: 3, section: { createIndex: 0 } },
-      { ...newItem('f', { isRequired: false }), sortOrder: 5, section: null },
+      { ...newItem('e'), acceptsRecitation: false, sortOrder: 3, section: { createIndex: 0 } },
+      { ...newItem('f', { isRequired: false }), acceptsRecitation: false, sortOrder: 5, section: null },
     ]);
     // d moves into the new level and one position down.
     expect(plan.items.update).toEqual([{ id: 'd', sortOrder: 4, section: { createIndex: 0 } }]);
@@ -242,5 +243,24 @@ describe('curriculum replacement planning', () => {
   it('learningOrderOf: levels in order with their lessons by position, then the loose lessons and those of a missing level', () => {
     const shuffled = [item('x', 's2', 0), item('y', 's1', 1), item('z', null, 2), item('w', 'gone', 3), item('v', 's1', 4)];
     expect(learningOrderOf([s2, s1].map((s, i) => ({ ...s, sortOrder: 1 - i })), shuffled)).toEqual(['y', 'v', 'x', 'z', 'w']);
+  });
+
+  it('TSK-094 — acceptsRecitation: absent keeps the stored switch, a new value updates the lesson, a new lesson starts off', () => {
+    const on = { ...a, acceptsRecitation: true };
+    const storedOn = [on, b, c, d];
+    const request = (overrides: Partial<RequestedItem>): RequestedCurriculum => ({
+      sections: [keepSection(s1, [keepItem(on, overrides), keepItem(b)]), keepSection(s2, [keepItem(c)])],
+      looseItems: [keepItem(d)],
+    });
+    // An older client sends no switch: nothing changes.
+    expect(planCurriculumReplacement(stored.sections, storedOn, request({}))).toMatchObject({ ok: true, changed: false });
+    expect(planCurriculumReplacement(stored.sections, storedOn, request({ acceptsRecitation: true }))).toMatchObject({ ok: true, changed: false });
+    const off = planCurriculumReplacement(stored.sections, storedOn, request({ acceptsRecitation: false }));
+    expect(off).toMatchObject({ ok: true, changed: true, items: { update: [{ id: 'a', acceptsRecitation: false }] } });
+    const created = planOf({ ...same(), looseItems: [keepItem(d), newItem('g', { acceptsRecitation: true }), newItem('h')] });
+    expect(created.items.create.map((entry) => [entry.title.ar, entry.acceptsRecitation])).toEqual([
+      ['g', true],
+      ['h', false],
+    ]);
   });
 });
