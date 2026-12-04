@@ -226,15 +226,16 @@ export class MediaStorageService {
    * rows no name in `referenced` names, and in the legacy directory the
    * temporary files and the stored files no name in `referenced` names (only
    * regular files with one of the two name patterns; anything else is left
-   * alone). Every row of `media_files` is taken for a homepage image: a later
-   * feature that stores its files there must narrow this first. Never throws:
+   * alone). Only rows WITHOUT a course are homepage images (TSK-092: a lesson
+   * file has `course_id` and is never touched here). Never throws:
    * a failed delete or a missing directory counts nothing.
    */
   async sweep(referenced: ReadonlySet<string>, olderThanMs: number, now: number = Date.now(), options: MediaSweepOptions = {}): Promise<MediaSweepResult> {
     const result: MediaSweepResult = { temporary: 0, orphans: 0 };
     const only = options.onlyFiles === undefined ? null : new Set(options.onlyFiles);
     try {
-      const conditions: Prisma.MediaFileWhereInput[] = [{ createdAt: { lt: new Date(now - olderThanMs) } }];
+      // Homepage pictures only (TSK-092): a lesson file belongs to a course and is never swept here.
+      const conditions: Prisma.MediaFileWhereInput[] = [{ courseId: null }, { createdAt: { lt: new Date(now - olderThanMs) } }];
       if (referenced.size > 0) conditions.push({ file: { notIn: [...referenced] } });
       if (only !== null) conditions.push({ file: { in: [...only] } });
       const deleted = await this.prisma.db.mediaFile.deleteMany({ where: { AND: conditions } });

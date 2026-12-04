@@ -94,7 +94,7 @@ const TABLES = [
   'library_books',
   'library_book_links',
   'learning_item_books',
-  // Uploaded files in the database (20261202174543_media_files) — CH-0412, details in TEST-371.
+  // Uploaded files in the database (20261204190000_media_files) — CH-0412, details in TEST-371.
   'media_files',
 ] as const;
 

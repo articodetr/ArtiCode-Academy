@@ -15,6 +15,7 @@
 // `parseLessonContent()` is the write-side check (the 400 of API-228);
 // `readLessonContent()` is the lenient read: a stored value that no longer
 // fits its kind reads as `null` (no content) instead of failing a request.
+import { OWN_MEDIA_PATH_PATTERN } from '../media/media.rules.js';
 import { z } from 'zod';
 import type { LearningItemKind } from '../generated/prisma/client.js';
 
@@ -37,6 +38,18 @@ export const httpsUrl = z
   .trim()
   .max(URL_MAX)
   .regex(/^https:\/\/[^\s]+$/, 'must be an absolute https URL');
+
+/**
+ * TSK-092: the URL of a lesson's audio, PDF, picture or file and of an
+ * attachment — an absolute https URL, or a file uploaded for the course
+ * (API-370), named by its same-origin path `/api/media/<file>`. Video and
+ * captions stay https links: video is not uploaded.
+ */
+export const contentUrl = z
+  .string()
+  .trim()
+  .max(URL_MAX)
+  .refine((value) => /^https:\/\/[^\s]+$/.test(value) || OWN_MEDIA_PATH_PATTERN.test(value), 'must be an absolute https URL or an uploaded file');
 
 /** A localized text `{ ar, en?, tr? }` of at most `max` characters per locale, blank locales dropped. Also a lesson attachment’s title (J-F77). */
 export function localized(max: number) {
@@ -197,14 +210,14 @@ const videoInput = z
     return { provider: value.provider, videoId, url, durationSeconds: value.durationSeconds ?? null };
   });
 
-const audioInput = z.object({ url: httpsUrl, durationSeconds: mediaSeconds }).strict();
-const pdfInput = z.object({ url: httpsUrl }).strict();
+const audioInput = z.object({ url: contentUrl, durationSeconds: mediaSeconds }).strict();
+const pdfInput = z.object({ url: contentUrl }).strict();
 const imageInput = z
-  .object({ url: httpsUrl, alt: localized(SHORT_TEXT_MAX).nullable().optional() })
+  .object({ url: contentUrl, alt: localized(SHORT_TEXT_MAX).nullable().optional() })
   .strict()
   .transform((value): ImageContent => ({ url: value.url, alt: value.alt ?? null }));
 const fileInput = z
-  .object({ url: httpsUrl, fileName: z.string().trim().min(1).max(200).nullable().optional() })
+  .object({ url: contentUrl, fileName: z.string().trim().min(1).max(200).nullable().optional() })
   .strict()
   .transform((value): FileContent => ({ url: value.url, fileName: value.fileName ?? null }));
 const liveInput = z
@@ -223,7 +236,7 @@ const CONTENT_SCHEMAS: Record<LearningItemKind, z.ZodType<LessonContent>> = {
 };
 
 export const resourcesSchema = z
-  .array(z.object({ title: localized(SHORT_TEXT_MAX), url: httpsUrl }).strict())
+  .array(z.object({ title: localized(SHORT_TEXT_MAX), url: contentUrl }).strict())
   .max(RESOURCES_MAX);
 
 export type ContentCheck = { ok: true; content: LessonContent | null } | { ok: false; problems: string[] };
