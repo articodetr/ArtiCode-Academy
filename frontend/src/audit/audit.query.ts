@@ -117,6 +117,8 @@ export const AUDIT_ACTION_SUGGESTIONS: readonly string[] = [
   'courses.curriculum.content.changed',
   // MOD-22 (CH-0430): the books a lesson is taught from.
   'courses.curriculum.books.changed',
+  // TSK-092 (CH-0441): a lesson file or a cover picture uploaded for a course (API-370).
+  'courses.media.uploaded',
   // MOD-21: the school — grades, sections, their subjects and students
   'school.',
   'school.grades.created',

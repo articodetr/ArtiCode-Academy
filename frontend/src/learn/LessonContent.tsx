@@ -23,7 +23,7 @@ import type {
 import type { LocalizedLabel } from '../api/users'
 import { useLocalized } from '../i18n/useLocalized'
 import { localizedLabel } from '../users/users.format'
-import { fileNameOf, isHttpsUrl, vimeoEmbedUrl, youtubeEmbedUrl } from './learn.format'
+import { fileNameOf, isContentUrl, isHttpsUrl, vimeoEmbedUrl, youtubeEmbedUrl } from './learn.format'
 import { LiveSessions } from './LiveSessions'
 import { MediaPlayer } from './MediaPlayer'
 import { PlainText } from './PlainText'
@@ -83,7 +83,7 @@ export function LessonContent({ item, onPlayback, trackPlayback = true, onComple
       )
     case 'audio': {
       const audio = content as unknown as AudioContent
-      if (!isHttpsUrl(audio.url)) return <Unavailable />
+      if (!isContentUrl(audio.url)) return <Unavailable />
       return (
         <MediaPlayer
           kind="audio"
@@ -164,7 +164,7 @@ function VideoView({
 
 function PdfView({ content }: { content: PdfContent }) {
   const { t } = useTranslation()
-  if (!isHttpsUrl(content.url)) return <Unavailable />
+  if (!isContentUrl(content.url)) return <Unavailable />
   return (
     <div className="learn-attachment">
       <FilePdfOutlined className="learn-attachment__icon" aria-hidden />
@@ -184,7 +184,7 @@ function ImageView({ content, title }: { content: ImageContent; title: string })
   const { t } = useTranslation()
   const { language } = useLocalized()
   const [failed, setFailed] = useState(false)
-  if (!isHttpsUrl(content.url)) return <Unavailable />
+  if (!isContentUrl(content.url)) return <Unavailable />
   if (failed) return <Alert type="info" showIcon title={t('learn.lesson.imageError')} />
   const alt = isLocalized(content.alt) ? localizedLabel(content.alt, language) : title
   return (
@@ -196,7 +196,7 @@ function ImageView({ content, title }: { content: ImageContent; title: string })
 
 function FileView({ content }: { content: FileContent }) {
   const { t } = useTranslation()
-  if (!isHttpsUrl(content.url)) return <Unavailable />
+  if (!isContentUrl(content.url)) return <Unavailable />
   const name = fileNameOf(content.url, typeof content.fileName === 'string' ? content.fileName : null) ?? t('learn.lesson.fileFallbackName')
   return (
     <div className="learn-attachment">

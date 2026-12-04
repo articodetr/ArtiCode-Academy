@@ -15,6 +15,8 @@ import {
   hasBearerCredentials,
   imageContentTypeOf,
 } from './academy/homepage-images.limits.js';
+import { mediaError } from './media/media.errors.js';
+import { LESSON_MEDIA_MAX_BYTES, lessonMediaTypeOf } from './media/media.rules.js';
 import { rejectNulCharacters } from './common/nul-character.js';
 import { PACKAGE_VERSION } from './common/package-info.js';
 import type { Env } from './config/env.schema.js';
@@ -94,6 +96,23 @@ export function isRawImageRequest(req: IncomingMessage, prefix: string): boolean
   if (!hasBearerCredentials(req.headers.authorization)) return false;
   const path = pathBelowPrefix(req, prefix);
   return path !== null && RAW_IMAGE_ROUTE.path.test(path);
+}
+
+/**
+ * The second raw body (TSK-092): `POST /courses/:id/media` carries a lesson
+ * file itself — a picture, a PDF or an audio file, up to LESSON_MEDIA_MAX_BYTES
+ * (each type has its own smaller limit, checked by the service). Same rules as
+ * RAW_IMAGE_ROUTE: that route, those media types and a bearer token only, no
+ * Content-Encoding; a body over the limit is `413 media_too_large`.
+ */
+export const RAW_MEDIA_ROUTE = { method: 'POST', path: /^\/courses\/[^/]+\/media\/?$/i, limit: LESSON_MEDIA_MAX_BYTES } as const;
+
+/** True for a request the raw lesson-file parser reads. */
+export function isRawMediaRequest(req: IncomingMessage, prefix: string): boolean {
+  if (req.method !== RAW_MEDIA_ROUTE.method || lessonMediaTypeOf(req.headers['content-type']) === null) return false;
+  if (!hasBearerCredentials(req.headers.authorization)) return false;
+  const path = pathBelowPrefix(req, prefix);
+  return path !== null && RAW_MEDIA_ROUTE.path.test(path);
 }
 
 /** The 413 of an upload over the limit — the body of academy.errors.ts's `image_too_large`. */
@@ -203,6 +222,15 @@ export function configureApp(app: NestExpressApplication, options?: ConfigureApp
     app.use((error: unknown, req: Request, _res: Response, next: NextFunction) => {
       const tooLarge = (error as { type?: unknown } | null)?.type === 'entity.too.large';
       next(tooLarge && isRawImageRequest(req, prefix) ? imageTooLarge() : error);
+    });
+    app.useBodyParser('raw', {
+      limit: RAW_MEDIA_ROUTE.limit,
+      inflate: false,
+      type: (req: IncomingMessage) => isRawMediaRequest(req, prefix),
+    });
+    app.use((error: unknown, req: Request, _res: Response, next: NextFunction) => {
+      const tooLarge = (error as { type?: unknown } | null)?.type === 'entity.too.large';
+      next(tooLarge && isRawMediaRequest(req, prefix) ? mediaError.tooLarge(lessonMediaTypeOf(req.headers['content-type']), RAW_MEDIA_ROUTE.limit) : error);
     });
   }
   // The JSON body parsers (see APP_CREATE_OPTIONS). Routes that accept files

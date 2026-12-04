@@ -80,9 +80,9 @@ export class HomepageImagesController {
     description:
       'The request body IS the image (`Content-Type: image/png | image/jpeg | image/webp`, at most 5 MiB). Its type is decided from the bytes (magic number and a structural parse), never from ' +
       'the Content-Type alone, and must equal the declared one; each side must be 64..8000 px and the picture at most 40 million pixels. The stored copy loses its metadata without being ' +
-      're-encoded (EXIF/XMP/IPTC/comments — a photo’s GPS position is never published; a JPEG/PNG keeps its EXIF orientation alone); transparency is kept. The file gets a new random ' +
-      'name, the reference is written in one transaction with the audit event `academy.homepage_image.updated { key, contentType, width, height, bytes, replaced }`, and the picture it ' +
-      'replaces is deleted afterwards. Requires `academy.settings.manage`.',
+      're-encoded (EXIF/XMP/IPTC/comments — a photo’s GPS position is never published; a JPEG/PNG keeps its EXIF orientation alone); transparency is kept. The picture is stored in the ' +
+      'database under a new random name, the reference is written in one transaction with the audit event `academy.homepage_image.updated { key, contentType, width, height, bytes, replaced }`, ' +
+      'and the picture it replaces is deleted afterwards. Requires `academy.settings.manage`.',
   })
   @ApiOkResponse({ type: HomepageImagesDto, description: 'The four places after the upload' })
   @ApiBadRequestResponse({
@@ -94,7 +94,7 @@ export class HomepageImagesController {
   @ApiNotFoundResponse(UNKNOWN_KEY)
   @ApiPayloadTooLargeResponse({ description: 'image_too_large { maxBytes: 5242880 }' })
   @ApiUnsupportedMediaTypeResponse({ description: 'image_type_unsupported { contentTypes } — another Content-Type (SVG, JSON, none, …)' })
-  @ApiServiceUnavailableResponse({ description: 'media_storage_unavailable — the media directory is not writable; academy_not_configured' })
+  @ApiServiceUnavailableResponse({ description: 'media_storage_unavailable — the picture could not be stored in the database; academy_not_configured' })
   replace(@Param('key') key: string, @Req() req: Request, @CurrentUser() caller: AuthPrincipal): Promise<HomepageImagesDto> {
     const contentType = req.headers['content-type'];
     return this.images.replace(key, typeof contentType === 'string' ? contentType : undefined, req.body as unknown, caller, requestContext(req));
@@ -107,7 +107,7 @@ export class HomepageImagesController {
   @ApiOperation({
     summary: 'Restore the default homepage image',
     description:
-      'Removes the academy’s own picture of this key only — the built-in default shows again — in one transaction with the audit event `academy.homepage_image.reset { key }`; the file is ' +
+      'Removes the academy’s own picture of this key only — the built-in default shows again — in one transaction with the audit event `academy.homepage_image.reset { key }`; the picture is ' +
       'deleted afterwards and its URL answers 404 at once. A key without a picture of its own is 200 without a write or an event. Requires `academy.settings.manage`.',
   })
   @ApiOkResponse({ type: HomepageImagesDto, description: 'The four places after the reset' })
@@ -129,11 +129,11 @@ export class HomepageImagesController {
       'No sign-in, no audit event, no rate limit (a page view shows four pictures). Only a file the current settings reference is served — a replaced or reset picture is 404 at once. ' +
       'The bytes with the stored Content-Type, `Cache-Control: public, max-age=31536000, immutable` (a new upload always has a new name), `X-Content-Type-Options: nosniff`, ' +
       '`Content-Disposition: inline`, `Cross-Origin-Resource-Policy: cross-origin` (a public picture another origin may show) and a strong ETag — an If-None-Match that ' +
-      'matches is 304 without reading the file. HEAD answers the headers and the size without reading the file either.',
+      'matches is 304 without reading the picture. HEAD answers the headers and the size without reading the picture either.',
   })
   @ApiOkResponse({ description: 'The image bytes', schema: { type: 'string', format: 'binary' } })
   @ApiNotModifiedResponse({ description: 'If-None-Match carries the ETag of the picture' })
-  @ApiNotFoundResponse({ description: 'media_not_found — a malformed name, a file no homepage image references, or a missing file' })
+  @ApiNotFoundResponse({ description: 'media_not_found — a malformed name, a file no homepage image references, or a picture that is not stored' })
   async media(@Param('file') file: string, @Req() req: Request, @Res() res: Response): Promise<void> {
     const reference = await this.images.mediaReference(file);
     // Revalidation from the stored reference alone: Express's req.fresh compares If-None-Match with this ETag.
@@ -151,7 +151,7 @@ export class HomepageImagesController {
     }
     const opened = await this.images.openMedia(reference);
     res.set({ ...this.pictureHeaders(reference.contentType, reference.etag), 'Content-Length': String(opened.size) }).status(200);
-    // pipeline() destroys the file stream (closing its descriptor) when the client goes away or a read fails.
+    // pipeline() destroys the picture's stream when the client goes away.
     pipeline(opened.stream, res, (error) => {
       if (error && !res.writableFinished) res.destroy();
     });

@@ -9,6 +9,7 @@ import type { Language } from '../i18n/language'
 import { levelOrdinalWord } from '../common/levelOrdinal'
 import { localizedLabel } from '../users/users.format'
 import type { Translate } from '../users/users.format'
+import { isOwnMediaPath } from '../media/media.rules'
 
 /** The ordinal of a level in the UI language — the one rule of common/levelOrdinal.ts (1..99 as Arabic words). */
 export function levelOrdinal(number: number, language: Language): string {
@@ -98,6 +99,15 @@ export function fileNameOf(url: string, fileName: string | null): string | null 
   } catch {
     return null
   }
+}
+
+/**
+ * TSK-092: a lesson's audio, PDF, picture, file or attachment may also be a file
+ * uploaded for the course, served by this origin at `/api/media/<file>` (API-371).
+ * Video and captions stay https links only.
+ */
+export function isContentUrl(value: unknown): value is string {
+  return isHttpsUrl(value) || isOwnMediaPath(value)
 }
 
 /** True for an absolute https address — the only kind the server stores (D-R131); anything else is never rendered. */

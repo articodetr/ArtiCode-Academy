@@ -3,7 +3,7 @@
 // (D-R131), and carrying a server answer into the workspace (D-R133/D-R134).
 import { describe, expect, it } from 'vitest'
 import i18n from '../i18n'
-import { fileNameOf, formatClockDuration, isHttpsUrl, itemDurationLabel, levelName, levelOrdinal, paragraphsOf, vimeoEmbedUrl, youtubeEmbedUrl } from './learn.format'
+import { fileNameOf, formatClockDuration, isContentUrl, isHttpsUrl, itemDurationLabel, levelName, levelOrdinal, paragraphsOf, vimeoEmbedUrl, youtubeEmbedUrl } from './learn.format'
 import { makeCounts, makeProgress, makeWorkspace } from './learn.fixtures'
 import { completesCourse, mergeProgress, openingItemOf, placeOf, sectionKeyOf, withItemProgress } from './learn.state'
 
@@ -74,6 +74,13 @@ describe('plain text and addresses (D-R131)', () => {
     expect(fileNameOf('https://example.org/files/%D9%85%D9%84%D9%81.zip', null)).toBe('ملف.zip')
     expect(fileNameOf('https://example.org/files/a.zip', ' notes.zip ')).toBe('notes.zip')
     expect(fileNameOf('https://example.org/', null)).toBeNull()
+  })
+
+  it('TSK-092: renders a file uploaded for the course (its own /api/media path) beside https links', () => {
+    expect(isContentUrl('/api/media/0123456789abcdef0123456789abcdef.pdf')).toBe(true)
+    expect(isContentUrl('https://example.org/a.pdf')).toBe(true)
+    expect(isContentUrl('/api/other/0123456789abcdef0123456789abcdef.pdf')).toBe(false)
+    expect(isContentUrl('//evil.example/api/media/0123456789abcdef0123456789abcdef.pdf')).toBe(false)
   })
 })
 

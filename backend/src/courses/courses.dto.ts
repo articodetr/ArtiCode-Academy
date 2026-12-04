@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsDefined, IsIn, IsInt, IsObject, IsOptional, IsString, IsUrl, IsUUID, Length, Matches, Max, Min, ValidateIf, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsDefined, IsIn, IsInt, IsObject, IsOptional, IsString, isURL, IsUUID, Length, Matches, Max, Min, ValidateBy, ValidateIf, ValidateNested } from 'class-validator';
 import { IsDecimalNumber } from '../common/decimal-number.js';
 import type { LocalizedText } from '../authorization/localized-text.js';
 import type { SortOrder } from '../common/keyset-cursor.js';
@@ -24,7 +24,19 @@ export const SESSIONS_MAX = 10000;
 /** MOD-19 (D-R129): the cover URL, as the CHECK ck_courses_cover_image_url. */
 export const COVER_IMAGE_URL_MAX = 2048;
 const COVER_URL_OPTIONS = { protocols: ['http', 'https'], require_protocol: true, require_tld: false };
-const COVER_URL_MESSAGE = 'coverImageUrl must be an absolute http(s) URL';
+const COVER_URL_MESSAGE = 'coverImageUrl must be an absolute http(s) URL or an uploaded picture';
+/** TSK-092: a picture uploaded for the course (API-370), by its same-origin path — as the CHECK ck_courses_cover_image_url. */
+const OWN_COVER_PATTERN = /^\/api\/media\/[0-9a-f]{32}\.(png|jpg|webp)$/;
+/** An absolute http(s) URL, or an uploaded picture of the course. */
+function IsCoverUrl(): PropertyDecorator {
+  return ValidateBy({
+    name: 'isCoverUrl',
+    validator: {
+      validate: (value: unknown) => typeof value === 'string' && (OWN_COVER_PATTERN.test(value) || isURL(value, COVER_URL_OPTIONS)),
+      defaultMessage: () => COVER_URL_MESSAGE,
+    },
+  });
+}
 export const COURSE_PRICINGS = ['free', 'paid'] as const;
 export type CoursePricing = (typeof COURSE_PRICINGS)[number];
 
@@ -167,12 +179,12 @@ export class CreateCourseDto {
   @ApiPropertyOptional({
     maxLength: COVER_IMAGE_URL_MAX,
     example: 'https://cdn.example.org/courses/py-101.jpg',
-    description: 'MOD-19: an absolute http(s) URL of the cover image (no upload)',
+    description: 'MOD-19: an absolute http(s) URL of the cover image, or (TSK-092) the url of a picture uploaded for the course (API-370)',
   })
   @IsOptional()
   @IsString()
   @Length(1, COVER_IMAGE_URL_MAX)
-  @IsUrl(COVER_URL_OPTIONS, { message: COVER_URL_MESSAGE })
+  @IsCoverUrl()
   coverImageUrl?: string;
 
   @ApiPropertyOptional({
@@ -276,11 +288,11 @@ export class UpdateCourseDto {
   @Max(AGE_MAX)
   maxAge?: number | null;
 
-  @ApiPropertyOptional({ type: String, nullable: true, maxLength: COVER_IMAGE_URL_MAX, description: 'MOD-19: an absolute http(s) URL; null clears it' })
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: COVER_IMAGE_URL_MAX, description: 'MOD-19: an absolute http(s) URL, or (TSK-092) an uploaded picture’s url; null clears it' })
   @ValidateIf((_dto, value) => value !== undefined && value !== null)
   @IsString()
   @Length(1, COVER_IMAGE_URL_MAX)
-  @IsUrl(COVER_URL_OPTIONS, { message: COVER_URL_MESSAGE })
+  @IsCoverUrl()
   coverImageUrl?: string | null;
 
   @ApiPropertyOptional({

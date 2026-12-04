@@ -239,6 +239,7 @@ model User {
   /// MOD-22: the library books they added and the ones they published.
   libraryBooksCreated     LibraryBook[]            @relation("LibraryBookCreatedBy")
   libraryBooksPublished   LibraryBook[]            @relation("LibraryBookPublishedBy")
+  uploadedMediaFiles      MediaFile[]              @relation("MediaFileUploader")
 
   @@index([phone])
   @@index([status])
@@ -516,6 +517,7 @@ model Course {
   questionBanks     QuestionBank[]
   /// MOD-21: set when the course is the hidden curriculum of one subject of a school section (never listed with the courses).
   sectionSubject    SectionSubject?
+  mediaFiles        MediaFile[]
 
   @@unique([sortOrder], map: "uq_courses_sort_order")
   @@index([status])
@@ -2282,4 +2284,39 @@ model LearningItemBook {
   @@unique([syllabusItemId, sortOrder], map: "uq_learning_item_books_item_order")
   @@index([bookId])
   @@map("learning_item_books")
+}
+
+// ---------------------------------------------------------------------------
+// media in the database — the academy's uploaded files (today the four
+// pictures of the public home page, Settings → «صور الصفحة الرئيسية») keep their
+// bytes here instead of on the API server's disk, so a host without a
+// persistent disk (a Render web service) never loses them on a deploy or a
+// restart, and every database backup carries them. `file` is the stored name
+// the references use (`<32 hex>.<extension>`, as `settings.homepageImages`
+// names it); a row is written once and never updated. The hand-written SQL of
+// the migration holds the CHECKs.
+// ---------------------------------------------------------------------------
+
+/// One uploaded file: its stored name, its type, its size and its bytes.
+model MediaFile {
+  /// `<32 random lower-case hex>.<extension>` (CHECK in SQL) — never the uploader's file name.
+  file         String   @id
+  contentType  String   @map("content_type")
+  /// The length of `data` (CHECK in SQL: > 0 and = octet_length(data)) — read without reading the bytes (HEAD).
+  bytes        Int
+  data         Bytes
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  /// TSK-092: the course a lesson file was uploaded for (null = a homepage picture). Deleting the course deletes its files.
+  courseId     String?  @map("course_id") @db.Uuid
+  /// Who uploaded it (null for a homepage picture, or once the account is deleted).
+  uploadedBy   String?  @map("uploaded_by") @db.Uuid
+  /// The uploader's file name, for display and downloads only — never a path (CHECK in SQL: trimmed, 1..200).
+  originalName String?  @map("original_name") @db.VarChar(200)
+
+  course   Course? @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  uploader User?   @relation("MediaFileUploader", fields: [uploadedBy], references: [id], onDelete: SetNull)
+
+  @@index([courseId], map: "ix_media_files_course")
+  @@index([uploadedBy], map: "ix_media_files_uploaded_by")
+  @@map("media_files")
 }

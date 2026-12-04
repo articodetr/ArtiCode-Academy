@@ -14,7 +14,8 @@ import { useTranslation } from 'react-i18next'
 import { CourseCoverField } from './CourseCoverField'
 import { COURSE_TEXT_MAX_LENGTH, isCoverImageUrl } from './courses.form'
 
-export function CourseFormFields() {
+/** `courseId`: a saved course (the drawer) — its cover can then be uploaded (TSK-092). */
+export function CourseFormFields({ courseId }: { courseId?: string } = {}) {
   const { t } = useTranslation()
   /** The length rule of every text field, worded by the courses dictionary (J-F23). */
   const maxLength = { max: COURSE_TEXT_MAX_LENGTH, message: t('courses.validation.maxLength', { max: COURSE_TEXT_MAX_LENGTH }) }
@@ -34,7 +35,7 @@ export function CourseFormFields() {
       <Form.Item name="descriptionAr" label={t('courses.fields.description')} rules={[maxLength]}>
         <Input.TextArea rows={3} />
       </Form.Item>
-      {/* MOD-19 (D-R129): an absolute http(s) URL, no upload; blank clears it. */}
+      {/* MOD-19 (D-R129): an absolute http(s) URL, or (TSK-092) a picture uploaded for a saved course; blank clears it. */}
       <Form.Item
         name="coverImageUrl"
         label={t('courses.fields.coverImageUrl')}
@@ -46,7 +47,7 @@ export function CourseFormFields() {
           },
         ]}
       >
-        <CourseCoverField />
+        <CourseCoverField courseId={courseId} />
       </Form.Item>
     </>
   )

@@ -18,11 +18,31 @@ import { buildLessonContentInput, contentFormHasChanges, contentFormValuesOf, is
 import type { ContentFormValues } from './curriculum.content'
 import { describeCurriculumFailure, failureMessage } from './curriculum.errors'
 import { formatMediaDuration } from './curriculum.format'
+import type { CourseMedia } from '../api/media'
+import { isOwnMediaPath, megabytes } from '../media/media.rules'
+import type { MediaFamily } from '../media/media.rules'
+import { MediaUploadButton } from '../media/MediaUploadButton'
+import { largestOf } from '../media/media.upload'
 
 const CAPTION_LANGUAGES = ['ar', 'en', 'tr'] as const
 
 /** How long the hidden media element may take to read a file's length. */
 const PROBE_TIMEOUT_MS = 15_000
+
+/** TSK-092: what each lesson kind may upload (a video is never uploaded: it stays a link). */
+const UPLOAD_FAMILIES: Partial<Record<LearningItemKind, readonly MediaFamily[]>> = {
+  audio: ['audio'],
+  pdf: ['pdf'],
+  image: ['image'],
+  file: ['pdf', 'image', 'audio'],
+}
+const RESOURCE_FAMILIES: readonly MediaFamily[] = ['pdf', 'image', 'audio']
+
+/** An attachment's title from its file name: without the extension. */
+function titleOfFileName(name: string): string {
+  const dot = name.lastIndexOf('.')
+  return (dot > 0 ? name.slice(0, dot) : name).trim().slice(0, CONTENT_SHORT_TEXT_MAX)
+}
 
 interface LessonContentModalProps {
   courseId: string
@@ -58,6 +78,35 @@ export function LessonContentModal({ courseId, item, title, onSaved, onClose }: 
   const required: Rule = { required: true, whitespace: true, message: t('curriculum.content.validation.required') }
   const httpsRule: Rule = {
     validator: (_, value: string | undefined) => (!value?.trim() || isHttpsUrl(value) ? Promise.resolve() : Promise.reject(new Error(t('curriculum.content.validation.https')))),
+  }
+  /** TSK-092: an audio, PDF, picture or file lesson and an attachment may also name a file uploaded for the course; a video stays a link. */
+  const contentUrlRule: Rule = {
+    validator: (_, value: string | undefined) =>
+      !value?.trim() || isHttpsUrl(value) || (kind !== 'video' && isOwnMediaPath(value)) ? Promise.resolve() : Promise.reject(new Error(t('curriculum.content.validation.https'))),
+  }
+  const resourceUrlRule: Rule = {
+    validator: (_, value: string | undefined) =>
+      !value?.trim() || isHttpsUrl(value) || isOwnMediaPath(value) ? Promise.resolve() : Promise.reject(new Error(t('curriculum.content.validation.https'))),
+  }
+  const [uploading, setUploading] = useState(0)
+  const trackUpload = (busy: boolean) => setUploading((count) => Math.max(0, count + (busy ? 1 : -1)))
+  const uploadFamilies = UPLOAD_FAMILIES[kind]
+  const acceptUploaded = (media: CourseMedia) => {
+    form.setFieldValue('url', media.url)
+    if (kind === 'file' && media.name && !(form.getFieldValue('fileName') as string | undefined)?.trim()) form.setFieldValue('fileName', media.name)
+    void form.validateFields(['url']).catch(() => undefined)
+    refreshDirty()
+    message.success(t('mediaUpload.done', { name: media.name ?? media.file }))
+    // An uploaded audio file reads its own length at once (the duration is required).
+    if (kind === 'audio') setProbe({ status: 'reading', url: media.url, media: 'audio' })
+  }
+  const acceptUploadedResource = (fieldName: number, media: CourseMedia) => {
+    form.setFieldValue(['resources', fieldName, 'url'], media.url)
+    const titleAr = form.getFieldValue(['resources', fieldName, 'titleAr']) as string | undefined
+    if (!titleAr?.trim() && media.name) form.setFieldValue(['resources', fieldName, 'titleAr'], titleOfFileName(media.name))
+    void form.validateFields([['resources', fieldName, 'url']]).catch(() => undefined)
+    refreshDirty()
+    message.success(t('mediaUpload.done', { name: media.name ?? media.file }))
   }
   /** An English text needs its Arabic one first (the server keeps `ar` required in every localized value). */
   const arabicFirst = (arabic: (string | number)[]): Rule => ({
@@ -108,7 +157,7 @@ export function LessonContentModal({ courseId, item, title, onSaved, onClose }: 
 
   const startProbe = () => {
     const value = (form.getFieldValue('url') as string | undefined)?.trim() ?? ''
-    if (!isHttpsUrl(value)) return
+    if (!isHttpsUrl(value) && !isOwnMediaPath(value)) return
     setProbe({ status: 'reading', url: value, media: kind === 'audio' ? 'audio' : 'video' })
   }
 
@@ -125,7 +174,7 @@ export function LessonContentModal({ courseId, item, title, onSaved, onClose }: 
   }
 
   const showsUrl = kindNeedsUrl(kind)
-  const canProbe = needsDuration(kind, provider) && isHttpsUrl(url)
+  const canProbe = needsDuration(kind, provider) && (isHttpsUrl(url) || (kind === 'audio' && isOwnMediaPath(url)))
 
   return (
     <Modal
@@ -136,6 +185,7 @@ export function LessonContentModal({ courseId, item, title, onSaved, onClose }: 
       onOk={() => form.submit()}
       onCancel={close}
       confirmLoading={saving}
+      okButtonProps={{ disabled: uploading > 0 }}
       // Unsaved work turns off the Escape key and the mask click; the cancel button and × still close.
       keyboard={!dirty}
       mask={{ closable: !dirty }}
@@ -186,9 +236,15 @@ export function LessonContentModal({ courseId, item, title, onSaved, onClose }: 
             label={t('curriculum.content.url')}
             extra={t(`curriculum.content.urlHints.${kind === 'video' ? `video_${provider}` : kind}`)}
             dependencies={['provider']}
-            rules={[required, textMax(CONTENT_URL_MAX), httpsRule, providerRule]}
+            rules={[required, textMax(CONTENT_URL_MAX), contentUrlRule, providerRule]}
           >
             <Input dir="ltr" inputMode="url" placeholder="https://" />
+          </Form.Item>
+        ) : null}
+
+        {showsUrl && uploadFamilies ? (
+          <Form.Item extra={t(`mediaUpload.hint.${kind as 'audio' | 'pdf' | 'image' | 'file'}`, { max: megabytes(largestOf(uploadFamilies)) })} style={{ marginTop: -8 }}>
+            <MediaUploadButton key={kind} courseId={courseId} families={uploadFamilies} onUploaded={acceptUploaded} onBusyChange={trackUpload} disabled={saving} />
           </Form.Item>
         ) : null}
 
@@ -322,8 +378,19 @@ export function LessonContentModal({ courseId, item, title, onSaved, onClose }: 
                     </Form.Item>
                   </Col>
                   <Col xs={20} md={9}>
-                    <Form.Item name={[field.name, 'url']} label={t('curriculum.content.resourceUrl')} rules={[required, textMax(CONTENT_URL_MAX), httpsRule]}>
+                    <Form.Item name={[field.name, 'url']} label={t('curriculum.content.resourceUrl')} rules={[required, textMax(CONTENT_URL_MAX), resourceUrlRule]}>
                       <Input dir="ltr" placeholder="https://" />
+                    </Form.Item>
+                    <Form.Item style={{ marginTop: -16 }}>
+                      <MediaUploadButton
+                        courseId={courseId}
+                        families={RESOURCE_FAMILIES}
+                        size="small"
+                        ariaLabel={`${t('mediaUpload.button')} — ${t('curriculum.content.resourceUrl')} ${index + 1}`}
+                        onUploaded={(media) => acceptUploadedResource(field.name, media)}
+                        onBusyChange={trackUpload}
+                        disabled={saving}
+                      />
                     </Form.Item>
                   </Col>
                   <Col xs={4} md={2}>

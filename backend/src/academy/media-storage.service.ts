@@ -1,34 +1,41 @@
-// Homepage images (MOD-02/MOD-14): the directory on the API server's disk
-// that holds the uploaded pictures — MEDIA_STORAGE_DIR, relative to the
-// process's working directory unless absolute (default `storage/media`, i.e.
-// backend/storage/media in development; /var/lib/articode/media on the `media`
-// volume of the deployment).
+// Homepage images (MOD-02/MOD-14): where the uploaded pictures are kept — the
+// table `media_files` of the academy database (one row per stored name, its
+// bytes in `data`). A host without a persistent disk (a Render web service)
+// loses its local files on every deploy or restart; the database keeps them,
+// and every database backup carries them.
 //
-// Path safety: every name is checked against MEDIA_FILE_PATTERN (32 hex + a
-// known extension) BEFORE any file-system call, then resolved inside the
-// directory and compared with it, so no `..`, separator, drive letter or other
-// name can reach another file. Reads refuse anything that is not a regular
-// file (a symbolic link planted in the directory is not followed: lstat, then
-// O_NOFOLLOW where the platform has it, then fstat of the opened descriptor).
-// Errors and log lines name the file only, never the directory.
+// The legacy media directory: earlier versions wrote the pictures as files
+// under MEDIA_STORAGE_DIR (relative to the process's working directory unless
+// absolute — default `storage/media`; /var/lib/articode/media on the `media`
+// volume of the Docker deployment). That directory is now READ ONLY, as a
+// fallback: a name without a row is looked up there, and a picture found there
+// is imported into `media_files` (best effort) so the next read comes from the
+// database. Nothing is ever written to the disk, so a missing or read-only
+// directory never fails an upload. remove() deletes the legacy copy too, and
+// sweep() still clears the directory's leftovers.
 //
-// Durability: a new file is written to `.tmp-<random>`, fsynced, renamed into
-// place and the directory fsynced (where the platform allows it), so a crash
-// never leaves a referenced name pointing at a half-written file. sweep()
-// removes what a crash can leave behind: old temporary files and old files no
-// reference names.
+// Path safety (legacy reads): every name is checked against MEDIA_FILE_PATTERN
+// (32 hex + a known extension) BEFORE any file-system call, then resolved
+// inside the directory and compared with it, so no `..`, separator, drive
+// letter or other name can reach another file. Reads refuse anything that is
+// not a regular file (a symbolic link planted in the directory is not
+// followed: lstat, then O_NOFOLLOW where the platform has it, then fstat of the
+// opened descriptor). Errors and log lines name the file only, never the
+// directory or a database message.
 import { Injectable, Logger } from '@nestjs/common';
-import type { OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomBytes } from 'node:crypto';
 import { constants, promises as fs } from 'node:fs';
-import type { ReadStream } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
+import { Readable } from 'node:stream';
 import type { Env } from '../config/env.schema.js';
-import type { ImageExtension } from './homepage-images.media.js';
+import type { Prisma } from '../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { IMAGE_EXTENSIONS, IMAGE_MAX_BYTES } from './homepage-images.media.js';
+import type { ImageContentType, ImageExtension } from './homepage-images.media.js';
 import { isMediaFileName } from './homepage-images.settings.js';
 
-/** The directory could not be created or written (→ 503 media_storage_unavailable). */
+/** The database could not store the picture (→ 503 media_storage_unavailable). */
 export class MediaStorageUnavailableError extends Error {
   constructor(readonly code: string) {
     super(`media storage unavailable (${code})`);
@@ -36,7 +43,11 @@ export class MediaStorageUnavailableError extends Error {
   }
 }
 
-/** The error code of a file-system failure (`EACCES`, `ENOSPC`, …) — never its message, which names the path. */
+/**
+ * The code of a storage failure — a file-system one (`EACCES`, `ENOENT`, …) or
+ * a Prisma one (`P2002`, `P1001`, …) — never its message, which may name a path
+ * or a value. `UNKNOWN` when the error carries no code.
+ */
 export function fsErrorCode(error: unknown): string {
   const code = (error as { code?: unknown } | null)?.code;
   return typeof code === 'string' ? code : 'UNKNOWN';
@@ -59,153 +70,179 @@ export function newMediaFileName(extension: ImageExtension): string {
   return `${randomBytes(16).toString('hex')}.${extension}`;
 }
 
-/** The name of a temporary upload: `.tmp-` and 32 random lower-case hex characters. */
-export const TEMPORARY_FILE_PATTERN = /^\.tmp-[0-9a-f]{32}$/;
-
-/** An opened stored file: its size and a stream of its bytes (the descriptor closes with the stream). */
-export interface OpenedMedia {
-  size: number;
-  stream: ReadStream;
+/** The Content-Type of a stored name, from its extension (the name pattern allows the three image types only). */
+export function contentTypeOfMediaFile(name: string): ImageContentType | null {
+  const extension = name.slice(name.lastIndexOf('.') + 1);
+  const found = (Object.entries(IMAGE_EXTENSIONS) as Array<[ImageContentType, string]>).find(([, value]) => value === extension);
+  return found ? found[0] : null;
 }
 
-/** What sweep() deleted. */
+/** The name of a temporary upload of the legacy directory: `.tmp-` and 32 random lower-case hex characters. */
+export const TEMPORARY_FILE_PATTERN = /^\.tmp-[0-9a-f]{32}$/;
+
+/** A legacy file larger than an upload may be is never read (an upload never wrote one). */
+export const LEGACY_FILE_MAX_BYTES = IMAGE_MAX_BYTES;
+
+/** An opened stored picture: its size and a stream of its bytes. */
+export interface OpenedMedia {
+  size: number;
+  stream: Readable;
+}
+
+/** What sweep() deleted: temporary files of the legacy directory, and unreferenced rows and legacy files. */
 export interface MediaSweepResult {
   temporary: number;
   orphans: number;
 }
 
-const DIRECTORY_MODE = 0o755;
-const FILE_MODE = 0o644;
+/** Narrows a sweep to the given names (the e2e suites, which share one database). */
+export interface MediaSweepOptions {
+  onlyFiles?: readonly string[];
+}
+
 /** `O_NOFOLLOW` where the platform has it (not on Windows, where the lstat and fstat checks stand alone). */
 const READ_FLAGS = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0);
-/** What a directory fsync may answer where the platform cannot do it (Windows): not an error of the write. */
-const DIRECTORY_SYNC_UNSUPPORTED = new Set(['EPERM', 'EISDIR', 'EINVAL', 'EBADF', 'EACCES', 'ENOTSUP']);
+
+/**
+ * The bytes as Prisma takes a `bytea` value: a Uint8Array over its own
+ * ArrayBuffer — a copy, so a small Buffer that is a slice of Node's shared pool
+ * never hands the pool (or another request's bytes) to the driver.
+ */
+function databaseBytes(bytes: Buffer): Uint8Array<ArrayBuffer> {
+  return new Uint8Array(bytes);
+}
+
+/** A Buffer over the bytes Prisma returns for a `bytea` column (a Uint8Array), without a copy. */
+function bufferOf(data: Uint8Array): Buffer {
+  return Buffer.isBuffer(data) ? data : Buffer.from(data.buffer, data.byteOffset, data.byteLength);
+}
+
+/** One chunk: the whole picture (Readable.from never iterates a Buffer byte by byte). */
+function streamOf(bytes: Buffer): Readable {
+  return Readable.from([bytes], { objectMode: false });
+}
 
 @Injectable()
-export class MediaStorageService implements OnModuleInit {
+export class MediaStorageService {
   private readonly logger = new Logger(MediaStorageService.name);
+  /** The legacy media directory (read only — see the header). */
   readonly directory: string;
 
-  constructor(config: ConfigService<Env, true>) {
+  constructor(
+    private readonly prisma: PrismaService,
+    config: ConfigService<Env, true>,
+  ) {
     this.directory = resolveMediaDirectory(config.get('MEDIA_STORAGE_DIR', { infer: true }));
   }
 
-  /** Creates the directory at boot when it can; a failure is logged and never stops the app (writes answer 503). */
-  async onModuleInit(): Promise<void> {
-    try {
-      await this.ensureDirectory();
-    } catch (error) {
-      this.logger.warn(`the media directory is not available (${fsErrorCode(error)}); homepage image uploads will answer 503 until it is`);
-    }
-  }
-
   /**
-   * Writes the bytes under a new random name: first to `.tmp-<random>` inside
-   * the directory (fsynced), then renamed into place (atomic on one file
-   * system) and the directory fsynced. Any failure removes the temporary file
-   * and throws MediaStorageUnavailableError.
+   * Stores the bytes under a new random name: one INSERT into `media_files`
+   * (atomic — a crash never leaves a half-written picture). Any failure throws
+   * MediaStorageUnavailableError with the error's code only. Nothing is
+   * written to the disk.
    */
   async write(bytes: Buffer, extension: ImageExtension): Promise<string> {
     const name = newMediaFileName(extension);
-    const finalPath = mediaPathOf(this.directory, name);
-    if (finalPath === null) throw new MediaStorageUnavailableError('EINVAL');
-    const temporary = join(this.directory, `.tmp-${randomBytes(16).toString('hex')}`);
+    const contentType = contentTypeOfMediaFile(name);
+    if (contentType === null || bytes.length === 0) throw new MediaStorageUnavailableError('EINVAL');
     try {
-      await this.ensureDirectory();
-      const handle = await fs.open(temporary, 'wx', FILE_MODE);
-      try {
-        await handle.writeFile(bytes);
-        await handle.sync();
-      } finally {
-        await handle.close();
-      }
-      await fs.rename(temporary, finalPath);
+      await this.prisma.db.mediaFile.create({ data: { file: name, contentType, bytes: bytes.length, data: databaseBytes(bytes) }, select: { file: true } });
     } catch (error) {
-      await fs.rm(temporary, { force: true }).catch(() => undefined);
+      this.logger.warn(`could not store the homepage image ${name} (${fsErrorCode(error)})`);
       throw new MediaStorageUnavailableError(fsErrorCode(error));
     }
-    await this.syncDirectory();
     return name;
   }
 
   /**
-   * Opens a stored file for streaming, or null when the name is not a stored
-   * name, the file is missing or is not a regular file. The caller owns the
-   * stream (its descriptor closes when it ends, errors or is destroyed).
+   * Opens a stored picture for streaming, or null when the name is not a
+   * stored name or there is neither a row nor a legacy regular file. A legacy
+   * file is imported into the database on the way (best effort). A failing
+   * database read throws (→ 500), it is never taken for a missing picture.
    */
   async open(name: string): Promise<OpenedMedia | null> {
-    const path = mediaPathOf(this.directory, name);
-    if (path === null) return null;
-    let handle: fs.FileHandle | null = null;
-    try {
-      if (!(await fs.lstat(path)).isFile()) return null;
-      handle = await fs.open(path, READ_FLAGS);
-      const stat = await handle.stat();
-      if (!stat.isFile()) {
-        await handle.close();
-        return null;
-      }
-      const opened = handle;
-      handle = null;
-      return { size: stat.size, stream: opened.createReadStream({ autoClose: true }) };
-    } catch (error) {
-      if (handle) await handle.close().catch(() => undefined);
-      if (fsErrorCode(error) !== 'ENOENT') this.logger.warn(`could not open the homepage image ${name} (${fsErrorCode(error)})`);
-      return null;
-    }
+    const bytes = await this.read(name);
+    return bytes === null ? null : { size: bytes.length, stream: streamOf(bytes) };
   }
 
-  /** The size of a stored regular file without reading it (HEAD), or null like open(). */
+  /** The size of a stored picture without reading its bytes (HEAD), or null like open(). Imports nothing. */
   async stat(name: string): Promise<{ size: number } | null> {
+    if (!isMediaFileName(name)) return null;
+    const row = await this.prisma.db.mediaFile.findUnique({ where: { file: name }, select: { bytes: true } });
+    if (row) return { size: row.bytes };
     const path = mediaPathOf(this.directory, name);
     if (path === null) return null;
     try {
       const stat = await fs.lstat(path);
-      return stat.isFile() ? { size: stat.size } : null;
+      return stat.isFile() && stat.size > 0 && stat.size <= LEGACY_FILE_MAX_BYTES ? { size: stat.size } : null;
     } catch (error) {
       if (fsErrorCode(error) !== 'ENOENT') this.logger.warn(`could not read the homepage image ${name} (${fsErrorCode(error)})`);
       return null;
     }
   }
 
-  /** The whole stored file (small files and tests), or null like open(). */
+  /** The whole stored picture, or null like open() — the row's bytes, else the legacy file's (imported on the way). */
   async read(name: string): Promise<Buffer | null> {
-    const opened = await this.open(name);
-    if (opened === null) return null;
-    const chunks: Buffer[] = [];
-    for await (const chunk of opened.stream) chunks.push(chunk as Buffer);
-    return Buffer.concat(chunks);
+    if (!isMediaFileName(name)) return null;
+    const row = await this.prisma.db.mediaFile.findUnique({ where: { file: name }, select: { data: true } });
+    if (row) return bufferOf(row.data);
+    const legacy = await this.readLegacy(name);
+    if (legacy !== null) await this.importLegacy(name, legacy);
+    return legacy;
   }
 
   /**
-   * Best effort: deletes a stored file and never throws (a missing file is
-   * fine; any other failure is logged with the file name only). Returns
-   * whether the file is gone.
+   * Best effort: deletes a stored picture — its row and its legacy file — and
+   * never throws (nothing to delete is fine; any failure is logged with the
+   * file name and the error code only). Returns whether both are gone.
    */
   async remove(name: string): Promise<boolean> {
-    const path = mediaPathOf(this.directory, name);
-    if (path === null) return false;
+    if (!isMediaFileName(name)) return false;
+    let removed = true;
     try {
-      await fs.unlink(path);
-      return true;
+      await this.prisma.db.mediaFile.deleteMany({ where: { file: name } });
     } catch (error) {
-      if (fsErrorCode(error) === 'ENOENT') return true;
       this.logger.warn(`could not delete the homepage image ${name} (${fsErrorCode(error)})`);
-      return false;
+      removed = false;
     }
+    const path = mediaPathOf(this.directory, name);
+    if (path !== null) {
+      try {
+        await fs.unlink(path);
+      } catch (error) {
+        if (fsErrorCode(error) !== 'ENOENT') {
+          this.logger.warn(`could not delete the legacy homepage image ${name} (${fsErrorCode(error)})`);
+          removed = false;
+        }
+      }
+    }
+    return removed;
   }
 
   /**
-   * Deletes the leftovers of an interrupted write: temporary files, and stored
-   * files no name in `referenced` names — both only when last modified more
-   * than `olderThanMs` before `now`, so a write in progress (its temporary file,
-   * or its final file before its reference commits) is never touched. Only
-   * regular files with one of the two name patterns are considered; anything
-   * else in the directory is left alone. Never throws: a missing directory or a
-   * failed delete counts nothing.
+   * Deletes the leftovers of an interrupted write — only when created (rows)
+   * or last modified (files) more than `olderThanMs` before `now`, so a write
+   * in progress (its row before its reference commits) is never touched:
+   * rows no name in `referenced` names, and in the legacy directory the
+   * temporary files and the stored files no name in `referenced` names (only
+   * regular files with one of the two name patterns; anything else is left
+   * alone). Only rows WITHOUT a course are homepage images (TSK-092: a lesson
+   * file has `course_id` and is never touched here). Never throws:
+   * a failed delete or a missing directory counts nothing.
    */
-  async sweep(referenced: ReadonlySet<string>, olderThanMs: number, now: number = Date.now()): Promise<MediaSweepResult> {
+  async sweep(referenced: ReadonlySet<string>, olderThanMs: number, now: number = Date.now(), options: MediaSweepOptions = {}): Promise<MediaSweepResult> {
     const result: MediaSweepResult = { temporary: 0, orphans: 0 };
+    const only = options.onlyFiles === undefined ? null : new Set(options.onlyFiles);
+    try {
+      // Homepage pictures only (TSK-092): a lesson file belongs to a course and is never swept here.
+      const conditions: Prisma.MediaFileWhereInput[] = [{ courseId: null }, { createdAt: { lt: new Date(now - olderThanMs) } }];
+      if (referenced.size > 0) conditions.push({ file: { notIn: [...referenced] } });
+      if (only !== null) conditions.push({ file: { in: [...only] } });
+      const deleted = await this.prisma.db.mediaFile.deleteMany({ where: { AND: conditions } });
+      result.orphans += deleted.count;
+    } catch (error) {
+      this.logger.warn(`the unreferenced homepage images were not swept (${fsErrorCode(error)})`);
+    }
     let entries: Array<{ name: string; isFile(): boolean }>;
     try {
       entries = await fs.readdir(this.directory, { withFileTypes: true });
@@ -214,6 +251,7 @@ export class MediaStorageService implements OnModuleInit {
     }
     for (const entry of entries) {
       if (!entry.isFile()) continue; // directories and symbolic links are never touched
+      if (only !== null && !only.has(entry.name)) continue;
       const temporary = TEMPORARY_FILE_PATTERN.test(entry.name);
       const orphan = !temporary && isMediaFileName(entry.name) && !referenced.has(entry.name);
       if (!temporary && !orphan) continue;
@@ -231,21 +269,44 @@ export class MediaStorageService implements OnModuleInit {
     return result;
   }
 
-  private async ensureDirectory(): Promise<void> {
-    await fs.mkdir(this.directory, { recursive: true, mode: DIRECTORY_MODE });
-    await fs.access(this.directory, constants.W_OK);
-  }
-
-  /** fsync of the directory after a rename, where the platform allows it; never fails the write. */
-  private async syncDirectory(): Promise<void> {
+  /** The bytes of a legacy regular file (never through a symbolic link), or null. */
+  private async readLegacy(name: string): Promise<Buffer | null> {
+    const path = mediaPathOf(this.directory, name);
+    if (path === null) return null;
     let handle: fs.FileHandle | null = null;
     try {
-      handle = await fs.open(this.directory, 'r');
-      await handle.sync();
+      if (!(await fs.lstat(path)).isFile()) return null;
+      handle = await fs.open(path, READ_FLAGS);
+      const stat = await handle.stat();
+      if (!stat.isFile() || stat.size === 0) return null;
+      if (stat.size > LEGACY_FILE_MAX_BYTES) {
+        this.logger.warn(`the legacy homepage image ${name} is larger than an upload may be; it is not served`);
+        return null;
+      }
+      const bytes = await handle.readFile();
+      return bytes.length > 0 ? bytes : null;
     } catch (error) {
-      if (!DIRECTORY_SYNC_UNSUPPORTED.has(fsErrorCode(error))) this.logger.warn(`could not sync the media directory (${fsErrorCode(error)})`);
+      if (fsErrorCode(error) !== 'ENOENT') this.logger.warn(`could not open the legacy homepage image ${name} (${fsErrorCode(error)})`);
+      return null;
     } finally {
       await handle?.close().catch(() => undefined);
+    }
+  }
+
+  /**
+   * Copies a legacy file into `media_files` (a row that appeared meanwhile —
+   * another request importing it — is kept as it is). Best effort: a failure
+   * is logged and the picture is still served from the bytes read. The legacy
+   * file stays where it is (remove() deletes it with the row).
+   */
+  private async importLegacy(name: string, bytes: Buffer): Promise<void> {
+    const contentType = contentTypeOfMediaFile(name);
+    if (contentType === null) return;
+    try {
+      const created = await this.prisma.db.mediaFile.createMany({ data: [{ file: name, contentType, bytes: bytes.length, data: databaseBytes(bytes) }], skipDuplicates: true });
+      if (created.count > 0) this.logger.log(`imported the legacy homepage image ${name} into the database`);
+    } catch (error) {
+      this.logger.warn(`could not import the legacy homepage image ${name} into the database (${fsErrorCode(error)})`);
     }
   }
 }

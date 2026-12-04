@@ -307,10 +307,12 @@ async function main() {
   const mediaFile = mediaUrl.split('/').pop();
   const publicAcademy = await http('/api/academy/public');
   const served = /^\/api\/academy\/media\/[0-9a-f]{32}\.png$/.test(mediaUrl) ? await bytesOf(mediaUrl) : { status: 0, type: '', cache: '', bytes: Buffer.alloc(0) };
-  const onVolume = compose(['exec', '-T', 'api', 'ls', '-A', MEDIA_DIR]).out.trim().split('\n');
-  if (upload.status === 200 && uploaded?.custom === true && uploaded.width === 96 && uploaded.height === 128 && publicAcademy.body?.homepageImages?.heroStudent === mediaUrl && served.status === 200 && served.type.startsWith('image/png') && served.bytes.subarray(0, 8).equals(PNG_SIGNATURE) && served.bytes.length === uploaded.bytes && /immutable/.test(served.cache) && onVolume.includes(mediaFile))
-    pass('media: a picture uploaded through the web origin is published from the volume', `PUT /api/academy/homepage-images/heroStudent 200 (96 × 128, ${uploaded.bytes} bytes); API-205 names ${mediaUrl}; GET it 200 image/png, ${served.cache}; ${mediaFile} is on the volume`);
-  else fail('media: a picture uploaded through the web origin is published from the volume', `PUT ${upload.status} ${upload.body?.code ?? ''}; item ${JSON.stringify(uploaded ?? null)}; API-205 ${JSON.stringify(publicAcademy.body?.homepageImages ?? null)}; GET ${served.status} ${served.type} ${served.bytes.length} bytes; volume: ${onVolume.join(' ') || 'empty'}`);
+  // CH-0412: the picture lives in the database (media_files); the volume is only a legacy read fallback now.
+  const onVolume = compose(['exec', '-T', 'api', 'ls', '-A', MEDIA_DIR]).out.trim().split('\n').filter(Boolean);
+  const inDatabase = /^[0-9a-f]{32}\.png$/.test(mediaFile ?? '') ? psql(`select bytes from media_files where file = '${mediaFile}'`) : '';
+  if (upload.status === 200 && uploaded?.custom === true && uploaded.width === 96 && uploaded.height === 128 && publicAcademy.body?.homepageImages?.heroStudent === mediaUrl && served.status === 200 && served.type.startsWith('image/png') && served.bytes.subarray(0, 8).equals(PNG_SIGNATURE) && served.bytes.length === uploaded.bytes && /immutable/.test(served.cache) && inDatabase === String(uploaded.bytes) && !onVolume.includes(mediaFile))
+    pass('media: a picture uploaded through the web origin is stored in the database and published', `PUT /api/academy/homepage-images/heroStudent 200 (96 × 128, ${uploaded.bytes} bytes); API-205 names ${mediaUrl}; GET it 200 image/png, ${served.cache}; ${mediaFile} is a row of media_files (${inDatabase} bytes), not a file on the volume`);
+  else fail('media: a picture uploaded through the web origin is stored in the database and published', `PUT ${upload.status} ${upload.body?.code ?? ''}; item ${JSON.stringify(uploaded ?? null)}; API-205 ${JSON.stringify(publicAcademy.body?.homepageImages ?? null)}; GET ${served.status} ${served.type} ${served.bytes.length} bytes; media_files: ${inDatabase || 'no row'}; volume: ${onVolume.join(' ') || 'empty'}`);
 
   // Over the API's 5 MiB, under Caddy's 6 MB: the API's own answer reaches the browser.
   const tooLarge = token

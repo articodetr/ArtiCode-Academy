@@ -194,4 +194,15 @@ describe('LessonContentModal (MOD-20)', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
     expect(bodies).toEqual([])
   })
+
+  it('TSK-092: offers the upload for a PDF lesson and saves an uploaded file by its own path', async () => {
+    const { bodies } = mockContentApi()
+    const { onSaved } = renderModal(makeCurriculumItem({ kind: 'pdf', content: { url: 'https://cdn.example.org/a.pdf' } }))
+    expect(within(dialog()).getByRole('button', { name: new RegExp(ar.mediaUpload.button) })).toBeInTheDocument()
+    type(c.url, '/api/media/0123456789abcdef0123456789abcdef.pdf')
+    save()
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    expect(bodies[0]).toMatchObject({ kind: 'pdf', content: { url: '/api/media/0123456789abcdef0123456789abcdef.pdf' } })
+  })
 })
+
