@@ -107,11 +107,11 @@ describe('MyClassesPage', () => {
     expect(within(withdrawnCard!).queryByText(ar.myClasses.card.browse)).not.toBeInTheDocument()
   })
 
-  it.each([[['guardian']], [['student', 'guardian']]])('reads every class for a guardian (%j): their children’s school subjects stay here (MOD-21)', async (roles) => {
+  it.each([[['guardian']], [['student', 'guardian']]])('keeps the courses alone for a guardian (%j): their children’s school subjects are in «مدرستي» (MOD-21, CH-0442)', async (roles) => {
     const api = mockMyClassesApi(makeMyClassList([]))
     renderPage(roles)
     await waitFor(() => expect(api.urls).toEqual(['/api/me/classes']))
-    expect(Object.fromEntries(api.queries[0]!)).toEqual({})
+    expect(Object.fromEntries(api.queries[0]!)).toEqual({ school: 'exclude' })
   })
 
   it('promises a guardian no certificate for a child’s school subject, which earns none (MOD-21)', async () => {

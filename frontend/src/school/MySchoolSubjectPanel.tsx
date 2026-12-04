@@ -84,10 +84,10 @@ export function MySchoolSubjectPanel({ subject, course, lessons, onProgress }: M
   )
 }
 
-/** The student's own scores and final grade in the subject (API-129 narrowed to its class). */
-function SubjectGrades({ classId, studentId }: { classId: string; studentId: string }) {
+/** The student's scores and final grade in the subject (API-129 narrowed to its class) — also a guardian's child's. */
+export function SubjectGrades({ classId, studentId }: { classId: string; studentId: string }) {
   const { t } = useTranslation()
-  const grades = useLoad<MyGradeItem | null>(`school:grades:${classId}`, true, (signal) =>
+  const grades = useLoad<MyGradeItem | null>(`school:grades:${classId}:${studentId}`, true, (signal) =>
     listMyGrades({ classId, studentId }, signal).then((list) => list.items.find((item) => item.class.id === classId && item.student.id === studentId) ?? null),
   )
   if (grades.loading) return <Skeleton active paragraph={{ rows: 4 }} />

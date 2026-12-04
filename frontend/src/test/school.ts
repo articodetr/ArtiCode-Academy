@@ -93,8 +93,13 @@ export function makeSectionDetail(overrides: Partial<SchoolSectionDetail> = {}):
   }
 }
 
+/** The signed-in student of the page tests (makeUser()'s id), as API-341 names them. */
+export const MY_SCHOOL_SELF = { id: 'user-1', fullName: 'سارة الطالبة', displayName: null, relation: 'self' as const }
+
 export function makeMySchool(overrides: Partial<MySchool> = {}): MySchool {
   return {
+    students: [MY_SCHOOL_SELF],
+    student: MY_SCHOOL_SELF,
     section: { id: SECTION_ID, name: { ar: 'الشعبة أ' }, gradeName: { ar: 'الصف الأول' }, isActive: true, joinedAt: AT },
     subjects: [
       {

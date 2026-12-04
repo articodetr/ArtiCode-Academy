@@ -17,6 +17,8 @@ export const subjectPagePath = (sectionSubjectId: string) => `${SCHOOL_PAGE_PATH
 export const teachingSubjectPath = (sectionSubjectId: string) => `${TEACHING_PAGE_PATH}/${encodeURIComponent(sectionSubjectId)}`
 /** The query parameter of «مدرستي» that names the chosen subject (a section subject's id — API-341's `id`). */
 export const SUBJECT_PARAM = 'subject'
+/** The query parameter of «مدرستي» that names whose school a guardian reads (a child's user id — API-341's `studentId`). */
+export const STUDENT_PARAM = 'student'
 /** The parameters HubLessons writes when it opens a lesson (the same names as `COURSE_PARAM`/`LESSON_PARAM` of hub.view.ts). */
 const COURSE_QUERY = 'course'
 const LESSON_QUERY = 'lesson'
