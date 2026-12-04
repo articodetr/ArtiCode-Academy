@@ -30,6 +30,9 @@ export const NOTIFICATION_LINKS = {
   enrollmentRequests: '/enrollment-requests',
   /** MOD-21: the learner's «My School» — their section, its subjects, lessons and exams. */
   mySchool: '/my-school',
+  /** TSK-094: the learner's (and a guardian's) recitations, and the teacher's recitations to review. */
+  myRecitations: '/my-recitations',
+  recitations: '/recitations',
 } as const;
 
 /** The key and category of a manual announcement (T05). */
@@ -106,6 +109,15 @@ export interface NotificationEventParams {
   'curriculum.lessons_published': { courseId: string; courseName: LocalizedText; count: number };
   /** MOD-21: the same for the hidden course of a school subject — it opens «My School». */
   'school.lessons_published': { courseId: string; courseName: LocalizedText; count: number };
+  /**
+   * TSK-094 (scope `teacher`): a learner sent a recitation of a lesson — told
+   * to the teachers of the class it was sent in. Never the recording.
+   */
+  'recitation.submitted': { recitationId: string; classId: string; studentName: string; lessonTitle: LocalizedText; className: LocalizedText };
+  /** TSK-094: the teacher rated the recitation — never the rating or the comment (they are on the learner's page). */
+  'recitation.reviewed': { recitationId: string; classId: string; lessonTitle: LocalizedText };
+  /** TSK-094: the teacher returned the recitation to be recorded again — never the comment. */
+  'recitation.returned': { recitationId: string; classId: string; lessonTitle: LocalizedText };
 }
 
 export type NotificationEventKey = keyof NotificationEventParams;
@@ -117,8 +129,10 @@ export type NotificationEventKey = keyof NotificationEventParams;
  * their guardians (D-R81).
  * `staff`: one notification per holder of the event's permission key — the
  * office that has to act (MOD-19, D-R128 refines D-R81 for this one event).
+ * `teacher`: one notification per teacher of the class named by `classId`
+ * (TSK-094) — active, not soft-deleted accounts, never the actor.
  */
-export type NotificationScope = 'class' | 'student' | 'staff';
+export type NotificationScope = 'class' | 'student' | 'staff' | 'teacher';
 
 interface EventDefinition {
   category: NotificationCategory;
@@ -148,13 +162,17 @@ export const NOTIFICATION_EVENTS = {
   'enrollment.rejected': { category: 'enrollments', scope: 'student', link: NOTIFICATION_LINKS.courses },
   'curriculum.lessons_published': { category: 'lessons', scope: 'class', link: NOTIFICATION_LINKS.courses },
   'school.lessons_published': { category: 'lessons', scope: 'class', link: NOTIFICATION_LINKS.mySchool },
+  'recitation.submitted': { category: 'lessons', scope: 'teacher', link: NOTIFICATION_LINKS.recitations },
+  'recitation.reviewed': { category: 'lessons', scope: 'student', link: NOTIFICATION_LINKS.myRecitations },
+  'recitation.returned': { category: 'lessons', scope: 'student', link: NOTIFICATION_LINKS.myRecitations },
 } as const satisfies Record<NotificationEventKey, EventDefinition>;
 
 export const NOTIFICATION_EVENT_KEYS = Object.keys(NOTIFICATION_EVENTS) as NotificationEventKey[];
 
 export type ClassEventKey = { [K in NotificationEventKey]: (typeof NOTIFICATION_EVENTS)[K]['scope'] extends 'class' ? K : never }[NotificationEventKey];
 export type StaffEventKey = { [K in NotificationEventKey]: (typeof NOTIFICATION_EVENTS)[K]['scope'] extends 'staff' ? K : never }[NotificationEventKey];
-export type StudentEventKey = Exclude<NotificationEventKey, ClassEventKey | StaffEventKey>;
+export type TeacherEventKey = { [K in NotificationEventKey]: (typeof NOTIFICATION_EVENTS)[K]['scope'] extends 'teacher' ? K : never }[NotificationEventKey];
+export type StudentEventKey = Exclude<NotificationEventKey, ClassEventKey | StaffEventKey | TeacherEventKey>;
 
 /** The permission whose holders receive a `staff` event (MOD-19): the key that acts on it. */
 export const STAFF_EVENT_PERMISSIONS: Readonly<Record<StaffEventKey, string>> = { 'enrollment.request_received': 'enrollments.manage' };

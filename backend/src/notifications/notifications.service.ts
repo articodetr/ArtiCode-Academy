@@ -7,7 +7,7 @@ import { MailService } from '../mail/mail.service.js';
 import { templateLocale } from '../mail/mail.templates.js';
 import { NotificationDispatcher } from './notifications.dispatcher.js';
 import { NOTIFICATION_EVENTS, notificationData, STAFF_EVENT_PERMISSIONS } from './notifications.events.js';
-import type { ClassEventKey, NotificationEventKey, NotificationEventParams, StaffEventKey, StudentEventKey } from './notifications.events.js';
+import type { ClassEventKey, NotificationEventKey, NotificationEventParams, StaffEventKey, StudentEventKey, TeacherEventKey } from './notifications.events.js';
 import { emailStatusFor, planClassRecipients, planStudentRecipients } from './notifications.recipients.js';
 import type { EventStudent, GuardianLink, PlannedRecipient, RecipientUser } from './notifications.recipients.js';
 import { childrenSuffix, renderNotification } from './notifications.templates.js';
@@ -155,6 +155,37 @@ export class NotificationsService {
       take: STAFF_RECIPIENTS_MAX,
       select: RECIPIENT_SELECT,
     });
+    return this.notifyUsers(tx, key, params, users);
+  }
+
+  /**
+   * A teacher event (TSK-094): one notification per teacher (lead or
+   * assistant) of the class `params.classId` names, with an active, not
+   * soft-deleted account, never the users in `exclude` (the actor). The row
+   * names no student.
+   */
+  async notifyTeachers<K extends TeacherEventKey>(tx: NotificationTx, key: K, params: NotificationEventParams[K], exclude: readonly string[] = []): Promise<NotificationBatch> {
+    const users = await tx.user.findMany({
+      where: {
+        id: { notIn: [...exclude] },
+        deletedAt: null,
+        status: 'active',
+        classTeacherships: { some: { classId: params.classId } },
+      },
+      orderBy: { id: 'asc' },
+      take: STAFF_RECIPIENTS_MAX,
+      select: RECIPIENT_SELECT,
+    });
+    return this.notifyUsers(tx, key, params, users);
+  }
+
+  /** The rows of a staff or teacher event for the given users: no student, no guardian. */
+  private async notifyUsers<K extends StaffEventKey | TeacherEventKey>(
+    tx: NotificationTx,
+    key: K,
+    params: NotificationEventParams[K],
+    users: readonly RecipientUser[],
+  ): Promise<NotificationBatch> {
     if (users.length === 0) return EMPTY_BATCH;
     const category = NOTIFICATION_EVENTS[key].category;
     const mutedRows = await tx.notificationPreference.findMany({

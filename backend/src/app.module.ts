@@ -26,6 +26,7 @@ import { LessonsModule } from './lessons/lessons.module.js';
 import { LevelsModule } from './levels/levels.module.js';
 import { LibraryModule } from './library/library.module.js';
 import { MediaModule } from './media/media.module.js';
+import { RecitationsModule } from './recitations/recitations.module.js';
 import { CurriculumModule } from './learning/curriculum.module.js';
 import { LearningReportsModule } from './learning/learning-reports.module.js';
 import { MyLearningModule } from './learning/my-learning.module.js';
@@ -73,6 +74,7 @@ import { UsersModule } from './users/users.module.js';
     LevelsModule,
     SchoolModule, // MOD-21: the school — grades, sections, the subjects of a section and its students.
     MediaModule, // TSK-092: lesson files uploaded into the database (API-370/371).
+    RecitationsModule, // TSK-094: the learner's recorded recitation (API-372..377).
     LibraryModule, // MOD-22: the curriculum library — textbooks linked to subjects × grades, and the books of a lesson.
     SubjectsModule, // PORTAL-04: the school subjects of the courses (a mirror of the levels).
     // MOD-04-T03: courses.

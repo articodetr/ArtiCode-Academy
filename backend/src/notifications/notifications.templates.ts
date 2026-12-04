@@ -322,7 +322,32 @@ const RENDERERS: { [K in NotificationEventKey]: Renderer<K> } = {
         body: `“${subject}” dersinde ${one ? 'yeni bir konu' : `${p.count} yeni konu`} yayımlandı. Öğrenmeye devam etmek için “Okulum” sayfasını açın.`,
       },
     });
+  },  'recitation.submitted': (p, w) => {
+    const lesson = w.text(p.lessonTitle);
+    const klass = w.text(p.className);
+    return w.pick({
+      ar: { title: `تلاوة جديدة للمراجعة: ${lesson}`, body: `أرسل ${p.studentName} تلاوته لدرس «${lesson}» في فصل «${klass}». استمع إليها وقيّمها في صفحة التلاوات.` },
+      en: { title: `New recitation to review: ${lesson}`, body: `${p.studentName} sent a recitation of the lesson “${lesson}” in class “${klass}”. Listen to it and rate it on the recitations page.` },
+      tr: { title: `İncelenecek yeni tilavet: ${lesson}`, body: `${p.studentName}, “${klass}” sınıfındaki “${lesson}” dersinin tilavetini gönderdi. Tilavetler sayfasında dinleyip değerlendirin.` },
+    });
   },
+  'recitation.reviewed': (p, w) => {
+    const lesson = w.text(p.lessonTitle);
+    return w.pick({
+      ar: { title: `قُيّمت التلاوة: ${lesson}`, body: `قيّم المعلم تلاوة درس «${lesson}»؛ التقييم والملاحظة في «تلاواتي».` },
+      en: { title: `Recitation rated: ${lesson}`, body: `The teacher rated the recitation of the lesson “${lesson}”; the rating and the comment are in “My recitations”.` },
+      tr: { title: `Tilavet değerlendirildi: ${lesson}`, body: `Öğretmen “${lesson}” dersinin tilavetini değerlendirdi; değerlendirme ve not “Tilavetlerim” sayfasında.` },
+    });
+  },
+  'recitation.returned': (p, w) => {
+    const lesson = w.text(p.lessonTitle);
+    return w.pick({
+      ar: { title: `أُعيدت التلاوة للتسجيل: ${lesson}`, body: `طلب المعلم تسجيل تلاوة درس «${lesson}» من جديد؛ ملاحظته في «تلاواتي».` },
+      en: { title: `Recitation returned: ${lesson}`, body: `The teacher asked for the recitation of the lesson “${lesson}” to be recorded again; the comment is in “My recitations”.` },
+      tr: { title: `Tilavet yeniden kayıt için geri gönderildi: ${lesson}`, body: `Öğretmen “${lesson}” dersinin tilavetinin yeniden kaydedilmesini istedi; notu “Tilavetlerim” sayfasında.` },
+    });
+  },
+
 };
 
 /**
