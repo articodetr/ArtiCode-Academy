@@ -452,21 +452,23 @@ describe('navFor', () => {
     // student's own section — comes before «دوراتي», for the `student` key alone (a guardian is in no section).
     // CH-0402: «دروسي» is a guardian's page only — a student's lessons are in «مدرستي», «دوراتي» and the timetable.
     expect(keysFor(viewer('student'))).toEqual(['dashboard', 'mySchool', 'myClasses', 'catalog', 'schedule', 'myAssignments', 'myExams', 'myGrades', 'myCertificates', 'payments', 'notifications'])
-    expect(keysFor(viewer('guardian'))).toEqual(['dashboard', 'myClasses', 'catalog', 'schedule', 'myLessons', 'myAssignments', 'myExams', 'myGrades', 'myCertificates', 'payments', 'notifications'])
+    // CH-0442: a guardian follows their children's «مدرستي» too.
+    expect(keysFor(viewer('guardian'))).toEqual(['dashboard', 'mySchool', 'myClasses', 'catalog', 'schedule', 'myLessons', 'myAssignments', 'myExams', 'myGrades', 'myCertificates', 'payments', 'notifications'])
   })
 
-  it('opens the school to classes.manage, «موادي الدراسية» to the teacher key and «مدرستي» to the student key (MOD-21)', () => {
+  it('opens the school to classes.manage, «موادي الدراسية» to the teacher key and «مدرستي» to the student and guardian keys (MOD-21, CH-0442)', () => {
     const byKey = Object.fromEntries(NAV_ITEMS.map((item) => [item.key, item]))
     expect(byKey.school.permissions).toEqual(['classes.manage'])
     expect(byKey.mySubjects.roleKeys).toEqual(['teacher'])
-    expect(byKey.mySchool.roleKeys).toEqual(['student'])
+    expect(byKey.mySchool.roleKeys).toEqual(['student', 'guardian'])
     for (const user of [viewer('admin'), viewer('staff'), viewer(null, ['classes.manage'], ['registrar'])]) expect(canAccess(user, 'school')).toBe(true)
     // A teacher builds nothing: their subjects are theirs by assignment, and no permission opens that page or «مدرستي».
     for (const user of [viewer('teacher'), viewer('student'), viewer('guardian'), viewer(null, ['classes.read', 'enrollments.manage'])]) expect(canAccess(user, 'school')).toBe(false)
     expect(canAccess(viewer('teacher'), 'mySubjects')).toBe(true)
     expect(canAccess(viewer('admin'), 'mySubjects')).toBe(false)
     expect(canAccess(viewer('student'), 'mySchool')).toBe(true)
-    for (const user of [viewer('admin'), viewer('teacher'), viewer('guardian')]) expect(canAccess(user, 'mySchool')).toBe(false)
+    expect(canAccess(viewer('guardian'), 'mySchool')).toBe(true)
+    for (const user of [viewer('admin'), viewer('teacher')]) expect(canAccess(user, 'mySchool')).toBe(false)
   })
 
   it('opens the enrollment requests to holders of enrollments.manage only, and the catalog to the learner role keys (MOD-19)', () => {
@@ -590,6 +592,7 @@ describe('NAV_GROUPS and navGroupsFor (the grouped side menu, 2026-11-22)', () =
     const keysOf = (user: NavViewer) => navGroupsFor(user).map((group) => group.key)
     const teacherGuardian = navGroupsFor(viewer('teacher', SEEDED.teacher, ['teacher', 'guardian']))
     expect(teacherGuardian.find((group) => group.key === 'mine')?.items.map((item) => item.key)).toEqual([
+      'mySchool',
       'myClasses',
       'catalog',
       'myLessons',

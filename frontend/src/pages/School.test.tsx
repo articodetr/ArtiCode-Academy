@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { ar } from '../i18n/ar'
 import { jsonResponse, mockFetch } from '../test/http'
-import { CHILD_ONE, SELF_STUDENT, makeMyLesson, makeMyLessonList } from '../test/myLessons'
+import { CHILD_ONE, CHILD_TWO, SELF_STUDENT, makeMyLesson, makeMyLessonList } from '../test/myLessons'
 import { makeAuth, makeUser, renderWithProviders } from '../test/render'
 import {
   GRADE_ID,
@@ -601,7 +601,7 @@ describe('«مدرستي» of a student (TEST-363)', () => {
   })
 
   it('sends a student outside any section to «دوراتي», and words an inactive section', async () => {
-    mockApi({ 'GET /api/me/school': { section: null, subjects: [] } })
+    mockApi({ 'GET /api/me/school': { students: [], student: null, section: null, subjects: [] } })
     const view = renderWithProviders(<MySchoolPage />, { auth: student, route: '/my-school' })
     expect(await screen.findByText(s.mySchool.empty)).toBeInTheDocument()
     expect(screen.getByText(s.mySchool.toCourses).closest('button')).toBeInTheDocument()
@@ -609,5 +609,58 @@ describe('«مدرستي» of a student (TEST-363)', () => {
     mockApi({ 'GET /api/me/school': makeMySchool({ section: { ...makeMySchool().section!, isActive: false }, subjects: [] }) })
     renderWithProviders(<MySchoolPage />, { auth: student, route: '/my-school' })
     expect(await screen.findByText(s.mySchool.inactive)).toBeInTheDocument()
+  })
+})
+
+describe('«مدرستي» of a guardian — their children’s, read-only (CH-0442, TEST-392)', () => {
+  const guardian = makeAuth({ user: makeUser({ role: 'guardian', roles: ['guardian'], permissions: ['grades.read_linked'] }) })
+  const childOne = { ...CHILD_ONE, relation: 'child' as const }
+  const childTwo = { ...CHILD_TWO, relation: 'child' as const }
+
+  it('names the child, shows their progress, and opens a subject’s sessions and grades without its lessons', async () => {
+    const { calls } = mockApi({
+      'GET /api/me/school': makeMySchool({ students: [childOne, childTwo], student: childOne }),
+      'GET /api/me/lessons': makeMyLessonList([]),
+      'GET /api/me/classes': { items: [] },
+      'GET /api/me/grades': { items: [] },
+    })
+    renderWithProviders(<MySchoolPage />, { auth: guardian, route: '/my-school' })
+    expect(await screen.findByTestId('my-school-section')).toHaveTextContent('عمر — الصف الأول — الشعبة أ')
+    const picker = screen.getByTestId('my-school-students')
+    expect(within(picker).getByText('عمر')).toBeInTheDocument()
+    expect(within(picker).getByText('ليلى الأحمد')).toBeInTheDocument()
+    const card = screen.getByTestId(`my-school-subject-${LINK_ID}`)
+    expect(within(card).getByText(s.mySchool.guardian.progress)).toBeInTheDocument()
+
+    fireEvent.click(within(card).getByText(s.mySchool.open))
+    expect(await screen.findByTestId(`my-school-child-panel-${LINK_ID}`)).toBeInTheDocument()
+    expect(screen.getByTestId('my-school-child-note')).toHaveTextContent('عمر')
+    fireEvent.click(screen.getByText(s.mySchool.guardian.tabs.grades))
+    await waitFor(() => expect(calls.some((call) => call.path.startsWith('/api/me/grades') && call.path.includes(CHILD_ONE.id))).toBe(true))
+    // The lessons themselves are the student’s: «مدرستي» never asks for the child’s learning.
+    expect(calls.some((call) => call.path.startsWith('/api/me/learning'))).toBe(false)
+  })
+
+  it('reads another child’s «مدرستي» when the guardian picks them', async () => {
+    const { calls } = mockApi({
+      'GET /api/me/school': (_body: unknown, path: string) =>
+        makeMySchool({ students: [childOne, childTwo], student: path.includes(CHILD_TWO.id) ? childTwo : childOne }),
+      'GET /api/me/lessons': makeMyLessonList([]),
+    })
+    renderWithProviders(<MySchoolPage />, { auth: guardian, route: '/my-school' })
+    await screen.findByTestId('my-school-students')
+    fireEvent.click(within(screen.getByTestId('my-school-students')).getByText('ليلى الأحمد'))
+    await waitFor(() => expect(screen.getByTestId('my-school-section')).toHaveTextContent('ليلى الأحمد'))
+    expect(calls.map((call) => call.path)).toContain(`/api/me/school?studentId=${CHILD_TWO.id}`)
+  })
+
+  it('tells a guardian whose children are in no section, and a guardian who named somebody else', async () => {
+    mockApi({ 'GET /api/me/school': { students: [], student: null, section: null, subjects: [] } })
+    const view = renderWithProviders(<MySchoolPage />, { auth: guardian, route: '/my-school' })
+    expect(await screen.findByText(s.mySchool.guardian.empty)).toBeInTheDocument()
+    view.unmount()
+    mockApi({ 'GET /api/me/school': { students: [childOne], student: null, section: null, subjects: [] } })
+    renderWithProviders(<MySchoolPage />, { auth: guardian, route: '/my-school?student=someone-else' })
+    expect(await screen.findByTestId('my-school-student-gone')).toHaveTextContent(s.mySchool.guardian.notFound)
   })
 })

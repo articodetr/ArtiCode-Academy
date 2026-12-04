@@ -131,6 +131,16 @@ describe.skipIf(!available)('MOD-21 — the school: grades, sections, subjects, 
     await createUser('s3', ['student']);
     await createUser('free', ['student']);
     await createUser('guardian', ['guardian'], [], false);
+    // «مدرستي» of a parent: linked to s1 and to `free` (no section); `kin` is linked to s1 without the guardian role.
+    await createUser('parent', ['guardian']);
+    await createUser('kin', []);
+    await prisma.guardianStudent.createMany({
+      data: [
+        { guardianUserId: id('parent'), studentUserId: id('s1'), relationship: 'father' },
+        { guardianUserId: id('parent'), studentUserId: id('free'), relationship: 'father' },
+        { guardianUserId: id('kin'), studentUserId: id('s1'), relationship: 'other' },
+      ],
+    });
     // Writes every curriculum with the one key it always took, without `courses.read`.
     await createUser('author', [], [await customRole('author', ['courses.manage'])]);
     await createUser('race1', ['student'], [], false);
@@ -543,7 +553,9 @@ describe.skipIf(!available)('MOD-21 — the school: grades, sections, subjects, 
       progress: { percent: 0, completed: 0, required: 2 },
     });
     expect(Object.keys(quran.teacher).sort()).toEqual(['displayName', 'fullName']);
-    expect((await call('free', 'get', '/api/me/school').expect(200)).body).toEqual({ section: null, subjects: [] });
+    expect(mine.student).toEqual({ id: id('s1'), fullName: `${PREFIX} s1`, displayName: null, relation: 'self' });
+    expect(mine.students).toEqual([mine.student]);
+    expect((await call('free', 'get', '/api/me/school').expect(200)).body).toEqual({ students: [], student: null, section: null, subjects: [] });
 
     // The published lessons open with their content; finishing one moves the progress of «مدرستي».
     const workspace = (await call('s1', 'get', `/api/me/learning/courses/${quran.courseId}`).expect(200)).body;
@@ -564,6 +576,28 @@ describe.skipIf(!available)('MOD-21 — the school: grades, sections, subjects, 
     expect(await learning('exclude')).toEqual([]);
     expect(await classes('exclude')).toEqual([]);
     expect((await classes('include')).sort()).toEqual(school);
+  });
+
+  it('a guardian reads a linked child’s «مدرستي», read-only, and nobody else’s', async () => {
+    const own = (await call('s1', 'get', '/api/me/school').expect(200)).body;
+    const child = { id: id('s1'), fullName: `${PREFIX} s1`, displayName: null, relation: 'child' };
+    // The child with a section is listed and read by default; `free` (no section) is not listed.
+    const read = (await call('parent', 'get', '/api/me/school').expect(200)).body;
+    expect(read.students).toEqual([child]);
+    expect(read.student).toEqual(child);
+    expect(read.section).toEqual(own.section);
+    expect(read.subjects).toEqual(own.subjects);
+    expect((await call('parent', 'get', `/api/me/school?studentId=${id('s1')}`).expect(200)).body.subjects).toEqual(own.subjects);
+    // Another student, a linked child without a section, and a bad id.
+    for (const other of [id('s2'), id('free')]) {
+      expect((await call('parent', 'get', `/api/me/school?studentId=${other}`).expect(200)).body).toEqual({ students: [child], student: null, section: null, subjects: [] });
+    }
+    await call('parent', 'get', '/api/me/school?studentId=nope').expect(400);
+    // A student cannot read another one, and a link without the guardian role grants nothing.
+    expect((await call('s2', 'get', `/api/me/school?studentId=${id('s1')}`).expect(200)).body).toMatchObject({ student: null, section: null, subjects: [] });
+    expect((await call('kin', 'get', '/api/me/school').expect(200)).body).toEqual({ students: [], student: null, section: null, subjects: [] });
+    // The lessons stay the student’s own.
+    await call('parent', 'get', `/api/me/learning/courses/${own.subjects[0].courseId}`).expect(403);
   });
 
   it('14: a student reaches nothing of another section', async () => {
@@ -866,7 +900,7 @@ describe.skipIf(!available)('MOD-21 — the school: grades, sections, subjects, 
     // Taken out of the school altogether.
     const left = await call('admin', 'delete', section('secA', `/students/${id('s2')}`)).expect(200);
     expect(left.body.counts.students).toBe(1);
-    expect((await call('s2', 'get', '/api/me/school').expect(200)).body).toEqual({ section: null, subjects: [] });
+    expect((await call('s2', 'get', '/api/me/school').expect(200)).body).toEqual({ students: [], student: null, section: null, subjects: [] });
     expect(await enrollmentOf('quranA', 's2')).toMatchObject({ status: 'withdrawn' });
     expect((await call('admin', 'delete', section('secA', `/students/${id('s2')}`)).expect(422)).body).toMatchObject({ code: 'student_not_in_section' });
   });
