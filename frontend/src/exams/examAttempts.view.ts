@@ -88,7 +88,8 @@ export function attemptEndOf(attempt: Pick<ExamAttemptRow, 'status' | 'submitted
 
 /** True when the student gave the question an answer (API-275 sends null, or both fields null, for none). */
 export function isAnswered(answer: AttemptAnswer | null): boolean {
-  return answer !== null && (answer.optionId !== null || answer.value !== null)
+  // TSK-089: a typed answer, an order or pairs count too.
+  return answer !== null && (answer.optionId !== null || answer.value !== null || (typeof answer.text === 'string' && answer.text.trim() !== '') || (answer.order?.length ?? 0) > 0 || Object.keys(answer.pairs ?? {}).length > 0)
 }
 
 /** `ungraded` while the attempt is in progress; otherwise the server's verdict, a missing answer told apart from a wrong one. */

@@ -1034,3 +1034,118 @@ a.learn-csession__lesson {
     inline-size: 100%;
   }
 }
+
+/* TSK-089 (local): «أنشطة الدرس» — a lesson's elements and interactive exercises (LessonBlocks, ExercisePlayer). */
+.learn-blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.learn-blocks__title {
+  margin: 0;
+  font-size: 18px;
+}
+
+.learn-block__title,
+.learn-exercise__title {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.learn-block__audio,
+.learn-block__video {
+  display: block;
+  width: 100%;
+  max-width: 720px;
+}
+
+.learn-exercise {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid #e6e6e6;
+  border-inline-start: 4px solid #1677ff;
+  border-radius: 10px;
+  background: #fafcff;
+}
+
+.learn-exercise[data-done='true'] {
+  border-inline-start-color: #52c41a;
+  background: #fbfffa;
+}
+
+.learn-exercise__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.learn-exercise__head .learn-exercise__title {
+  margin: 0;
+}
+
+.learn-exercise__tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.learn-exercise__prompt {
+  font-weight: 600;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.learn-exercise__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.learn-exercise__final,
+.learn-exercise__feedback {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.learn-exercise__feedback > .ant-btn {
+  align-self: flex-start;
+}
+
+.learn-exercise__verdict {
+  margin: 0;
+  font-weight: 600;
+}
+
+.learn-exercise__verdict.is-right {
+  color: #389e0d;
+}
+
+.learn-exercise__verdict.is-wrong {
+  color: #cf1322;
+}
+
+.learn-exercise__attempts {
+  margin: 0;
+}
+
+/* TSK-090 (local): the teacher's reading instructions under a lesson's textbook. */
+.learn-book__instructions {
+  margin-block-start: 6px;
+  padding: 6px 10px;
+  border-inline-start: 3px solid #1677ff;
+  background: #f6f9ff;
+  border-radius: 6px;
+}
+
+.learn-book__instructions .learn-text p {
+  line-height: 1.8;
+}

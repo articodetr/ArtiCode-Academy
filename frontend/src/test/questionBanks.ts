@@ -58,7 +58,7 @@ export function makeBankList(items: QuestionBank[], nextCursor: string | null = 
 }
 
 export function makeOption(ar: string, isCorrect = false, overrides: Partial<QuestionOption> = {}): QuestionOption {
-  return { id: `option-${ar}`, text: { ar }, isCorrect, ...overrides }
+  return { id: `option-${ar}`, text: { ar }, isCorrect, matchText: null, imageUrl: null, ...overrides }
 }
 
 /**
@@ -78,8 +78,10 @@ export function makeQuestion(overrides: Partial<Question> = {}): Question {
     tags: ['python', 'حساب'],
     options: [makeOption('4'), makeOption('5', true), makeOption('6', false, { text: { ar: '6', tr: 'altı' } }), makeOption('23')],
     correctAnswer: null,
+    imageUrl: null,
     missing: [],
     examCount: 0,
+    lessonCount: 0,
     createdBy: { userId: TEACHER_IDS[0], fullName: 'خالد المعلم' },
     createdAt: '2026-11-20T08:10:00.000Z',
     updatedAt: '2026-11-21T09:00:00.000Z',

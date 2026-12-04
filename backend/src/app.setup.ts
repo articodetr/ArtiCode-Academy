@@ -74,6 +74,9 @@ export const LARGE_JSON_ROUTES: readonly LargeJsonRoute[] = [
   // resources with a 2,048-character URL and a 300-character title per locale
   // — about 164 KB at most with three-byte text (TEST-064).
   { method: 'PUT', path: /^\/courses\/[^/]+\/curriculum\/items\/[^/]+\/content\/?$/i, limit: '192kb' },
+  // API-378 (TSK-089, local): up to 30 elements (LESSON_BLOCKS_MAX), each a text body of up to 8,000 characters per
+  // locale or another kind's content with a title — about 2.2 MB at most with three-byte text in three locales.
+  { method: 'PUT', path: /^\/courses\/[^/]+\/curriculum\/items\/[^/]+\/blocks\/?$/i, limit: '2500kb' },
 ];
 
 /**

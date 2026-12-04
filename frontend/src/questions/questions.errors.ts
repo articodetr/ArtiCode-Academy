@@ -74,6 +74,8 @@ export function describeQuestionsFailure(error: unknown): QuestionsFailure {
     const countDetail = COUNT_DETAIL_OF_CODE[error.code]
     const count = countDetail ? body[countDetail] : undefined
     if (typeof count === 'number' && Number.isInteger(count) && count > 0) failure.count = count
+    // TSK-089: a question no exam links but a lesson exercise uses has its own message.
+    if (error.code === 'question_in_use' && failure.count === undefined && typeof body.lessonCount === 'number' && body.lessonCount > 0) failure.key = 'questionBanks.errors.question_in_lessons'
     if (error.code === 'question_invalid') {
       const problems = knownProblems(body.problems)
       if (problems.length > 0) failure.problems = problems

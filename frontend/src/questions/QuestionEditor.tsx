@@ -31,6 +31,10 @@
 // CH-0376: `forExam` — opened from an online exam's «كتابة سؤال جديد»: a new question only, ONE save
 // («حفظ وإضافة إلى الاختبار» = ready, since a draft cannot be linked to an exam) and a line saying the
 // question is also kept in the bank; the exam's tab adds the saved question to its list.
+//
+// TSK-089 (local): five types — the options list serves every type but true/false (choices,
+// accepted answers, items in their order, pairs), and an optional https picture goes with the
+// prompt. `allowedTypes` narrows the type choice (a lesson exercise may use all five).
 import { Alert, App, Button, Col, Drawer, Flex, Form, Input, InputNumber, Radio, Row, Select, Space, Tag, Typography } from 'antd'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -42,13 +46,13 @@ import { useLocalized } from '../i18n/useLocalized'
 import { localizedLabel } from '../users/users.format'
 import { QuestionOptionsField } from './QuestionOptionsField'
 import { describeQuestionsFailure, failureMessage, isGoneFailure, isQuestionsFailure } from './questions.errors'
-import { NO_DIFFICULTY, buildCreateQuestionInput, formProblems, newQuestionForm, problemsAt, questionFormValuesOf } from './questions.form'
+import { NO_DIFFICULTY, buildCreateQuestionInput, formProblems, hasOptions, newQuestionForm, problemsAt, questionFormValuesOf } from './questions.form'
 import type { QuestionFormValues } from './questions.form'
 import { QUESTION_STATUS_COLORS } from './questions.format'
 import { planQuestionPatch, questionFormHasChanges, statusAfterSave } from './questions.patch'
 import type { SaveTarget } from './questions.patch'
 import { normalizeTags } from './questions.rules'
-import { isQuestionPointsValid, tagsProblemOf } from './questions.validation'
+import { isHttpsImageUrl, isQuestionPointsValid, tagsProblemOf } from './questions.validation'
 
 interface QuestionEditorProps {
   /** The bank on screen: a new question goes into it. */
@@ -62,6 +66,8 @@ interface QuestionEditorProps {
   onStale: (gone: 'question' | 'bank') => void
   /** CH-0376: written from an exam — one «save and add» button (status `ready`). */
   forExam?: boolean
+  /** TSK-089: the types a new question may take (default: all five). */
+  allowedTypes?: readonly QuestionType[]
 }
 
 /** What a refused save found: the problems, the status they were checked for, and who found them. */
@@ -74,7 +80,7 @@ interface Refusal {
 /** Tags are separated by Enter, a comma (Latin or Arabic) or a semicolon. */
 const TAG_SEPARATORS = [',', '،', ';', '؛']
 
-export function QuestionEditor({ bank, question, onClose, onSaved, onStale, forExam = false }: QuestionEditorProps) {
+export function QuestionEditor({ bank, question, onClose, onSaved, onStale, forExam = false, allowedTypes = QUESTION_TYPES }: QuestionEditorProps) {
   const { t } = useTranslation()
   const { language } = useLocalized()
   const { message } = App.useApp()
@@ -299,7 +305,7 @@ export function QuestionEditor({ bank, question, onClose, onSaved, onStale, forE
             <Radio.Group
               name="question-editor-type"
               aria-label={t('questionBanks.editor.fields.type')}
-              options={QUESTION_TYPES.map((value) => ({ value, label: t(`questionBanks.types.${value}`) }))}
+              options={allowedTypes.map((value) => ({ value, label: t(`questionBanks.types.${value}`) }))}
             />
           </Form.Item>
         )}
@@ -315,8 +321,18 @@ export function QuestionEditor({ bank, question, onClose, onSaved, onStale, forE
           <Input.TextArea autoSize={{ minRows: 2, maxRows: 8 }} dir="ltr" maxLength={QUESTION_TEXT_MAX_LENGTH} />
         </Form.Item>
 
-        {type === 'single_choice' ? (
-          <QuestionOptionsField form={form} problems={optionProblems} onChanged={changed} />
+        <Form.Item
+          name="imageUrl"
+          label={t('questionBanks.editor.fields.imageUrl')}
+          extra={t('questionBanks.editor.hints.imageUrl')}
+          rules={[{ validator: (_: unknown, value: string | undefined) => (isHttpsImageUrl(value) ? Promise.resolve() : Promise.reject(new Error(t('questionBanks.editor.validation.imageUrl')))) }]}
+        >
+          <Input dir="ltr" inputMode="url" placeholder="https://" maxLength={2048} />
+        </Form.Item>
+
+        {hasOptions(type) ? (
+          // Keyed by type: a new question that changes its type gets the rows of the new one (labels, radio, picture).
+          <QuestionOptionsField key={type} form={form} type={type} problems={optionProblems} onChanged={changed} />
         ) : (
           <Form.Item
             name="correctAnswer"

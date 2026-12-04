@@ -26,6 +26,7 @@ import type { LocalizedText } from '../authorization/localized-text.js';
 import { Prisma } from '../generated/prisma/client.js';
 import type { ExamStatus } from '../generated/prisma/client.js';
 import type { KeyProblem } from '../grades/grades.errors.js';
+import { QUESTION_TYPES } from '../questions/questions.rules.js';
 import type { QuestionStatusValue, QuestionTypeValue } from '../questions/questions.rules.js';
 
 export const EXAM_DELIVERIES = ['manual', 'online'] as const;
@@ -260,6 +261,10 @@ export interface SnapshotOption {
   id: string;
   text: LocalizedText;
   isCorrect: boolean;
+  /** TSK-089: the right-hand side of a `matching` pair; absent otherwise. */
+  matchText?: LocalizedText | null;
+  /** TSK-089: the image of a `single_choice` option; absent otherwise. */
+  imageUrl?: string | null;
 }
 
 /** One correction of the key of a frozen question (D-R161): what the key was before it, who changed it, when and why. */
@@ -278,7 +283,9 @@ export interface QuestionSnapshot {
   type: QuestionTypeValue;
   prompt: LocalizedText;
   explanation: LocalizedText | null;
-  /** In display order; empty for a `true_false` question. */
+  /** TSK-089: an image shown with the question; absent when it has none. */
+  imageUrl?: string | null;
+  /** In display order (`ordering`: the correct order); empty for a `true_false` question. */
   options: SnapshotOption[];
   /** The key of a `true_false` question; null for `single_choice`. */
   correctBoolean: boolean | null;
@@ -292,7 +299,8 @@ export interface SnapshotSource {
   prompt: unknown;
   explanation: unknown;
   correctBoolean: boolean | null;
-  options: readonly { id: string; text: unknown; isCorrect: boolean }[];
+  imageUrl?: string | null;
+  options: readonly { id: string; text: unknown; isCorrect: boolean; matchText?: unknown; imageUrl?: string | null }[];
 }
 
 /** The full copy of a bank question an exam keeps from `schedule` on. */
@@ -301,7 +309,18 @@ export function buildSnapshot(question: SnapshotSource): QuestionSnapshot {
     type: question.type,
     prompt: readLocalizedText(question.prompt) ?? { ar: '' },
     explanation: readLocalizedText(question.explanation),
-    options: question.options.map((option) => ({ id: option.id, text: readLocalizedText(option.text) ?? { ar: '' }, isCorrect: option.isCorrect })),
+    // TSK-089: the new attributes join the copy only when set, so a copy of an older question is unchanged.
+    ...(question.imageUrl ? { imageUrl: question.imageUrl } : {}),
+    options: question.options.map((option) => {
+      const matchText = readLocalizedText(option.matchText);
+      return {
+        id: option.id,
+        text: readLocalizedText(option.text) ?? { ar: '' },
+        isCorrect: option.isCorrect,
+        ...(matchText ? { matchText } : {}),
+        ...(option.imageUrl ? { imageUrl: option.imageUrl } : {}),
+      };
+    }),
     correctBoolean: question.type === 'true_false' ? question.correctBoolean : null,
   };
 }
@@ -310,7 +329,8 @@ export function buildSnapshot(question: SnapshotSource): QuestionSnapshot {
 export function readSnapshot(value: unknown): QuestionSnapshot | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const record = value as Record<string, unknown>;
-  if (record['type'] !== 'single_choice' && record['type'] !== 'true_false') return null;
+  const type = record['type'];
+  if (typeof type !== 'string' || !(QUESTION_TYPES as readonly string[]).includes(type)) return null;
   const prompt = readLocalizedText(record['prompt']);
   if (prompt === null || !Array.isArray(record['options'])) return null;
   const options: SnapshotOption[] = [];
@@ -319,10 +339,15 @@ export function readSnapshot(value: unknown): QuestionSnapshot | null {
     const option = raw as Record<string, unknown>;
     const text = readLocalizedText(option['text']);
     if (typeof option['id'] !== 'string' || text === null || typeof option['isCorrect'] !== 'boolean') return null;
-    options.push({ id: option['id'], text, isCorrect: option['isCorrect'] });
+    const entry: SnapshotOption = { id: option['id'], text, isCorrect: option['isCorrect'] };
+    const matchText = readLocalizedText(option['matchText']);
+    if (matchText) entry.matchText = matchText;
+    if (typeof option['imageUrl'] === 'string') entry.imageUrl = option['imageUrl'];
+    options.push(entry);
   }
   const correctBoolean = typeof record['correctBoolean'] === 'boolean' ? record['correctBoolean'] : null;
-  const snapshot: QuestionSnapshot = { type: record['type'], prompt, explanation: readLocalizedText(record['explanation']), options, correctBoolean };
+  const snapshot: QuestionSnapshot = { type: type as QuestionTypeValue, prompt, explanation: readLocalizedText(record['explanation']), options, correctBoolean };
+  if (typeof record['imageUrl'] === 'string') snapshot.imageUrl = record['imageUrl'];
   const corrections = readCorrections(record['corrections']);
   if (corrections.length > 0) snapshot.corrections = corrections;
   return snapshot;
@@ -363,6 +388,9 @@ export function planKeyCorrection(snapshot: QuestionSnapshot, request: KeyReques
   const hasOption = typeof request.correctOptionId === 'string';
   const hasBoolean = typeof request.correctAnswer === 'boolean';
   const history = snapshot.corrections ?? [];
+  // TSK-089: the key of a fill-in-the-blank, ordering or matching question is its options themselves; it is not
+  // corrected on a frozen copy (the teacher regrades after fixing the bank question in a new exam).
+  if (snapshot.type !== 'single_choice' && snapshot.type !== 'true_false') return { ok: false, problem: 'not_allowed_for_type' };
   if (snapshot.type === 'single_choice') {
     if (hasBoolean) return { ok: false, problem: 'not_allowed_for_type' };
     if (!hasOption) return { ok: false, problem: 'option_required' };

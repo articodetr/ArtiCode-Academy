@@ -13,6 +13,11 @@
 //   - Tags are stored trimmed, single-spaced, lower-cased and without repeats.
 //   - A PATCH is a smallest diff: the options are compared as one ordered list
 //     (text and key), the points as `numeric(6,2)` text.
+//   - TSK-089 (local): three more types — `fill_blank` (the options = 1..10
+//     accepted answers, compared after normalizeAnswerText()), `ordering`
+//     (2..10 options in their correct order) and `matching` (2..10 pairs, an
+//     option's text and its `matchText`); an image on the prompt (any type) and
+//     on a `single_choice` option.
 //
 // The server stays the boundary: what it refuses comes back as `question_invalid
 // { problems }` in the same vocabulary (QUESTION_PROBLEMS of api/questionBanks.ts)
@@ -27,6 +32,10 @@ import { sameLabel } from '../courses/courses.form'
 export interface OptionContent {
   text: LocalizedLabel
   isCorrect: boolean
+  /** TSK-089: the other side of a `matching` pair; null otherwise. */
+  matchText?: LocalizedLabel | null
+  /** TSK-089: an https picture of a `single_choice` option; null otherwise. */
+  imageUrl?: string | null
 }
 
 /** What the rules look at: the type, the status the question would have, and its key. */
@@ -41,6 +50,27 @@ export interface QuestionContent {
 function comparable(text: string): string {
   return text.trim().replace(/\s+/g, ' ').toLocaleLowerCase('ar')
 }
+
+const ARABIC_MARKS = /[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g
+const ALEF_FORMS = /[\u0622\u0623\u0625\u0671]/g
+
+/**
+ * A typed answer as the server compares it (normalizeAnswerText() of backend/src/questions/question-engine.ts — keep in
+ * sync): NFKC, Arabic diacritics, Quranic marks and tatweel dropped, «أ إ آ ٱ» read as «ا», Latin letters lower-cased,
+ * punctuation at the ends and repeated spaces dropped. «ة/ه» and «ى/ي» stay distinct.
+ */
+export function normalizeAnswerText(value: string): string {
+  return value
+    .normalize('NFKC')
+    .replace(ARABIC_MARKS, '')
+    .replace(ALEF_FORMS, '\u0627')
+    .toLocaleLowerCase('en')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^[\s.,،؛;:!?؟"'«»()-]+|[\s.,،؛;:!?؟"'«»()-]+$/g, '')
+}
+
+const hasDuplicates = (values: readonly string[]) => new Set(values).size !== values.length
 
 /** True when two options show the same Arabic text (trimmed, single-spaced, case-insensitive). */
 export function hasDuplicateOptions(options: readonly OptionContent[]): boolean {
@@ -60,9 +90,27 @@ export function hasDuplicateOptions(options: readonly OptionContent[]): boolean 
 export function questionProblems(content: QuestionContent): QuestionProblem[] {
   const problems = new Set<QuestionProblem>()
   const correct = content.options.filter((option) => option.isCorrect).length
+  const ready = content.status === 'ready'
+  if (content.type !== 'matching' && content.options.some((option) => option.matchText)) problems.add('match_text_not_allowed')
+  if (content.type !== 'single_choice' && content.options.some((option) => option.imageUrl)) problems.add('option_image_not_allowed')
   if (content.type === 'true_false') {
     if (content.options.length > 0) problems.add('options_not_allowed')
     if (content.status === 'ready' && content.correctAnswer === null) problems.add('correct_answer_required')
+  } else if (content.type === 'fill_blank' || content.type === 'ordering' || content.type === 'matching') {
+    // The options carry the answers themselves (the accepted answers, the order, the pairs) — no single key.
+    if (content.correctAnswer !== null) problems.add('correct_answer_not_allowed')
+    if (content.options.length > QUESTION_OPTIONS_MAX) problems.add('options_too_many')
+    const texts = content.options.map((option) => (content.type === 'fill_blank' ? normalizeAnswerText(option.text.ar) : comparable(option.text.ar)))
+    if (hasDuplicates(texts)) problems.add('duplicate_options')
+    if (content.type === 'matching') {
+      const matches = content.options.filter((option) => option.matchText).map((option) => comparable(option.matchText!.ar))
+      if (hasDuplicates(matches)) problems.add('duplicate_matches')
+      if (ready && content.options.some((option) => !option.matchText)) problems.add('match_text_required')
+    }
+    if (ready) {
+      if (content.type === 'fill_blank' && content.options.length === 0) problems.add('answer_required')
+      if (content.type !== 'fill_blank' && content.options.length < QUESTION_OPTIONS_MIN) problems.add('options_too_few')
+    }
   } else {
     if (content.correctAnswer !== null) problems.add('correct_answer_not_allowed')
     if (content.options.length > QUESTION_OPTIONS_MAX) problems.add('options_too_many')
@@ -94,9 +142,18 @@ export function pointsText(value: number): string {
   return value.toFixed(2)
 }
 
-/** Options are equal when they are the same texts with the same key, in the same order. */
+/** Options are equal when they are the same texts with the same key (and pair, and picture), in the same order. */
 export function sameOptions(a: readonly OptionContent[], b: readonly OptionContent[]): boolean {
-  return a.length === b.length && a.every((option, index) => option.isCorrect === b[index]!.isCorrect && sameLabel(option.text, b[index]!.text))
+  return (
+    a.length === b.length &&
+    a.every(
+      (option, index) =>
+        option.isCorrect === b[index]!.isCorrect &&
+        sameLabel(option.text, b[index]!.text) &&
+        sameLabel(option.matchText ?? null, b[index]!.matchText ?? null) &&
+        (option.imageUrl ?? null) === (b[index]!.imageUrl ?? null),
+    )
+  )
 }
 
 /** Tags are equal when they are the same labels in the same order. */

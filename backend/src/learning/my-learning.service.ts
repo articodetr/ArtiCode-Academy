@@ -7,6 +7,11 @@ import { ownedEnrollmentsWhere } from '../lessons/my-lessons.policy.js';
 import { relationOf } from '../enrollments/my-classes.policy.js';
 import { AutoCertificatesService } from '../certificates/auto-certificates.service.js';
 import { learnerBooksOf } from '../library/library.read.js';
+import type { ExerciseAttemptDto } from '../exercises/exercises.dto.js';
+import { exercisesError } from '../exercises/exercises.errors.js';
+import { attemptRefusal, exerciseDone } from '../exercises/exercises.policy.js';
+import { BLOCK_SELECT, engineQuestionOf, learnerBlocksOf, loadAttempts, pendingExercisesOf, servesLearners, toLearnerBlock } from '../exercises/exercises.read.js';
+import { isCorrectResponse, parseResponse } from '../questions/question-engine.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { calendarDateIn } from '../schedule/schedule.time.js';
 import { displayTimeZone } from '../schedule/timetable.policy.js';
@@ -20,6 +25,7 @@ import type { ProgressCounts } from './learning.progress.js';
 import { ITEM_SELECT, loadCurriculumRows, loadLastOpened, loadLessonStates, stateOf } from './learning.read.js';
 import type { ItemRow, LessonStates, SectionRow, StoredLessonState, UnitRow } from './learning.read.js';
 import type {
+  ExerciseAttemptResultDto,
   LearningCompleteResultDto,
   LearningItemDto,
   LearningPlaybackResultDto,
@@ -558,6 +564,7 @@ export class MyLearningService {
             }),
           ];
     const recordOf = new Map(records.map((row) => [row.lessonId, row]));
+    const exercises = await learnerBlocksOf(db, item.id, caller.id);
 
     return {
       id: item.id,
@@ -568,6 +575,8 @@ export class MyLearningService {
       content: content as unknown as Record<string, unknown> | null,
       resources: readLessonResources(item.resources),
       books: await learnerBooksOf(db, item.id),
+      blocks: exercises.blocks,
+      pendingExercises: exercises.pending,
       isRequired: item.isRequired,
       estimatedMinutes: item.estimatedMinutes,
       durationSeconds: displayDurationSecondsOf(item.kind, content, item.estimatedMinutes),
@@ -656,6 +665,9 @@ export class MyLearningService {
         completionPercent,
         now,
       );
+      // TSK-089 (D-R191): the coverage completes the lesson only once its required exercises are done.
+      const pending = await pendingExercisesOf(tx, item.id, caller.id);
+      const completes = planned.completes && pending.length === 0;
       await tx.learningProgress.update({
         where: key,
         data: {
@@ -664,16 +676,23 @@ export class MyLearningService {
           positionSeconds: planned.positionSeconds,
           mediaDurationSeconds: duration,
           lastPlaybackAt: now,
-          ...(planned.completes ? { status: 'completed' as const, completedAt: now, completionSource: 'playback' as const } : {}),
+          ...(completes ? { status: 'completed' as const, completedAt: now, completionSource: 'playback' as const } : {}),
         },
       });
-      return planned;
+      return { ...planned, completes, pending };
     });
 
     const certificate = plan.completes ? await this.autoCertificates.awardIfComplete(caller.id, item.courseId) : null;
     const view = await this.courseView(db, caller.id, item.courseId);
     const state = view.states.get(item.id) ?? (await this.itemState(db, caller.id, item));
-    return { progress: toItemProgress(state, item), course: toCounts(progressOf(view.published, view.states)), completedNow: plan.completes, capped: plan.capped, certificate };
+    return {
+      progress: toItemProgress(state, item),
+      course: toCounts(progressOf(view.published, view.states)),
+      completedNow: plan.completes,
+      capped: plan.capped,
+      pendingExercises: plan.pending,
+      certificate,
+    };
   }
 
   // -------------------------------------------------------------------------
@@ -689,6 +708,9 @@ export class MyLearningService {
     const mode: CompletionMode = completionModeOf(item.kind, contentOf(item));
     if (mode === 'playback') throw learningError.completionByPlayback(item.id, academy.completionPercent);
     if (mode === 'attendance') throw learningError.completionByAttendance(item.id);
+    // TSK-089 (D-R191): a required exercise not done yet keeps the lesson from completing (a completed lesson stays so).
+    const pending = await pendingExercisesOf(db, item.id, caller.id);
+    if (pending.length > 0 && (await this.itemState(db, caller.id, item)).state !== 'completed') throw learningError.exercisesPending(item.id, pending);
 
     const now = new Date().toISOString();
     // One statement: insert completed, or complete an in-progress row; an already completed row is not touched (0 rows).
@@ -710,6 +732,96 @@ export class MyLearningService {
       unit: unitCountsOf(group, item.id, view.states),
       course: toCounts(progressOf(view.published, view.states)),
       completedNow: written > 0,
+      certificate,
+    };
+  }
+
+  // -------------------------------------------------------------------------
+  // API-380 — one answer to an exercise (TSK-089, local)
+  // -------------------------------------------------------------------------
+
+  /**
+   * Grades the answer on the server against the exercise's CURRENT question and keeps the attempt with a copy of that
+   * question (an edit of the bank question later changes no past result). Refused once the exercise was answered
+   * correctly (`exercise_done`) or its attempts are used up; a malformed answer is `400` and stores nothing. The
+   * learner's progress row on the lesson is created and locked first, so two answers of one learner never take the same
+   * attempt number. A lesson that completes by playback and waited only for its required exercises completes with the
+   * last one. No audit event (D-R139 — like the visits and the playback).
+   */
+  async attemptExercise(itemId: string, blockId: string, body: ExerciseAttemptDto, caller: AuthPrincipal): Promise<ExerciseAttemptResultDto> {
+    const db = this.prisma.db;
+    const item = await this.publishedItem(db, itemId);
+    const access = await this.requireAccess(db, caller.id, item.courseId);
+    const academy = await this.academy(db);
+    await this.requireOpenLevel(db, item, access.enrollment, calendarDateIn(academy.timeZone));
+    const block = await db.lessonBlock.findFirst({ where: { id: blockId, itemId: item.id, kind: 'exercise' }, select: BLOCK_SELECT });
+    if (!block || !servesLearners(block)) throw exercisesError.exerciseNotFound(blockId);
+    const question = engineQuestionOf(block.question!);
+    const parsed = parseResponse(question, body.response);
+    if (!parsed.ok) throw exercisesError.responseInvalid(parsed.problem);
+    const isCorrect = isCorrectResponse(question, parsed.response);
+    const points = block.points!.toFixed(2);
+    const duration = playbackDurationOf(item.kind, contentOf(item));
+
+    const outcome = await db.$transaction(async (tx) => {
+      const now = new Date();
+      const at = now.toISOString();
+      await tx.$executeRaw`
+        INSERT INTO learning_progress (student_user_id, syllabus_item_id, course_id, status, first_opened_at, last_opened_at, created_at, updated_at)
+        VALUES (${caller.id}::uuid, ${item.id}::uuid, ${item.courseId}::uuid, 'in_progress'::learning_status, ${at}::timestamptz, ${at}::timestamptz, ${at}::timestamptz, ${at}::timestamptz)
+        ON CONFLICT (student_user_id, syllabus_item_id) DO NOTHING`;
+      await tx.$queryRaw`SELECT 1 FROM learning_progress WHERE student_user_id = ${caller.id}::uuid AND syllabus_item_id = ${item.id}::uuid FOR UPDATE`;
+      const previous = (await loadAttempts(tx, [block.id], [caller.id])).get(`${block.id}|${caller.id}`) ?? [];
+      const refusal = attemptRefusal(previous, block.attemptsAllowed);
+      if (refusal === 'exercise_done') throw exercisesError.exerciseDone(block.id);
+      if (refusal === 'attempts_exhausted') throw exercisesError.attemptsExhausted(block.id, block.attemptsAllowed ?? 0);
+      const attemptNo = (previous.at(-1)?.attemptNo ?? 0) + 1;
+      await tx.exerciseAttempt.create({
+        data: {
+          blockId: block.id,
+          studentUserId: caller.id,
+          attemptNo,
+          response: parsed.response as unknown as Prisma.InputJsonValue,
+          isCorrect,
+          pointsAwarded: isCorrect ? points : '0',
+          maxPoints: points,
+          snapshot: question as unknown as Prisma.InputJsonValue,
+        },
+        select: { id: true },
+      });
+
+      let completes = false;
+      if (duration !== null && block.isRequired && exerciseDone([...previous, { isCorrect }], block.attemptsAllowed)) {
+        const pending = await pendingExercisesOf(tx, item.id, caller.id);
+        const row = await tx.learningProgress.findUniqueOrThrow({
+          where: { studentUserId_syllabusItemId: { studentUserId: caller.id, syllabusItemId: item.id } },
+          select: { status: true, watchedSeconds: true },
+        });
+        if (pending.length === 0 && row.status !== 'completed' && (watchedPercentOf(row.watchedSeconds, duration) ?? 0) >= academy.completionPercent) {
+          await tx.learningProgress.update({
+            where: { studentUserId_syllabusItemId: { studentUserId: caller.id, syllabusItemId: item.id } },
+            data: { status: 'completed', completedAt: now, completionSource: 'playback' },
+          });
+          completes = true;
+        }
+      }
+      return { attemptNo, completes };
+    });
+
+    const certificate = outcome.completes ? await this.autoCertificates.awardIfComplete(caller.id, item.courseId) : null;
+    const attempts = (await loadAttempts(db, [block.id], [caller.id])).get(`${block.id}|${caller.id}`) ?? [];
+    const view = await this.courseView(db, caller.id, item.courseId);
+    const group = groupOf(view.groups, item.id);
+    const state = view.states.get(item.id) ?? (await this.itemState(db, caller.id, item));
+    return {
+      attempt: { attemptNo: outcome.attemptNo, isCorrect, pointsAwarded: isCorrect ? Number(points) : 0, maxPoints: Number(points) },
+      block: toLearnerBlock(block, attempts, caller.id)!,
+      pendingExercises: await pendingExercisesOf(db, item.id, caller.id),
+      progress: toItemProgress(state, item),
+      section: toCounts(progressOf(group?.items ?? [], view.states)),
+      unit: unitCountsOf(group, item.id, view.states),
+      course: toCounts(progressOf(view.published, view.states)),
+      completedNow: outcome.completes,
       certificate,
     };
   }

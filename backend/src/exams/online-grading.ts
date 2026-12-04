@@ -5,8 +5,11 @@
 // the release rules allow it and never computes a score.
 //
 //   - A response is typed JSON: `{ optionId }` for `single_choice`, `{ value }`
-//     for `true_false`. Anything else is malformed for that question — refused
-//     when it is saved, and worth nothing if it ever reached a grading.
+//     for `true_false`, and since TSK-089 `{ text }` / `{ order }` / `{ pairs }`
+//     for fill-in-the-blank, ordering and matching. Anything else is malformed
+//     for that question — refused when it is saved, and worth nothing if it ever
+//     reached a grading. The rules of every type live in ONE engine,
+//     questions/question-engine.ts, shared with the lesson exercises.
 //   - A correct answer earns the question's points in full; a wrong one and a
 //     question left unanswered earn 0. No negative marks, no partial credit.
 //   - Points are `numeric(6,2)` texts added as decimals (never floats); the
@@ -14,39 +17,25 @@
 //   - With several attempts the counted result is the highest score among the
 //     finished ones; on a tie the earliest attempt counts (D-R153).
 import { Prisma } from '../generated/prisma/client.js';
+import { isCorrectResponse as engineIsCorrect, parseResponse as engineParse } from '../questions/question-engine.js';
+import type { EngineResponse, ParsedResponse as EngineParsed, ResponseProblem as EngineProblem } from '../questions/question-engine.js';
 import type { QuestionSnapshot } from './exams.online.js';
 
-export type AnswerResponse = { optionId: string } | { value: boolean };
+export type AnswerResponse = EngineResponse;
 
 /** Why a response does not fit its question. */
-export type ResponseProblem = 'not_an_object' | 'option_required' | 'option_unknown' | 'value_required' | 'unexpected_field';
+export type ResponseProblem = EngineProblem;
 
-export type ParsedResponse = { ok: true; response: AnswerResponse } | { ok: false; problem: ResponseProblem };
+export type ParsedResponse = EngineParsed;
 
 /** Checks a response against the frozen question it answers. */
 export function parseResponse(snapshot: QuestionSnapshot, raw: unknown): ParsedResponse {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, problem: 'not_an_object' };
-  const record = raw as Record<string, unknown>;
-  const keys = Object.keys(record);
-  if (snapshot.type === 'single_choice') {
-    if (keys.some((key) => key !== 'optionId')) return { ok: false, problem: 'unexpected_field' };
-    if (typeof record['optionId'] !== 'string') return { ok: false, problem: 'option_required' };
-    if (!snapshot.options.some((option) => option.id === record['optionId'])) return { ok: false, problem: 'option_unknown' };
-    return { ok: true, response: { optionId: record['optionId'] } };
-  }
-  if (keys.some((key) => key !== 'value')) return { ok: false, problem: 'unexpected_field' };
-  if (typeof record['value'] !== 'boolean') return { ok: false, problem: 'value_required' };
-  return { ok: true, response: { value: record['value'] } };
+  return engineParse(snapshot, raw);
 }
 
 /** True when the response is the question's key. */
 export function isCorrectResponse(snapshot: QuestionSnapshot, response: AnswerResponse): boolean {
-  if (snapshot.type === 'single_choice') {
-    if (!('optionId' in response)) return false;
-    const chosen = snapshot.options.find((option) => option.id === response.optionId);
-    return chosen !== undefined && chosen.isCorrect;
-  }
-  return 'value' in response && snapshot.correctBoolean !== null && response.value === snapshot.correctBoolean;
+  return engineIsCorrect(snapshot, response);
 }
 
 export interface GradableQuestion {

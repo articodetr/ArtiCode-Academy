@@ -411,7 +411,7 @@ describe('CurriculumTab (MOD-20)', () => {
     fireEvent.click(within(dialog).getByText(ar.library.lessonBooks.save).closest('button')!)
 
     expect(await within(lessonsOf(levels()[1]!)[0]!).findByText(`${ar.library.lessonBooks.button} (1)`, undefined, SLOW)).toBeInTheDocument()
-    expect(puts(calls)).toEqual([{ method: 'PUT', url: itemBooksPath, body: { books: [{ bookId: makeAvailableBook().id, unit: null, pageFrom: null, pageTo: null, visibleToLearners: true }] } }])
+    expect(puts(calls)).toEqual([{ method: 'PUT', url: itemBooksPath, body: { books: [{ bookId: makeAvailableBook().id, unit: null, pageFrom: null, pageTo: null, visibleToLearners: true, instructions: null }] } }])
     expect(saveButton()).toBeDisabled()
   })
 

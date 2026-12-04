@@ -3,10 +3,14 @@
 //
 // An answer is the WHOLE answer of its question, in the shape the server
 // stores and returns it (`AttemptAnswerDto`): `optionId` for a `single_choice`
-// question, `value` for a `true_false` one, `null` while unanswered. Saving an
-// answer sends exactly that (API-278): `{ examQuestionId, optionId }`,
-// `{ examQuestionId, value }` — a JSON boolean — or, to clear it, an entry
-// with neither field.
+// question, `value` for a `true_false` one, and since TSK-089 `text` for
+// `fill_blank`, `order` (every item key) for `ordering` and `pairs` (every
+// item paired) for `matching` — `null` while unanswered. Saving an answer
+// sends exactly that (API-278): `{ examQuestionId, optionId }`,
+// `{ examQuestionId, value }` — a JSON boolean —, `{ examQuestionId, text }`,
+// `{ examQuestionId, order }`, `{ examQuestionId, pairs }`, or, to clear it, an
+// entry with none of them. An ordering not confirmed and a matching not whole
+// are no answer (questions/answer/answer.model.ts).
 //
 // Nothing here knows which answer is right: the page never computes, guesses
 // or fetches a key (SEC-R-24). No React, no i18next instance.
@@ -29,9 +33,41 @@ export function booleanAnswer(value: boolean): AttemptAnswer {
   return { optionId: null, value }
 }
 
-/** True when the answer names an option or a boolean. */
+/** The typed answer of a `fill_blank` question, when it holds more than spaces. */
+function typedOf(answer: AttemptAnswer): string | null {
+  return typeof answer.text === 'string' && answer.text.trim() !== '' ? answer.text : null
+}
+
+function orderOf(answer: AttemptAnswer): string[] | null {
+  return Array.isArray(answer.order) && answer.order.length > 0 ? answer.order : null
+}
+
+function pairsOf(answer: AttemptAnswer): Record<string, string> | null {
+  return answer.pairs && typeof answer.pairs === 'object' && Object.keys(answer.pairs).length > 0 ? answer.pairs : null
+}
+
+/** True when the answer names an option or a boolean, or holds a typed answer, an order or pairs (TSK-089). */
 export function isAnswered(answer: LocalAnswer | undefined): boolean {
-  return answer !== null && answer !== undefined && (answer.optionId !== null || answer.value !== null)
+  return answer !== null && answer !== undefined && (answer.optionId !== null || answer.value !== null || typedOf(answer) !== null || orderOf(answer) !== null || pairsOf(answer) !== null)
+}
+
+/** The answer of a `fill_blank` question. */
+export function textAnswer(text: string): AttemptAnswer {
+  return { optionId: null, value: null, text }
+}
+
+/** The answer of an `ordering` question: every item key, in the learner's order. */
+export function orderAnswer(order: readonly string[]): AttemptAnswer {
+  return { optionId: null, value: null, order: [...order] }
+}
+
+/** The answer of a `matching` question: every item key paired with a match key. */
+export function pairsAnswer(pairs: Readonly<Record<string, string>>): AttemptAnswer {
+  return { optionId: null, value: null, pairs: { ...pairs } }
+}
+
+function sortedPairs(pairs: Record<string, string> | null): string {
+  return pairs === null ? '' : JSON.stringify(Object.entries(pairs).sort(([a], [b]) => a.localeCompare(b)))
 }
 
 /** Two answers that would be saved as the same thing. */
@@ -39,13 +75,25 @@ export function sameAnswer(a: LocalAnswer | undefined, b: LocalAnswer | undefine
   const left = isAnswered(a) ? a! : null
   const right = isAnswered(b) ? b! : null
   if (left === null || right === null) return left === right
-  return left.optionId === right.optionId && left.value === right.value
+  return (
+    left.optionId === right.optionId &&
+    left.value === right.value &&
+    (typedOf(left) ?? '') === (typedOf(right) ?? '') &&
+    JSON.stringify(orderOf(left)) === JSON.stringify(orderOf(right)) &&
+    sortedPairs(pairsOf(left)) === sortedPairs(pairsOf(right))
+  )
 }
 
-/** One answer as API-278 takes it; with neither field it clears the question's answer. */
+/** One answer as API-278 takes it; with none of the fields it clears the question's answer. */
 export function entryOf(questionId: string, answer: LocalAnswer): AnswerEntry {
   if (answer !== null && answer.optionId !== null) return { examQuestionId: questionId, optionId: answer.optionId }
   if (answer !== null && answer.value !== null) return { examQuestionId: questionId, value: answer.value }
+  const text = answer === null ? null : typedOf(answer)
+  if (text !== null) return { examQuestionId: questionId, text }
+  const order = answer === null ? null : orderOf(answer)
+  if (order !== null) return { examQuestionId: questionId, order: [...order] }
+  const pairs = answer === null ? null : pairsOf(answer)
+  if (pairs !== null) return { examQuestionId: questionId, pairs: { ...pairs } }
   return { examQuestionId: questionId }
 }
 

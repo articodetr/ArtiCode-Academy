@@ -24,6 +24,7 @@ import { EXAMS_ENTITY_TYPE } from './exams.audit.js';
 import { planKeyCorrection, readSnapshot, windowStateOf } from './exams.online.js';
 import { isClassFrozenForExams, visibleExamsWhere } from './exams.policy.js';
 import { countedAttempt } from './online-grading.js';
+import { itemKey, shownResponse } from '../questions/question-engine.js';
 
 export const EXAM_CORRECTION_AUDIT_ACTIONS = {
   keyCorrected: 'exams.questions.key_corrected',
@@ -244,11 +245,19 @@ export class ExamAttemptsService {
             type: snapshot.type,
             prompt: snapshot.prompt,
             explanation: snapshot.explanation,
-            options: snapshot.options.map((option) => ({ id: option.id, text: option.text, isCorrect: option.isCorrect })),
+            imageUrl: snapshot.imageUrl ?? null,
+            // TSK-089: the opaque keys let the teacher's screen read an ordering or matching answer back to the options.
+            options: snapshot.options.map((option) => ({
+              id: option.id,
+              text: option.text,
+              isCorrect: option.isCorrect,
+              matchText: option.matchText ?? null,
+              imageUrl: option.imageUrl ?? null,
+              key: itemKey(option.id, 'left'),
+              matchKey: itemKey(option.id, 'right'),
+            })),
             correctAnswer: snapshot.correctBoolean,
-            answer: response
-              ? { optionId: typeof response['optionId'] === 'string' ? response['optionId'] : null, value: typeof response['value'] === 'boolean' ? response['value'] : null }
-              : null,
+            answer: response ? shownResponse(response) : null,
             isCorrect: finished ? answer?.isCorrect === true : null,
             pointsAwarded: finished ? (answer?.pointsAwarded ? Number(answer.pointsAwarded) : 0) : null,
           },

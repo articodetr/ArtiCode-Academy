@@ -56,6 +56,7 @@ export function makeLessonBook(overrides: Partial<LessonBook> = {}): LessonBook 
     pageFrom: 5,
     pageTo: 9,
     visibleToLearners: true,
+    instructions: null,
     url: 'https://drive.google.com/file/d/book-1/view',
     ...overrides,
   }

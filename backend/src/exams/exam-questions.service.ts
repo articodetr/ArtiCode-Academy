@@ -33,8 +33,9 @@ export const EXAM_QUESTION_LINK_SELECT = {
       prompt: true,
       explanation: true,
       correctBoolean: true,
+      imageUrl: true,
       bank: { select: { id: true, name: true } },
-      options: { orderBy: { sortOrder: 'asc' }, select: { id: true, text: true, isCorrect: true } },
+      options: { orderBy: { sortOrder: 'asc' }, select: { id: true, text: true, isCorrect: true, matchText: true, imageUrl: true } },
     },
   },
 } satisfies Prisma.ExamQuestionSelect;
@@ -79,7 +80,13 @@ function effectiveStatus(question: LinkRow['question']): QuestionStatusValue {
   const problems = questionProblems({
     type: question.type,
     status: 'ready',
-    options: question.options.map((option) => ({ text: readLocalizedText(option.text) ?? { ar: '' }, isCorrect: option.isCorrect })),
+    // TSK-089: the pair of a matching option and the image of a choice are part of its rules too.
+    options: question.options.map((option) => ({
+      text: readLocalizedText(option.text) ?? { ar: '' },
+      isCorrect: option.isCorrect,
+      matchText: readLocalizedText(option.matchText),
+      imageUrl: option.imageUrl,
+    })),
     correctAnswer: question.correctBoolean,
   });
   return problems.length === 0 ? 'ready' : 'draft';
@@ -114,7 +121,8 @@ export function toExamQuestionItem(link: ExamQuestionLinkRow): ExamQuestionItemD
       type: content.type,
       prompt: content.prompt,
       explanation: content.explanation,
-      options: content.options.map((option) => ({ id: option.id, text: option.text, isCorrect: option.isCorrect })),
+      imageUrl: content.imageUrl ?? null,
+      options: content.options.map((option) => ({ id: option.id, text: option.text, isCorrect: option.isCorrect, matchText: option.matchText ?? null, imageUrl: option.imageUrl ?? null })),
       correctAnswer: content.correctBoolean,
       status: frozen ? null : link.question.status,
     },

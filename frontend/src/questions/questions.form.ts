@@ -16,6 +16,12 @@
 // create body carries what was filled in, plus the points and the status the
 // save button names — neither is left to a server default. The smallest PATCH
 // is planned in questions.patch.ts. Pure; unit-tested in questions.form.test.ts.
+//
+// TSK-089 (local): the rows serve every type that has options — the choices of
+// a `single_choice` question (with an optional https picture each), the
+// accepted answers of a `fill_blank` one (all correct), the items of an
+// `ordering` one (their order is the key) and the pairs of a `matching` one (a
+// row's text and its `match` text). The prompt may carry an https picture.
 import { QUESTION_OPTIONS_MIN } from '../api/questionBanks'
 import type { CreateQuestionInput, Question, QuestionCreateStatus, QuestionDifficulty, QuestionOptionInput, QuestionProblem, QuestionStatus, QuestionType } from '../api/questionBanks'
 import { localizedOf } from '../courses/courses.form'
@@ -30,6 +36,12 @@ export interface OptionFormValues {
   textTr?: string
   /** The one row the radio marks as the key. */
   isCorrect?: boolean
+  /** TSK-089 — `matching`: the other side of the pair (Arabic, English, and a Turkish text kept with its row). */
+  matchAr?: string
+  matchEn?: string
+  matchTr?: string
+  /** TSK-089 — `single_choice`: an https picture of the option; blank = none. */
+  imageUrl?: string
 }
 
 /** The difficulty select: the three levels, or `none` for a question without one. */
@@ -53,6 +65,18 @@ export interface QuestionFormValues {
   options: OptionFormValues[]
   /** `true_false`: the key; null = not chosen yet. */
   correctAnswer: boolean | null
+  /** TSK-089: an https picture shown with the prompt; blank = none. */
+  imageUrl?: string
+}
+
+/** TSK-089: the types whose options carry the answer (every type but `true_false`). */
+export function hasOptions(type: QuestionType): boolean {
+  return type !== 'true_false'
+}
+
+/** The fewest rows the editor keeps for a type: one accepted answer, else two options. */
+export function minOptionRows(type: QuestionType): number {
+  return type === 'fill_blank' ? 1 : QUESTION_OPTIONS_MIN
 }
 
 /** The server's default when `points` is absent — the form shows it instead of leaving it to the server. */
@@ -80,17 +104,25 @@ export function newQuestionForm(): QuestionFormValues {
     tags: [],
     options: Array.from({ length: NEW_QUESTION_OPTION_ROWS }, emptyOption),
     correctAnswer: null,
+    imageUrl: '',
   }
 }
 
-/** Initial form values of a loaded question; a single-choice question always shows at least two rows. */
+/** Initial form values of a loaded question; a question with options always shows at least the rows its type needs. */
 export function questionFormValuesOf(question: Question): QuestionFormValues {
   const options: OptionFormValues[] = []
-  if (question.type === 'single_choice') {
+  if (hasOptions(question.type)) {
     for (const option of question.options) {
-      options.push({ textAr: option.text.ar, textEn: option.text.en ?? '', ...(option.text.tr ? { textTr: option.text.tr } : {}), isCorrect: option.isCorrect })
+      options.push({
+        textAr: option.text.ar,
+        textEn: option.text.en ?? '',
+        ...(option.text.tr ? { textTr: option.text.tr } : {}),
+        isCorrect: question.type === 'single_choice' && option.isCorrect,
+        ...(question.type === 'matching' ? { matchAr: option.matchText?.ar ?? '', matchEn: option.matchText?.en ?? '', ...(option.matchText?.tr ? { matchTr: option.matchText.tr } : {}) } : {}),
+        ...(question.type === 'single_choice' ? { imageUrl: option.imageUrl ?? '' } : {}),
+      })
     }
-    while (options.length < QUESTION_OPTIONS_MIN) options.push(emptyOption())
+    while (options.length < minOptionRows(question.type)) options.push(emptyOption())
   }
   return {
     type: question.type,
@@ -103,21 +135,33 @@ export function questionFormValuesOf(question: Question): QuestionFormValues {
     tags: [...question.tags],
     options,
     correctAnswer: question.type === 'true_false' ? question.correctAnswer : null,
+    imageUrl: question.imageUrl ?? '',
   }
 }
 
-/** A row nobody wrote in: no Arabic text, no English text, and not marked as the key. */
+/** A row nobody wrote in: no text on either side, no picture, and not marked as the key. */
 export function isBlankOption(row: OptionFormValues | undefined): boolean {
-  return text(row?.textAr) === '' && text(row?.textEn) === '' && row?.isCorrect !== true
+  return (
+    text(row?.textAr) === '' &&
+    text(row?.textEn) === '' &&
+    text(row?.matchAr) === '' &&
+    text(row?.matchEn) === '' &&
+    text(row?.imageUrl) === '' &&
+    row?.isCorrect !== true
+  )
 }
 
-/** Why a written row cannot be sent: an English text without its Arabic one, or the «correct» mark on a row without a text. */
-export type OptionRowIssue = 'optionArabicFirst' | 'correctOptionBlank'
+/**
+ * Why a written row cannot be sent: an English text without its Arabic one, the «correct» mark on a row without a
+ * text, or a pair side / a picture on a row without its text (TSK-089).
+ */
+export type OptionRowIssue = 'optionArabicFirst' | 'correctOptionBlank' | 'optionTextRequired'
 
 export function optionRowIssue(row: OptionFormValues | undefined): OptionRowIssue | null {
   if (text(row?.textAr) !== '') return null
   if (text(row?.textEn) !== '') return 'optionArabicFirst'
-  return row?.isCorrect === true ? 'correctOptionBlank' : null
+  if (row?.isCorrect === true) return 'correctOptionBlank'
+  return text(row?.matchAr) !== '' || text(row?.imageUrl) !== '' ? 'optionTextRequired' : null
 }
 
 /** The rows with only `index` marked as the key — a question has one correct option. */
@@ -125,18 +169,28 @@ export function markCorrectOption(rows: readonly OptionFormValues[], index: numb
   return rows.map((row, at) => ({ ...row, isCorrect: at === index }))
 }
 
-/** The options the rows spell, in display order: every row with an Arabic text. */
-export function optionsOf(rows: readonly (OptionFormValues | undefined)[] | undefined): OptionContent[] {
+/**
+ * The options the rows spell, in display order: every row with an Arabic text, as the server stores them for the type
+ * (toOptions() of questions.service.ts): a choice keeps its mark and picture; an accepted answer is always correct; an
+ * item or a pair never is (the order and the pairs are the key); only a pair has a `matchText`.
+ */
+export function optionsOf(rows: readonly (OptionFormValues | undefined)[] | undefined, type: QuestionType = 'single_choice'): OptionContent[] {
   return (rows ?? []).flatMap((row) => {
     const label = localizedOf(row?.textAr, row?.textEn, row?.textTr)
-    return label ? [{ text: label, isCorrect: row?.isCorrect === true }] : []
+    if (!label) return []
+    if (type === 'single_choice') {
+      const imageUrl = text(row?.imageUrl)
+      return [{ text: label, isCorrect: row?.isCorrect === true, ...(imageUrl ? { imageUrl } : {}) }]
+    }
+    if (type === 'matching') return [{ text: label, isCorrect: false, matchText: localizedOf(row?.matchAr, row?.matchEn, row?.matchTr) }]
+    return [{ text: label, isCorrect: type === 'fill_blank' }]
   })
 }
 
-/** The question as the rules see it, were it saved with `status`: the options of a single-choice question, the key of a true/false one. */
+/** The question as the rules see it, were it saved with `status`: its options by type, or the key of a true/false one. */
 export function questionContentOf(values: Pick<QuestionFormValues, 'type' | 'options' | 'correctAnswer'>, status: QuestionStatus): QuestionContent {
   if (values.type === 'true_false') return { type: 'true_false', status, options: [], correctAnswer: values.correctAnswer ?? null }
-  return { type: 'single_choice', status, options: optionsOf(values.options), correctAnswer: null }
+  return { type: values.type, status, options: optionsOf(values.options, values.type), correctAnswer: null }
 }
 
 /** What the server would refuse were the form saved with `status` (the mirror — questions.rules.ts); empty = it would pass. */
@@ -150,10 +204,21 @@ export function formProblems(values: Pick<QuestionFormValues, 'type' | 'options'
  */
 export type ProblemPlace = 'options' | 'answer' | 'form'
 
-const OPTIONS_PROBLEMS: ReadonlySet<QuestionProblem> = new Set(['options_too_many', 'multiple_correct_options', 'duplicate_options', 'options_too_few', 'correct_option_required'])
+const OPTIONS_PROBLEMS: ReadonlySet<QuestionProblem> = new Set([
+  'options_too_many',
+  'multiple_correct_options',
+  'duplicate_options',
+  'options_too_few',
+  'correct_option_required',
+  'answer_required',
+  'match_text_required',
+  'match_text_not_allowed',
+  'option_image_not_allowed',
+  'duplicate_matches',
+])
 
 export function problemPlaceOf(type: QuestionType, problem: QuestionProblem): ProblemPlace {
-  if (type === 'single_choice') return OPTIONS_PROBLEMS.has(problem) ? 'options' : 'form'
+  if (hasOptions(type)) return OPTIONS_PROBLEMS.has(problem) ? 'options' : 'form'
   return problem === 'correct_answer_required' ? 'answer' : 'form'
 }
 
@@ -178,13 +243,15 @@ export function buildCreateQuestionInput(values: QuestionFormValues, status: Que
   if (values.difficulty && values.difficulty !== NO_DIFFICULTY) input.difficulty = values.difficulty
   const tags = normalizeTags(values.tags ?? [])
   if (tags.length > 0) input.tags = tags
-  if (values.type === 'single_choice') {
-    // The whole ordered list, each option with its key as a JSON boolean.
-    const options: QuestionOptionInput[] = optionsOf(values.options)
+  if (hasOptions(values.type)) {
+    // The whole ordered list, each option with its key as a JSON boolean (and its pair or picture).
+    const options: QuestionOptionInput[] = optionsOf(values.options, values.type)
     if (options.length > 0) input.options = options
   } else if (typeof values.correctAnswer === 'boolean') {
     input.correctAnswer = values.correctAnswer
   }
+  const imageUrl = text(values.imageUrl)
+  if (imageUrl) input.imageUrl = imageUrl
   return input
 }
 
@@ -198,8 +265,9 @@ function workOf(values: Partial<QuestionFormValues>): string {
     points: values.points ?? null,
     difficulty: values.difficulty ?? NO_DIFFICULTY,
     tags: normalizeTags(values.tags ?? []),
-    options: (values.options ?? []).filter((row) => !isBlankOption(row)).map((row) => [text(row?.textAr), text(row?.textEn), row?.isCorrect === true]),
+    options: (values.options ?? []).filter((row) => !isBlankOption(row)).map((row) => [text(row?.textAr), text(row?.textEn), row?.isCorrect === true, text(row?.matchAr), text(row?.imageUrl)]),
     correctAnswer: values.correctAnswer ?? null,
+    imageUrl: text(values.imageUrl),
   })
 }
 

@@ -39,6 +39,10 @@ export interface ExamQuestionOption {
   id: string
   text: LocalizedLabel
   isCorrect: boolean
+  /** TSK-089: the right-hand side of a `matching` pair. */
+  matchText?: LocalizedLabel | null
+  /** TSK-089: the image of a `single_choice` option. */
+  imageUrl?: string | null
 }
 
 /** `ExamQuestionContentDto`: the bank's content in a draft, the frozen copy afterwards. */
@@ -46,7 +50,9 @@ export interface ExamQuestionContent {
   type: QuestionType
   prompt: LocalizedLabel
   explanation: LocalizedLabel | null
-  /** In display order; empty for a `true_false` question. */
+  /** TSK-089: an image shown with the question. */
+  imageUrl?: string | null
+  /** In display order (`ordering`: the correct order); empty for a `true_false` question. */
   options: ExamQuestionOption[]
   /** The key of a `true_false` question; null for `single_choice`. */
   correctAnswer: boolean | null

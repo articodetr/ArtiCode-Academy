@@ -234,6 +234,18 @@ export class TeacherAttemptOptionDto {
 
   @ApiProperty()
   isCorrect: boolean;
+
+  @ApiProperty({ type: () => OptionTextDto, nullable: true, description: 'TSK-089: the right-hand side of a `matching` pair' })
+  matchText: LocalizedText | null;
+
+  @ApiProperty({ type: String, nullable: true, description: 'TSK-089: the image of a `single_choice` option' })
+  imageUrl: string | null;
+
+  @ApiProperty({ example: '3f1c9a0b7d2e4c51', description: 'TSK-089: the opaque key an `ordering` or `matching` answer names for this option (its item / left side)' })
+  key: string;
+
+  @ApiProperty({ example: '9b0e17c25a4d3f60', description: 'TSK-089: the opaque key of the right side of a `matching` pair' })
+  matchKey: string;
 }
 
 export class TeacherAttemptQuestionDto {
@@ -255,7 +267,10 @@ export class TeacherAttemptQuestionDto {
   @ApiProperty({ type: () => QuestionTextDto, nullable: true })
   explanation: LocalizedText | null;
 
-  @ApiProperty({ type: [TeacherAttemptOptionDto] })
+  @ApiProperty({ type: String, nullable: true, description: 'TSK-089: an image shown with the question' })
+  imageUrl: string | null;
+
+  @ApiProperty({ type: [TeacherAttemptOptionDto], description: 'In the frozen order (`ordering`: the correct order)' })
   options: TeacherAttemptOptionDto[];
 
   @ApiProperty({ type: Boolean, nullable: true, description: 'The key of a `true_false` question' })

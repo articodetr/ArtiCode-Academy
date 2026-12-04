@@ -36,6 +36,8 @@ describe('newQuestionForm() and questionFormValuesOf()', () => {
       tags: [],
       options: [emptyOption(), emptyOption(), emptyOption(), emptyOption()],
       correctAnswer: null,
+      // TSK-089 (local): the question's picture, an https link or empty.
+      imageUrl: '',
     })
     // Each row is its own object: editing one never touches another.
     expect(values.options[0]).not.toBe(values.options[1])
@@ -52,17 +54,18 @@ describe('newQuestionForm() and questionFormValuesOf()', () => {
       difficulty: 'easy',
       tags: ['python', 'حساب'],
       options: [
-        { textAr: '4', textEn: '', isCorrect: false },
-        { textAr: '5', textEn: '', isCorrect: true },
-        { textAr: '6', textEn: '', textTr: 'altı', isCorrect: false },
-        { textAr: '23', textEn: '', isCorrect: false },
+        { textAr: '4', textEn: '', isCorrect: false, imageUrl: '' },
+        { textAr: '5', textEn: '', isCorrect: true, imageUrl: '' },
+        { textAr: '6', textEn: '', textTr: 'altı', isCorrect: false, imageUrl: '' },
+        { textAr: '23', textEn: '', isCorrect: false, imageUrl: '' },
       ],
       correctAnswer: null,
+      imageUrl: '',
     })
   })
 
   it('always shows at least two rows of a single-choice question, and none of a true/false one', () => {
-    expect(questionFormValuesOf(makeDraftQuestion()).options).toEqual([{ textAr: 'for', textEn: '', isCorrect: false }, emptyOption()])
+    expect(questionFormValuesOf(makeDraftQuestion()).options).toEqual([{ textAr: 'for', textEn: '', isCorrect: false, imageUrl: '' }, emptyOption()])
     expect(questionFormValuesOf(makeDraftQuestion({ options: [] })).options).toEqual([emptyOption(), emptyOption()])
     const trueFalse = questionFormValuesOf(makeTrueFalseQuestion())
     expect(trueFalse.options).toEqual([])

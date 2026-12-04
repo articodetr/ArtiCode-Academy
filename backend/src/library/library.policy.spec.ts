@@ -77,7 +77,7 @@ describe('the links of a book (TEST-381)', () => {
 });
 
 describe('the books of a lesson (TEST-381)', () => {
-  const ref = (over: Partial<LessonBookRef> = {}): LessonBookRef => ({ bookId: 'book-1', unit: null, pageFrom: null, pageTo: null, visibleToLearners: true, ...over });
+  const ref = (over: Partial<LessonBookRef> = {}): LessonBookRef => ({ bookId: 'book-1', unit: null, pageFrom: null, pageTo: null, visibleToLearners: true, instructions: null, ...over });
 
   it('refuses a last page without a first one, or before it, and more than ten books', () => {
     expect(lessonBookProblems([ref(), ref({ pageFrom: 3, pageTo: 3 }), ref({ pageFrom: 3 })])).toEqual([]);
@@ -101,6 +101,9 @@ describe('the books of a lesson (TEST-381)', () => {
     expect(sameLessonBooks([ref()], [ref()])).toBe(true);
     expect(sameLessonBooks([ref(), ref({ bookId: 'book-2' })], [ref({ bookId: 'book-2' }), ref()])).toBe(false);
     expect(sameLessonBooks([ref()], [ref({ visibleToLearners: false })])).toBe(false);
+    // TSK-090 (local): the reading instructions are part of the stored state.
+    expect(sameLessonBooks([ref({ instructions: 'اقرأ الآيات' })], [ref({ instructions: 'اقرأ الآيات' })])).toBe(true);
+    expect(sameLessonBooks([ref()], [ref({ instructions: 'اقرأ الآيات' })])).toBe(false);
     expect(sameLessonBooks([ref()], [])).toBe(false);
   });
 });

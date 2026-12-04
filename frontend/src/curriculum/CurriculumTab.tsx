@@ -51,6 +51,7 @@ import {
   replaceCurriculum,
 } from '../api/curriculum'
 import type { Curriculum, CurriculumItem, CurriculumSection } from '../api/curriculum'
+import type { LocalizedLabel } from '../api/users'
 import { useLocalized } from '../i18n/useLocalized'
 import { localizedOf } from '../courses/courses.form'
 import { localizedLabel } from '../users/users.format'
@@ -96,6 +97,7 @@ import {
 } from './curriculum.plan'
 import type { CurriculumDraft, DraftProblem, LessonDraft, LessonPatch, LevelDraft, LevelPatch, UnitDraft, UnitPatch } from './curriculum.plan'
 import { LessonBooksModal } from '../library/LessonBooksModal'
+import { LessonBlocksModal } from '../lessonBlocks/LessonBlocksModal'
 import { LessonContentModal } from './LessonContentModal'
 
 interface CurriculumTabProps {
@@ -104,11 +106,13 @@ interface CurriculumTabProps {
   onUnsavedChange?: (unsaved: boolean) => void
   /** MOD-22: the course is the curriculum of a school subject — each saved lesson offers its library books (API-360/361). */
   withBooks?: boolean
+  /** TSK-089: the course's name, for the bank a lesson exercise's new question is kept in (the code when absent). */
+  courseName?: LocalizedLabel
 }
 
 type Notice = { type: 'error' | 'warning'; text: string }
 
-export function CurriculumTab({ courseId, onUnsavedChange, withBooks = false }: CurriculumTabProps) {
+export function CurriculumTab({ courseId, onUnsavedChange, withBooks = false, courseName }: CurriculumTabProps) {
   const { t } = useTranslation()
   const { message } = App.useApp()
   const [saved, setSaved] = useState<Curriculum | null>(null)
@@ -123,6 +127,8 @@ export function CurriculumTab({ courseId, onUnsavedChange, withBooks = false }: 
   const [contentItem, setContentItem] = useState<{ item: CurriculumItem; title: string } | null>(null)
   // MOD-22: the lesson whose books are being chosen (API-360/361).
   const [booksItem, setBooksItem] = useState<{ item: CurriculumItem; title: string } | null>(null)
+  // TSK-089: the lesson whose elements and exercises are open.
+  const [blocksItem, setBlocksItem] = useState<{ item: CurriculumItem; title: string } | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -237,6 +243,7 @@ export function CurriculumTab({ courseId, onUnsavedChange, withBooks = false }: 
         onDiscard={discard}
         onOpenContent={(item, title) => setContentItem({ item, title })}
         onOpenBooks={withBooks ? (item, title) => setBooksItem({ item, title }) : undefined}
+        onOpenBlocks={(item, title) => setBlocksItem({ item, title })}
       />
       {contentItem ? (
         <LessonContentModal
@@ -263,6 +270,17 @@ export function CurriculumTab({ courseId, onUnsavedChange, withBooks = false }: 
             setBooksItem(null)
           }}
           onClose={() => setBooksItem(null)}
+        />
+      ) : null}
+      {blocksItem ? (
+        <LessonBlocksModal
+          // Mounted per session (KI-049).
+          key={blocksItem.item.id}
+          courseId={courseId}
+          course={{ id: courseId, code: saved.courseCode, name: courseName ?? { ar: saved.courseCode } }}
+          itemId={blocksItem.item.id}
+          title={blocksItem.title}
+          onClose={() => setBlocksItem(null)}
         />
       ) : null}
     </>
@@ -395,9 +413,11 @@ interface CurriculumEditorProps {
   onDiscard: () => void
   onOpenContent: (item: CurriculumItem, title: string) => void
   onOpenBooks: ((item: CurriculumItem, title: string) => void) | undefined
+  /** TSK-089: a saved lesson's elements and exercises. */
+  onOpenBlocks: (item: CurriculumItem, title: string) => void
 }
 
-function CurriculumEditor({ saved, draft, unsaved, saving, showErrors, refused, notice, onNoticeClose, edit, onSave, onDiscard, onOpenContent, onOpenBooks }: CurriculumEditorProps) {
+function CurriculumEditor({ saved, draft, unsaved, saving, showErrors, refused, notice, onNoticeClose, edit, onSave, onDiscard, onOpenContent, onOpenBooks, onOpenBlocks }: CurriculumEditorProps) {
   const { t } = useTranslation()
   const { language } = useLocalized()
   const { token } = theme.useToken()
@@ -453,6 +473,7 @@ function CurriculumEditor({ saved, draft, unsaved, saving, showErrors, refused, 
         onRemove={() => edit((current) => removeLesson(current, lesson.key))}
         onOpenContent={item ? () => onOpenContent(item, localizedLabel(localizedOf(lesson.titleAr, lesson.titleEn) ?? item.title, language)) : undefined}
         onOpenBooks={item && onOpenBooks ? () => onOpenBooks(item, localizedLabel(localizedOf(lesson.titleAr, lesson.titleEn) ?? item.title, language)) : undefined}
+        onOpenBlocks={item ? () => onOpenBlocks(item, localizedLabel(localizedOf(lesson.titleAr, lesson.titleEn) ?? item.title, language)) : undefined}
       />
     )
   }
@@ -847,9 +868,11 @@ interface LessonEditorProps {
   onOpenContent: (() => void) | undefined
   /** MOD-22: present for a saved lesson only — the books it is taught from. */
   onOpenBooks: (() => void) | undefined
+  /** TSK-089: present for a saved lesson only — its elements and exercises. */
+  onOpenBlocks: (() => void) | undefined
 }
 
-function LessonEditor({ lesson, item, number, first, last, groupKey, moveTargets, blocked, refused, problemText, onChange, onMove, onMoveTo, onRemove, onOpenContent, onOpenBooks }: LessonEditorProps) {
+function LessonEditor({ lesson, item, number, first, last, groupKey, moveTargets, blocked, refused, problemText, onChange, onMove, onMoveTo, onRemove, onOpenContent, onOpenBooks, onOpenBlocks }: LessonEditorProps) {
   const { t } = useTranslation()
   const { token } = theme.useToken()
   const id = (name: string) => `curriculum-${lesson.key}-${name}`
@@ -897,6 +920,11 @@ function LessonEditor({ lesson, item, number, first, last, groupKey, moveTargets
         </Space>
         <Space size={4} wrap>
           {onOpenContent ? contentButton : <Tooltip title={t('curriculum.lesson.contentNeedsSave')}>{contentButton}</Tooltip>}
+          {onOpenBlocks ? (
+            <Button size="small" icon={<AppstoreAddOutlined />} onClick={onOpenBlocks}>
+              {t('exercises.editor.button')}
+            </Button>
+          ) : null}
           {onOpenBooks ? (
             <Button size="small" icon={<BookOutlined />} onClick={onOpenBooks}>
               {t('library.lessonBooks.button')}

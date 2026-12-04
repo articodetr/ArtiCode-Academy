@@ -45,6 +45,8 @@ describe('examQuestions.view — the preview a learner would see', () => {
       points: 4,
       type: 'single_choice',
       prompt: power!.question.prompt,
+      // TSK-089: the ordering/matching shape — none for a single-choice question.
+      shape: null,
       choices: [
         { value: POWER_OPTION_IDS[0], text: { ar: '6' }, answer: null },
         { value: POWER_OPTION_IDS[1], text: { ar: '8' }, answer: null },

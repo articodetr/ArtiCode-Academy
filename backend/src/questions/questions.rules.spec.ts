@@ -56,6 +56,39 @@ describe('questionProblems()', () => {
     expect(hasDuplicateOptions([option('خمسة', false, 'Five'), option('ستة', false, 'Five')])).toBe(false);
     expect(hasDuplicateOptions([])).toBe(false);
   });
+
+  // TEST-392 (local, provisional — TSK-089): the rules of the three new types and of the images.
+  const pair = (ar: string, match: string | null): OptionContent => ({ text: { ar }, isCorrect: false, matchText: match === null ? null : { ar: match } });
+  const of = (type: QuestionContent['type'], options: OptionContent[], over: Partial<QuestionContent> = {}): QuestionContent => ({ type, status: 'ready', options, correctAnswer: null, ...over });
+
+  it('gives a fill-in-the-blank question its accepted answers, compared as a learner would type them', () => {
+    expect(questionProblems(of('fill_blank', [option('أَحَدٌ', true)]))).toEqual([]);
+    expect(questionProblems(of('fill_blank', []))).toEqual(['answer_required']);
+    expect(questionProblems(of('fill_blank', [], { status: 'draft' }))).toEqual([]);
+    // «أَحَدٌ» and «احد» are the same answer once normalized.
+    expect(questionProblems(of('fill_blank', [option('أَحَدٌ', true), option('احد', true)]))).toEqual(['duplicate_options']);
+    expect(questionProblems(of('fill_blank', [option('احد', true)], { correctAnswer: true }))).toEqual(['correct_answer_not_allowed']);
+  });
+
+  it('wants two or more items of an ordering question, each once', () => {
+    expect(questionProblems(of('ordering', [option('الإخلاص'), option('الفلق'), option('الناس')]))).toEqual([]);
+    expect(questionProblems(of('ordering', [option('الإخلاص')]))).toEqual(['options_too_few']);
+    expect(questionProblems(of('ordering', [option('الفلق'), option(' الفلق ')]))).toEqual(['duplicate_options']);
+  });
+
+  it('wants every pair of a matching question complete, each side once', () => {
+    expect(questionProblems(of('matching', [pair('الفاتحة', '7'), pair('الإخلاص', '4')]))).toEqual([]);
+    expect(questionProblems(of('matching', [pair('الفاتحة', '7'), pair('الإخلاص', null)]))).toEqual(['match_text_required']);
+    expect(questionProblems(of('matching', [pair('الفاتحة', '7'), pair('الإخلاص', null)], { status: 'draft' }))).toEqual([]);
+    expect(questionProblems(of('matching', [pair('الفاتحة', '7'), pair('الإخلاص', '7')]))).toEqual(['duplicate_matches']);
+    expect(questionProblems(of('single_choice', [pair('أ', '1'), option('ب', true)]))).toEqual(['match_text_not_allowed']);
+  });
+
+  it('allows an option image on a single-choice question only', () => {
+    const pictured: OptionContent = { text: { ar: 'سبع' }, isCorrect: true, imageUrl: 'https://example.org/7.png' };
+    expect(questionProblems(choice({ options: [pictured, option('خمس')] }))).toEqual([]);
+    expect(questionProblems(of('ordering', [{ ...pictured, isCorrect: false }, option('خمس')]))).toEqual(['option_image_not_allowed']);
+  });
 });
 
 describe('normalizeTags()', () => {
@@ -84,6 +117,7 @@ describe('planQuestionUpdate()', () => {
     tags: ['math'],
     options: [option('4'), option('5', true)],
     correctAnswer: null,
+    imageUrl: null,
   };
 
   it('plans nothing for the same values, however they are spelled', () => {

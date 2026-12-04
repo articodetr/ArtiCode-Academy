@@ -25,6 +25,7 @@ function refOf(input: LessonBookInputDto): LessonBookRef {
     pageFrom: input.pageFrom ?? null,
     pageTo: input.pageTo ?? null,
     visibleToLearners: input.visibleToLearners ?? true,
+    instructions: input.instructions ?? null,
   };
 }
 
@@ -74,6 +75,7 @@ export class LessonBooksService {
         pageFrom: row.pageFrom,
         pageTo: row.pageTo,
         visibleToLearners: row.visibleToLearners,
+        instructions: row.instructions,
       }));
       const kept = new Set(currentRefs.map((ref) => ref.bookId));
 

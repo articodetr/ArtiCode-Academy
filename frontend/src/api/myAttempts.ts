@@ -40,6 +40,15 @@ export interface AttemptOption {
   /** What an answer names as `optionId`. */
   id: string
   text: LocalizedLabel
+  /** TSK-089: an image shown with the option. */
+  imageUrl: string | null
+}
+
+/** TSK-089 `AttemptItemDto`: an item of an `ordering` question, or one side of a `matching` pair, under an opaque key. */
+export interface AttemptItem {
+  /** What an answer names in `order` or `pairs` — never an option id. */
+  key: string
+  text: LocalizedLabel
 }
 
 /** `AttemptReviewDto`: the grading and the key of one question — only once released (D-R157). */
@@ -51,6 +60,12 @@ export interface AttemptReview {
   correctOptionId: string | null
   /** The correct answer of a `true_false` question. */
   correctAnswer: boolean | null
+  /** TSK-089: the accepted answers of a `fill_blank` question. */
+  acceptedAnswers: LocalizedLabel[] | null
+  /** TSK-089: the item keys of an `ordering` question in their correct order. */
+  correctOrder: string[] | null
+  /** TSK-089: the correct pairs of a `matching` question (item key → match key). */
+  correctPairs: Record<string, string> | null
   explanation: LocalizedLabel | null
 }
 
@@ -62,8 +77,14 @@ export interface AttemptQuestion {
   points: number
   type: QuestionType
   prompt: LocalizedLabel
-  /** In display order; empty for a `true_false` question. */
+  /** TSK-089: an image shown with the question. */
+  imageUrl: string | null
+  /** A `single_choice` question's options in display order, WITHOUT the key; empty for every other type. */
   options: AttemptOption[]
+  /** TSK-089: `ordering` — the items shuffled; `matching` — the left sides shuffled; empty otherwise. */
+  items: AttemptItem[]
+  /** TSK-089: `matching` — the right sides shuffled; empty otherwise. */
+  matches: AttemptItem[]
   /** The learner's saved answer; null while unanswered. */
   answer: AttemptAnswer | null
   /** Null unless `reviewReleased` and the attempt is finished. */
@@ -154,6 +175,12 @@ export interface AnswerEntry {
   optionId?: string | null
   /** For a `true_false` question (a JSON boolean). */
   value?: boolean | null
+  /** TSK-089: for a `fill_blank` question (at most 500 characters; the server normalises it). */
+  text?: string | null
+  /** TSK-089: for an `ordering` question — every `items[].key`, in the learner's order. */
+  order?: string[] | null
+  /** TSK-089: for a `matching` question — `items[].key` → `matches[].key`, every item paired once. */
+  pairs?: Record<string, string> | null
 }
 
 /** `SaveAnswersResultDto` (API-278). */

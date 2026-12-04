@@ -17,7 +17,9 @@ import { AuthThrottlerGuard } from '../auth/auth-throttler.guard.js';
 import { AuthErrorDto } from '../auth/auth.dto.js';
 import { CurrentUser } from '../auth/decorators.js';
 import type { AuthPrincipal } from '../auth/principal.js';
+import { ExerciseAttemptDto } from '../exercises/exercises.dto.js';
 import {
+  ExerciseAttemptResultDto,
   LearningCompleteResultDto,
   LearningItemDto,
   LearningPlaybackResultDto,
@@ -152,9 +154,40 @@ export class MyLearningController {
   @ApiBadRequestResponse({ description: 'Validation failed (`itemId` is not a uuid)' })
   @ApiForbiddenResponse({ description: `${NOT_ENROLLED}; ${LEVEL_NOT_OPEN}; origin_forbidden` })
   @ApiNotFoundResponse({ description: 'lesson_not_found' })
-  @ApiConflictResponse({ description: 'completion_by_playback { thresholdPercent } — the medium completes it | completion_by_attendance — a live lesson completes by attending a session' })
+  @ApiConflictResponse({
+    description:
+      'completion_by_playback { thresholdPercent } — the medium completes it | completion_by_attendance — a live lesson completes by attending a session | exercises_pending { blockIds } — TSK-089: a required exercise is not done yet',
+  })
   @ApiTooManyRequestsResponse({ type: AuthErrorDto, description: 'rate_limited' })
   complete(@Param('itemId', new ParseUUIDPipe()) itemId: string, @CurrentUser() caller: AuthPrincipal): Promise<LearningCompleteResultDto> {
     return this.learning.complete(itemId, caller);
+  }
+
+  @Post('items/:itemId/blocks/:blockId/attempts')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AuthThrottlerGuard)
+  @Throttle(LEARNER_WRITE_LIMIT)
+  @ApiParam({ name: 'itemId', format: 'uuid' })
+  @ApiParam({ name: 'blockId', format: 'uuid', description: 'An exercise of the lesson' })
+  @ApiOperation({
+    summary: 'Answer an exercise of a lesson (API-380)',
+    description:
+      'TSK-089 (local): the server grades `response` (one of `{ optionId }`, `{ value }`, `{ text }`, `{ order }`, `{ pairs }` — the keys the lesson shows) and keeps the attempt with a copy of the question. ' +
+      'Answers the outcome, the exercise as the learner sees it now (its key once its rule allows it), the required exercises still pending and the progress; a medium that was played enough completes the lesson with its last required exercise. ' +
+      'By ownership; no audit event (D-R139).',
+  })
+  @ApiOkResponse({ type: ExerciseAttemptResultDto })
+  @ApiBadRequestResponse({ description: 'Validation failed | exercise_response_invalid { problem }' })
+  @ApiForbiddenResponse({ description: `${NOT_ENROLLED}; ${LEVEL_NOT_OPEN}; origin_forbidden` })
+  @ApiNotFoundResponse({ description: 'lesson_not_found | exercise_not_found { blockId }' })
+  @ApiConflictResponse({ description: 'exercise_done { blockId } | exercise_attempts_exhausted { blockId, attemptsAllowed }' })
+  @ApiTooManyRequestsResponse({ type: AuthErrorDto, description: 'rate_limited' })
+  attemptExercise(
+    @Param('itemId', new ParseUUIDPipe()) itemId: string,
+    @Param('blockId', new ParseUUIDPipe()) blockId: string,
+    @Body() body: ExerciseAttemptDto,
+    @CurrentUser() caller: AuthPrincipal,
+  ): Promise<ExerciseAttemptResultDto> {
+    return this.learning.attemptExercise(itemId, blockId, body, caller);
   }
 }

@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next'
 import type { ExamQuestionItem } from '../api/examQuestions'
 import { useLocalized } from '../i18n/useLocalized'
 import { localizedLabel } from '../users/users.format'
+import { QuestionAnswerInput } from '../questions/answer/QuestionAnswerInput'
 import { previewQuestionsOf } from './examQuestions.view'
 
 interface ExamPreviewModalProps {
@@ -56,17 +57,23 @@ export function ExamPreviewModal({ title, items, onClose }: ExamPreviewModalProp
                 <div id={promptId} dir="auto" style={{ fontWeight: 600, whiteSpace: 'pre-wrap', margin: '8px 0' }}>
                   {localizedLabel(question.prompt, language)}
                 </div>
-                <Radio.Group
-                  // One group per question: a shared generated name would make the whole preview one group.
-                  name={`exam-preview-${question.id}`}
-                  orientation="vertical"
-                  disabled
-                  aria-labelledby={promptId}
-                  options={question.choices.map((choice) => ({
-                    value: choice.value,
-                    label: choice.text ? localizedLabel(choice.text, language) : t(`examOnline.answers.${choice.answer}`),
-                  }))}
-                />
+                {question.shape ? (
+                  // TSK-089: the shared controls, disabled — the items and matches scrambled, no key.
+                  <QuestionAnswerInput question={question.shape} answer={null} onChange={() => undefined} disabled name={`exam-preview-${question.id}`} labelledBy={promptId} />
+                ) : null}
+                {question.shape ? null : (
+                  <Radio.Group
+                    // One group per question: a shared generated name would make the whole preview one group.
+                    name={`exam-preview-${question.id}`}
+                    orientation="vertical"
+                    disabled
+                    aria-labelledby={promptId}
+                    options={question.choices.map((choice) => ({
+                      value: choice.value,
+                      label: choice.text ? localizedLabel(choice.text, language) : t(`examOnline.answers.${choice.answer}`),
+                    }))}
+                  />
+                )}
               </section>
             )
           })}

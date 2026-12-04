@@ -23,6 +23,10 @@ import { useTranslation } from 'react-i18next'
 import type { ExamAttemptDetail as AttemptDetail, TeacherAttemptQuestion } from '../api/examAttempts'
 import { formatZonedDateTime } from '../assignments/assignments.format'
 import { useLocalized } from '../i18n/useLocalized'
+import { AnswerKeyView } from '../questions/answer/AnswerKeyView'
+import { QuestionImage } from '../questions/answer/QuestionAnswerInput'
+import { isEngineOnlyType, keyOf, shapeOf } from '../questions/answer/answer.present'
+import { draftOfShown } from '../questions/answer/answer.model'
 import { localizedLabel } from '../users/users.format'
 import { describeAttemptsFailure, failureMessage, isAttemptsFailure } from './examAttempts.errors'
 import { useExamAttempt } from './examAttempts.hooks'
@@ -215,7 +219,12 @@ function QuestionCard({ question }: { question: TeacherAttemptQuestion }) {
       <div dir="auto" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontWeight: 600, marginBottom: 8 }}>
         {localizedLabel(question.prompt, language)}
       </div>
-      <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <QuestionImage url={question.imageUrl} alt={t('exercises.answer.imageAlt')} />
+      {isEngineOnlyType(question.type) ? (
+        // TSK-089: the student's answer beside the key of the frozen copy, as the shared view shows it.
+        <AnswerKeyView question={shapeOf(question)} answer={draftOfShown(question.answer)} answerKey={keyOf(question)} withExplanation={false} />
+      ) : null}
+      <ul hidden={isEngineOnlyType(question.type)} style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {shownOptionsOf(question).map((option) => (
           <li
             key={option.key}

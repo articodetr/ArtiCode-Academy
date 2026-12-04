@@ -17,6 +17,8 @@ import { RESULT_FEEDBACK_MAX_LENGTH, RESULTS_BATCH_MAX, RecordExamResultsDto } f
 import { EXAM_SCORE_LIMIT } from '../src/exams/exams.dto.js';
 import { CURRICULUM_SECTIONS_MAX, ReplaceCurriculumDto, ReplaceLessonContentDto } from '../src/learning/curriculum.dto.js';
 import { RESOURCES_MAX, SHORT_TEXT_MAX, TEXT_BODY_MAX, URL_MAX } from '../src/learning/learning.content.js';
+import { ReplaceLessonBlocksDto } from '../src/exercises/exercises.dto.js';
+import { LESSON_BLOCKS_MAX } from '../src/exercises/exercises.policy.js';
 import { LOCALIZED_TEXT_MAX_LENGTH } from '../src/roles/roles.dto.js';
 
 @Controller('courses/:id/syllabus')
@@ -58,6 +60,12 @@ class CurriculumProbeController {
   content(@Body() body: ReplaceLessonContentDto): { resources: number } {
     return { resources: body.resources.length };
   }
+
+  // TSK-089 (local — API-378): PUT /courses/:id/curriculum/items/:itemId/blocks with the real ReplaceLessonBlocksDto.
+  @Put('items/:itemId/blocks')
+  blocks(@Body() body: ReplaceLessonBlocksDto): { blocks: number } {
+    return { blocks: body.blocks.length };
+  }
 }
 
 @Controller('probe')
@@ -79,6 +87,7 @@ const ATTENDANCE_PATH = `/api/lessons/${randomUUID()}/attendance`;
 const RESULTS_PATH = `/api/exams/${randomUUID()}/results`;
 const CURRICULUM_PATH = `/api/courses/${randomUUID()}/curriculum`;
 const CONTENT_PATH = `${CURRICULUM_PATH}/items/${randomUUID()}/content`;
+const BLOCKS_PATH = `${CURRICULUM_PATH}/items/${randomUUID()}/blocks`;
 
 /** The largest curriculum the DTO accepts: 50 levels and 200 lessons with Arabic, English and Turkish text (two-byte letters for ar and tr). */
 function largestCurriculum(): { sections: unknown[] } {
@@ -103,6 +112,14 @@ function largestContent(): Record<string, unknown> {
     kind: 'text',
     content: { body: text(TEXT_BODY_MAX) },
     resources: Array.from({ length: RESOURCES_MAX }, () => ({ title: text(SHORT_TEXT_MAX), url: `https://${'a'.repeat(URL_MAX - 8)}` })),
+  };
+}
+
+/** The largest elements list of a lesson (TSK-089): 30 text elements with the longest body and heading in three-byte letters. */
+function largestBlocks(): { blocks: unknown[] } {
+  const text = (length: number) => ({ ar: '漢'.repeat(length), en: '漢'.repeat(length), tr: '漢'.repeat(length) });
+  return {
+    blocks: Array.from({ length: LESSON_BLOCKS_MAX }, () => ({ id: randomUUID(), kind: 'text', title: text(LOCALIZED_TEXT_MAX_LENGTH), content: { body: text(TEXT_BODY_MAX) } })),
   };
 }
 
@@ -254,5 +271,20 @@ describe('JSON body limits (KI-050, TEST-064)', () => {
     await api().post(CONTENT_PATH).send(content).expect(413);
     await api().put('/api/probe').send(content).expect(413);
     await api().put(CONTENT_PATH).send({ kind: 'text', content: null, resources: [], pad: 'x'.repeat(200 * KB) }).expect(413);
+  });
+
+  it('TSK-089 (local): the largest elements list of a lesson is above 2 MB and below 2.5 MB, PUT …/items/:itemId/blocks reads and validates it, every other route and method keeps its limit', async () => {
+    const blocks = largestBlocks();
+    const blocksBytes = Buffer.byteLength(JSON.stringify(blocks));
+    expect(blocksBytes).toBeGreaterThan(2 * KB * KB);
+    expect(blocksBytes).toBeLessThan(2500 * KB);
+    const res = await api().put(BLOCKS_PATH).send(blocks).expect(200);
+    expect(res.body).toEqual({ blocks: LESSON_BLOCKS_MAX });
+    await api().post(BLOCKS_PATH).send(blocks).expect(413);
+    await api().put('/api/probe').send(blocks).expect(413);
+    await api().put(CONTENT_PATH).send(blocks).expect(413); // above the content route's 192 KB
+    await api().put(BLOCKS_PATH).send({ blocks: [], pad: 'x'.repeat(2600 * KB) }).expect(413);
+    // The DTO itself refuses a 31st element.
+    await api().put(BLOCKS_PATH).send({ blocks: [...blocks.blocks, { kind: 'text', content: { body: { ar: 'نص' } } }] }).expect(400);
   });
 });

@@ -180,6 +180,9 @@ export const examOnline: typeof arExamOnline = {
   types: {
     single_choice: 'Multiple choice',
     true_false: 'True or false',
+    fill_blank: 'Fill in the blank',
+    ordering: 'Ordering',
+    matching: 'Matching',
   },
   questionStatus: {
     draft: 'Draft',

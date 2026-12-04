@@ -173,6 +173,8 @@ export interface LessonBook {
   pageFrom: number | null
   pageTo: number | null
   visibleToLearners: boolean
+  /** TSK-090 (local): the teacher's reading instructions for this part; null = none. */
+  instructions: string | null
   url: string | null
 }
 
@@ -182,7 +184,12 @@ export interface LessonBookInput {
   pageFrom?: number | null
   pageTo?: number | null
   visibleToLearners?: boolean
+  /** TSK-090 (local): blank or null = none; at most LESSON_BOOK_INSTRUCTIONS_MAX characters. */
+  instructions?: string | null
 }
+
+/** TSK-090 (local): mirrors LESSON_BOOK_INSTRUCTIONS_MAX of backend/src/library/library.policy.ts — keep in sync. */
+export const LESSON_BOOK_INSTRUCTIONS_MAX = 1000
 
 /** One book of a lesson as a learner sees it (API-231): a published book shown to learners. */
 export interface LearningItemBook {
@@ -192,6 +199,8 @@ export interface LearningItemBook {
   unit: string | null
   pageFrom: number | null
   pageTo: number | null
+  /** TSK-090 (local): the teacher's reading instructions; null = none. */
+  instructions: string | null
   url: string | null
 }
 

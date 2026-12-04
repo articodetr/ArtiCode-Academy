@@ -14,7 +14,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAcademy } from '../../academy/useAcademy'
 import { completeLearningItem } from '../../api/learning'
-import type { ItemProgress, LearningCertificate, LearningNeighbor, LearningWorkspace, MyLearningCourse, PlaybackResult } from '../../api/learning'
+import type { ExerciseAttemptResult, ItemProgress, LearningCertificate, LearningNeighbor, LearningWorkspace, MyLearningCourse, PlaybackResult } from '../../api/learning'
 import { academyTimeZoneOf } from '../../common/timeZone'
 import { directionOf } from '../../i18n/language'
 import { useLocalized } from '../../i18n/useLocalized'
@@ -64,7 +64,7 @@ export function HubPlayer({ course, lessonId, workspace, updateWorkspace, reload
       onClose(true)
     },
   })
-  const { setProgress } = itemReading
+  const { setProgress, setExercise, setPending } = itemReading
   const item = itemReading.item
 
   // The arrows keep the last lesson's neighbours while the next one loads: they stay where they are (and focused).
@@ -99,8 +99,19 @@ export function HubPlayer({ course, lessonId, workspace, updateWorkspace, reload
     [applyAnswer],
   )
   const playbackSaved = useCallback(
-    (id: string, result: PlaybackResult) => applyAnswer(id, result.progress, { course: result.course }, result.completedNow, result.certificate ?? null),
-    [applyAnswer],
+    (id: string, result: PlaybackResult) => {
+      if (result.pendingExercises) setPending(id, result.pendingExercises)
+      applyAnswer(id, result.progress, { course: result.course }, result.completedNow, result.certificate ?? null)
+    },
+    [applyAnswer, setPending],
+  )
+  // TSK-089: a graded exercise — the block as the learner sees it now, the pending list and the lesson's progress.
+  const exerciseAnswered = useCallback(
+    (id: string, result: ExerciseAttemptResult) => {
+      setExercise(id, result.block, result.pendingExercises)
+      applyAnswer(id, result.progress, { section: result.section, unit: result.unit, course: result.course }, result.completedNow, result.certificate ?? null)
+    },
+    [applyAnswer, setExercise],
   )
   const examClosed = useCallback(() => {
     reloadWorkspace()
@@ -159,6 +170,7 @@ export function HubPlayer({ course, lessonId, workspace, updateWorkspace, reload
               classId={workspace?.enrollment.class.id ?? null}
               onComplete={completeItem}
               onPlayback={playbackSaved}
+              onExerciseAnswered={exerciseAnswered}
               examZone={academyTimeZoneOf(academy) ?? undefined}
               onExamClosed={examClosed}
             />

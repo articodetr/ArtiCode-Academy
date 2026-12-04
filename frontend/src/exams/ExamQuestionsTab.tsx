@@ -51,6 +51,9 @@ import { QUESTION_POINTS_LIMIT, QUESTION_POINTS_MIN } from '../api/questionBanks
 import { useAuth } from '../auth/auth-context'
 import { useLocalized } from '../i18n/useLocalized'
 import { QuestionEditor } from '../questions/QuestionEditor'
+import { AnswerKeyView } from '../questions/answer/AnswerKeyView'
+import { QuestionImage } from '../questions/answer/QuestionAnswerInput'
+import { isEngineOnlyType, keyOf, shapeOf } from '../questions/answer/answer.present'
 import { formatDateTime, localizedLabel } from '../users/users.format'
 import { CorrectKeyModal } from './CorrectKeyModal'
 import { ExamPreviewModal } from './ExamPreviewModal'
@@ -711,7 +714,8 @@ function FrozenQuestions({ data, correctable, classCancelled, toolbar, onCorrect
                 <Tag>{t(`examOnline.types.${item.question.type}`)}</Tag>
                 <Tag>{t('examOnline.questions.points', { points: item.points })}</Tag>
               </Space>
-              {correctable ? (
+              {/* TSK-089: a key correction exists for the two older types only (API-272). */}
+              {correctable && !isEngineOnlyType(item.question.type) ? (
                 <Button size="small" icon={<KeyOutlined />} onClick={() => onCorrect(item, number)} aria-label={t('examOnline.frozen.correctKeyOf', { number })}>
                   {t('examOnline.frozen.correctKey')}
                 </Button>
@@ -721,7 +725,9 @@ function FrozenQuestions({ data, correctable, classCancelled, toolbar, onCorrect
             <div dir="auto" style={{ fontWeight: 600, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', marginBottom: 8 }}>
               {localizedLabel(item.question.prompt, language)}
             </div>
-            <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <QuestionImage url={item.question.imageUrl} alt={t('exercises.answer.imageAlt')} />
+            {isEngineOnlyType(item.question.type) ? <AnswerKeyView question={shapeOf(item.question)} answer={null} answerKey={keyOf(item.question)} withExplanation={false} keyOnly /> : null}
+            <ul hidden={isEngineOnlyType(item.question.type)} style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
               {choices.map((choice) => (
                 <li
                   key={choice.value}
@@ -748,7 +754,7 @@ function FrozenQuestions({ data, correctable, classCancelled, toolbar, onCorrect
                 </li>
               ))}
             </ul>
-            {choices.some((choice) => choice.isKey) ? null : (
+            {isEngineOnlyType(item.question.type) || choices.some((choice) => choice.isKey) ? null : (
               <Typography.Text type="warning" style={{ display: 'block', marginTop: 8 }}>
                 {t('examOnline.frozen.noKey')}
               </Typography.Text>

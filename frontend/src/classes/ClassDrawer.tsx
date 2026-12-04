@@ -59,6 +59,7 @@ import { canReadRoster } from '../enrollments/enrollments.status'
 import { ClassGradebookTab } from '../grades/ClassGradebookTab'
 import { useLocalized } from '../i18n/useLocalized'
 import { ClassLearningProgressTab } from '../learningProgress/ClassLearningProgressTab'
+import { ClassExerciseResultsTab } from '../lessonBlocks/ClassExerciseResultsTab'
 import { ClassScheduleTab } from '../schedule/ClassScheduleTab'
 import { formatDateTime, formatDay, localizedLabel } from '../users/users.format'
 import { ClassAssignmentsTab } from './ClassAssignmentsTab'
@@ -330,6 +331,8 @@ export function ClassDrawer({ classId, onClose, onUpdated, onDeleted, variant = 
                   },
                   // MOD-20 (D-R137): the roster's readers; the server answers 404 to anyone else.
                   { key: 'learning', label: t('learningProgress.tab'), children: <ClassLearningProgressTab cls={cls} />, disabled: editing },
+                  // TSK-089 (local): the results of the lessons' exercises — the same readers (API-381).
+                  { key: 'exerciseResults', label: t('exercises.results.tab'), children: <ClassExerciseResultsTab cls={cls} />, disabled: editing },
                 ]
               : []),
             {

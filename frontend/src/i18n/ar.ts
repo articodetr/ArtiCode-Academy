@@ -19,6 +19,7 @@ import { learn } from './ar/learn'
 import { curriculum, learningProgress, publicCatalog } from './ar/curriculum'
 import { enrollmentRequests } from './ar/enrollmentRequests'
 import { questionBanks } from './ar/questionBanks'
+import { exercises } from './ar/exercises'
 import { examOnline } from './ar/examOnline'
 import { examAttempts } from './ar/examAttempts'
 import { takeExam } from './ar/takeExam'
@@ -96,6 +97,8 @@ export const ar = {
   examOnline,
   examAttempts,
   takeExam,
+  // TSK-089 (local, roadmap §4u): a lesson's elements and interactive exercises.
+  exercises,
   // PORTAL-04 (#208): the academy's public home page (/home).
   publicHome,
   courseCover,

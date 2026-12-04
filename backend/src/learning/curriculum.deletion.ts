@@ -24,7 +24,11 @@ export async function assertNoProgressOnDeletion(tx: Prisma.TransactionClient, i
     distinct: ['syllabusItemId'],
     select: { syllabusItemId: true },
   });
-  if (rows.length === 0) return;
-  const studied = new Set(rows.map((row) => row.syllabusItemId));
+  // TSK-089 (local): an answered exercise counts as progress too (its attempts keep the lesson's elements — Restrict).
+  // Every attempt writes the learner's progress row in its own transaction, so this only guards against a row that
+  // would otherwise reach the foreign key as a 500.
+  const answered = await tx.lessonBlock.findMany({ where: { itemId: { in: ids }, attempts: { some: {} } }, distinct: ['itemId'], select: { itemId: true } });
+  if (rows.length === 0 && answered.length === 0) return;
+  const studied = new Set([...rows.map((row) => row.syllabusItemId), ...answered.map((row) => row.itemId)]);
   throw learningError.lessonHasProgress(ids.filter((id) => studied.has(id)));
 }
