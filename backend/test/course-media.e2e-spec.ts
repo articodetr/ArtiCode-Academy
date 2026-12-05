@@ -203,7 +203,7 @@ describe.skipIf(!available)('TSK-092 lesson files (e2e, TEST-390)', () => {
     expect(await eventsSince(before)).toEqual([]);
   });
 
-  it('lesson content and the course cover accept an uploaded file; unreferenced old files are swept, referenced ones kept', async () => {
+  it('lesson content, a lesson element (TSK-089) and the course cover accept an uploaded file; unreferenced old files are swept, referenced ones kept', async () => {
     const courseId = await createCourse('D');
     await api().put(`/api/courses/${courseId}/curriculum`).set(bearer('manager')).send({ sections: [{ items: [{ title: { ar: 'درس' }, isRequired: true, isPublished: true }] }] }).expect(200);
     const view = await api().get(`/api/courses/${courseId}/curriculum`).set(bearer('manager')).expect(200);
@@ -212,12 +212,19 @@ describe.skipIf(!available)('TSK-092 lesson files (e2e, TEST-390)', () => {
     const audio = await upload('manager', courseId, 'audio/mpeg', MP3).expect(201);
     const cover = await upload('manager', courseId, 'image/png', png()).expect(201);
     const orphan = await upload('manager', courseId, 'application/pdf', PDF).expect(201);
+    const inElement = await upload('manager', courseId, 'application/pdf', PDF).expect(201);
     await api()
       .put(`/api/courses/${courseId}/curriculum/items/${itemId}/content`)
       .set(bearer('manager'))
       .send({ kind: 'audio', content: { url: audio.body.url, durationSeconds: 60 }, resources: [] })
       .expect(200);
     await api().patch(`/api/courses/${courseId}`).set(bearer('manager')).send({ coverImageUrl: cover.body.url }).expect(200);
+    // TSK-089: a PDF element after the lesson's own content names the second upload.
+    await api()
+      .put(`/api/courses/${courseId}/curriculum/items/${itemId}/blocks`)
+      .set(bearer('manager'))
+      .send({ blocks: [{ kind: 'pdf', content: { url: inElement.body.url } }] })
+      .expect(200);
     const badCover = await api().patch(`/api/courses/${courseId}`).set(bearer('manager')).send({ coverImageUrl: '/api/media/notours.png' }).expect(400);
     expect(badCover.body.message.join(' ')).toContain('coverImageUrl');
 
@@ -226,7 +233,7 @@ describe.skipIf(!available)('TSK-092 lesson files (e2e, TEST-390)', () => {
     const swept = await app.get(CourseMediaService).sweepOrphans(courseId);
     expect(swept).toBe(1);
     const left = await prisma.mediaFile.findMany({ where: { courseId }, select: { file: true } });
-    expect(left.map((row) => row.file).sort()).toEqual([audio.body.file, cover.body.file].sort());
+    expect(left.map((row) => row.file).sort()).toEqual([audio.body.file, cover.body.file, inElement.body.file].sort());
     await api().get(orphan.body.url as string).expect(404);
   });
 

@@ -11,7 +11,8 @@
 //
 // A file nobody references is not kept: every upload first deletes the
 // course's files older than LESSON_MEDIA_ORPHAN_AGE_MS that neither a lesson
-// (content or resources) nor the course cover names — an upload whose lesson
+// (content or resources), a lesson element (TSK-089 — learning_item_blocks)
+// nor the course cover names — an upload whose lesson
 // was never saved, or content replaced since. Deleting a course deletes its
 // files (ON DELETE CASCADE).
 import { HttpException, Injectable, Logger } from '@nestjs/common';
@@ -23,6 +24,7 @@ import type { AuthPrincipal, RequestContext } from '../auth/principal.js';
 import { coursesError } from '../courses/courses.errors.js';
 import { canManageCourses, MANAGE_COURSES_PERMISSION } from '../courses/courses.policy.js';
 import { COURSES_ENTITY_TYPE } from '../courses/courses.service.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { teachesSchoolCourse } from '../school/school.access.js';
 import type { CourseMediaDto } from './course-media.dto.js';
@@ -135,7 +137,7 @@ export class CourseMediaService {
 
   /**
    * Deletes the course's lesson files older than the orphan age that no
-   * lesson and no cover of the course names. Never throws: a failed sweep is
+   * lesson, no lesson element and no cover of the course names. Never throws: a failed sweep is
    * retried by the next upload.
    */
   async sweepOrphans(courseId: string, now: number = Date.now()): Promise<number> {
@@ -156,11 +158,21 @@ export class CourseMediaService {
     }
   }
 
-  /** Every stored name the course's lessons (content, resources) and cover reference. */
+  /**
+   * Every stored name the course's lessons (content, resources), their
+   * elements (TSK-089: a media element carries a lesson content, which may name
+   * an uploaded file — API-381 checks it with parseLessonContent()) and its
+   * cover reference.
+   */
   private async referencedBy(courseId: string): Promise<Set<string>> {
     const course = await this.prisma.db.course.findUnique({ where: { id: courseId }, select: { coverImageUrl: true } });
     const items = await this.prisma.db.courseSyllabusItem.findMany({ where: { courseId }, select: { content: true, resources: true } });
-    const text = JSON.stringify([course?.coverImageUrl ?? null, ...items.map((item) => [item.content, item.resources])]);
+    const blocks = await this.prisma.db.lessonBlock.findMany({ where: { courseId, content: { not: Prisma.DbNull } }, select: { content: true } });
+    const text = JSON.stringify([
+      course?.coverImageUrl ?? null,
+      ...items.map((item) => [item.content, item.resources]),
+      ...blocks.map((block) => block.content),
+    ]);
     return referencedMediaFiles(text);
   }
 
