@@ -13,7 +13,7 @@
 // questions.patch.test.ts.
 import type { Question, QuestionCreateStatus, QuestionStatus, UpdateQuestionInput } from '../api/questionBanks'
 import { englishWithoutArabic, localizedOf, sameLabel } from '../courses/courses.form'
-import { NO_DIFFICULTY, newQuestionHasWork, optionRowIssue, optionsOf } from './questions.form'
+import { NO_DIFFICULTY, hasOptions, newQuestionHasWork, optionRowIssue, optionsOf } from './questions.form'
 import type { QuestionFormValues } from './questions.form'
 import { normalizeTags, pointsText, sameOptions, sameTags } from './questions.rules'
 
@@ -42,14 +42,17 @@ export function planQuestionPatch(question: Question, values: QuestionFormValues
   if (difficulty !== question.difficulty) body.difficulty = difficulty
   const tags = normalizeTags(values.tags ?? [])
   if (!sameTags(tags, question.tags)) body.tags = tags
-  if (question.type === 'single_choice') {
+  if (hasOptions(question.type)) {
     // The whole ordered list, or nothing: the server replaces every option at once.
-    const options = optionsOf(values.options)
+    const options = optionsOf(values.options, question.type)
     if (!sameOptions(options, question.options)) body.options = options
   } else {
     const answer = values.correctAnswer ?? null
     if (answer !== question.correctAnswer) body.correctAnswer = answer
   }
+  // TSK-089: the prompt's picture; a blank field clears it.
+  const imageUrl = (values.imageUrl ?? '').trim() || null
+  if (imageUrl !== (question.imageUrl ?? null)) body.imageUrl = imageUrl
   return Object.keys(body).length > 0 ? body : null
 }
 
@@ -71,7 +74,7 @@ export function questionFormHasChanges(question: Question | null, values: Questi
     isBlank(values.promptAr) ||
     englishWithoutArabic(values.explanationAr, values.explanationEn) ||
     values.points === null ||
-    (question.type === 'single_choice' && (values.options ?? []).some((row) => optionRowIssue(row) !== null)) ||
+    (hasOptions(question.type) && (values.options ?? []).some((row) => optionRowIssue(row) !== null)) ||
     planQuestionPatch(question, values, 'keep') !== null
   )
 }

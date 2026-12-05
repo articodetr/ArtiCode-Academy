@@ -1,11 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDefined, IsInt, IsObject, IsOptional, IsUUID, Max, Min, ValidateIf, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDefined, IsInt, IsObject, IsOptional, IsString, IsUUID, Length, Max, MaxLength, Min, ValidateIf, ValidateNested } from 'class-validator';
 import { AssignmentInstructionsDto } from '../assignments/assignments.dto.js';
 import type { LocalizedText } from '../authorization/localized-text.js';
 import { ExamAttemptStatus, ExamType } from '../generated/prisma/client.js';
 import { OptionTextDto, QuestionTextDto } from '../questions/questions.dto.js';
-import { QUESTION_TYPES } from '../questions/questions.rules.js';
+import { FILL_BLANK_ANSWER_MAX } from '../questions/question-engine.js';
+import { QUESTION_OPTIONS_MAX, QUESTION_TYPES } from '../questions/questions.rules.js';
 import type { QuestionTypeValue } from '../questions/questions.rules.js';
 import { LocalizedTextDto } from '../roles/roles.dto.js';
 import { TimetableClassDto } from '../schedule/timetable.dto.js';
@@ -53,6 +54,36 @@ export class AnswerEntryDto {
   @ValidateIf((_dto, value) => value !== null)
   @IsBoolean()
   value?: boolean | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: FILL_BLANK_ANSWER_MAX, description: 'TSK-089: the typed answer of a `fill_blank` question' })
+  @IsOptional()
+  @Transform(rawValue)
+  @ValidateIf((_dto, value) => value !== null)
+  @IsString()
+  @MaxLength(FILL_BLANK_ANSWER_MAX)
+  text?: string | null;
+
+  @ApiPropertyOptional({ type: [String], nullable: true, maxItems: QUESTION_OPTIONS_MAX, description: 'TSK-089: an `ordering` question — every `items[].key`, in the order the learner chose' })
+  @IsOptional()
+  @Transform(rawValue)
+  @ValidateIf((_dto, value) => value !== null)
+  @IsArray()
+  @ArrayMaxSize(QUESTION_OPTIONS_MAX)
+  @IsString({ each: true })
+  @Length(1, 64, { each: true })
+  order?: string[] | null;
+
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: { type: 'string' },
+    nullable: true,
+    description: 'TSK-089: a `matching` question — `items[].key` → `matches[].key`, every item paired once',
+  })
+  @IsOptional()
+  @Transform(rawValue)
+  @ValidateIf((_dto, value) => value !== null)
+  @IsObject()
+  pairs?: Record<string, string> | null;
 }
 
 /** The submit carries no body: a class without properties makes the validation pipe refuse any field sent with it. */
@@ -81,6 +112,18 @@ export class AttemptOptionDto {
 
   @ApiProperty({ type: () => OptionTextDto })
   text: LocalizedText;
+
+  @ApiProperty({ type: String, nullable: true, description: 'TSK-089: an image shown with the option' })
+  imageUrl: string | null;
+}
+
+/** TSK-089: an item of an `ordering` question, or one side of a `matching` pair, under an opaque key (never an option id). */
+export class AttemptItemDto {
+  @ApiProperty({ example: '3f1c9a0b7d2e4c51', description: 'What an answer names in `order` or `pairs`' })
+  key: string;
+
+  @ApiProperty({ type: () => OptionTextDto })
+  text: LocalizedText;
 }
 
 export class AttemptAnswerDto {
@@ -89,6 +132,15 @@ export class AttemptAnswerDto {
 
   @ApiProperty({ type: Boolean, nullable: true })
   value: boolean | null;
+
+  @ApiProperty({ type: String, nullable: true, description: 'TSK-089: `fill_blank`' })
+  text: string | null;
+
+  @ApiProperty({ type: [String], nullable: true, description: 'TSK-089: `ordering` — item keys in the chosen order' })
+  order: string[] | null;
+
+  @ApiProperty({ type: 'object', additionalProperties: { type: 'string' }, nullable: true, description: 'TSK-089: `matching` — item key → match key' })
+  pairs: Record<string, string> | null;
 }
 
 /** The grading and the key of one question — only once the exam reveals answers, the result is released and the window has closed (D-R157). */
@@ -104,6 +156,15 @@ export class AttemptReviewDto {
 
   @ApiProperty({ type: Boolean, nullable: true, description: 'The correct answer of a `true_false` question' })
   correctAnswer: boolean | null;
+
+  @ApiProperty({ type: [OptionTextDto], nullable: true, description: 'TSK-089: the accepted answers of a `fill_blank` question' })
+  acceptedAnswers: LocalizedText[] | null;
+
+  @ApiProperty({ type: [String], nullable: true, description: 'TSK-089: the item keys of an `ordering` question in their correct order' })
+  correctOrder: string[] | null;
+
+  @ApiProperty({ type: 'object', additionalProperties: { type: 'string' }, nullable: true, description: 'TSK-089: the correct pairs of a `matching` question (item key → match key)' })
+  correctPairs: Record<string, string> | null;
 
   @ApiProperty({ type: () => QuestionTextDto, nullable: true })
   explanation: LocalizedText | null;
@@ -125,8 +186,17 @@ export class AttemptQuestionDto {
   @ApiProperty({ type: () => QuestionTextDto })
   prompt: LocalizedText;
 
-  @ApiProperty({ type: [AttemptOptionDto], description: 'In display order, WITHOUT the key; empty for a `true_false` question' })
+  @ApiProperty({ type: String, nullable: true, description: 'TSK-089: an image shown with the question' })
+  imageUrl: string | null;
+
+  @ApiProperty({ type: [AttemptOptionDto], description: 'A `single_choice` question’s options in display order, WITHOUT the key; empty for every other type' })
   options: AttemptOptionDto[];
+
+  @ApiProperty({ type: [AttemptItemDto], description: 'TSK-089: `ordering` — the items shuffled; `matching` — the left sides shuffled; empty otherwise' })
+  items: AttemptItemDto[];
+
+  @ApiProperty({ type: [AttemptItemDto], description: 'TSK-089: `matching` — the right sides shuffled; empty otherwise' })
+  matches: AttemptItemDto[];
 
   @ApiProperty({ type: () => AttemptAnswerDto, nullable: true, description: 'The learner’s saved answer; null while the question is unanswered' })
   answer: AttemptAnswerDto | null;

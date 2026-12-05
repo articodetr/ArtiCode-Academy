@@ -4,13 +4,18 @@
 // covers the lesson (D-R136 — they stay MOD-08/MOD-09 work: the learner opens
 // them from «my assignments» and «my exams»; they are never part of the
 // lesson's progress).
-import { BookOutlined, LinkOutlined } from '@ant-design/icons'
-import { Tag } from 'antd'
+// TSK-090: a textbook shows the teacher's reading instructions and «قراءة الكتاب», which reads the set part
+// inside the page (BookReader) when the book's link can be embedded; «فتح» still opens it at its source.
+import { BookOutlined, LinkOutlined, ReadOutlined } from '@ant-design/icons'
+import { Button, Tag } from 'antd'
+import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import type { LearningItem } from '../api/learning'
 import { useLocalized } from '../i18n/useLocalized'
+import { BookReader } from '../library/BookReader'
+import { readerSourceOf } from '../library/readerSource'
 import { bookLabel, pagesLabel } from '../library/library.format'
 import { formatLessonDateTime } from '../lessons/lessons.format'
 import { formatDateTime, localizedLabel } from '../users/users.format'
@@ -41,6 +46,8 @@ export function LessonSections({ item, examZone, showExams = true }: { item: Lea
   const resources = item.resources.filter((resource) => isContentUrl(resource.url))
   // MOD-22: the textbook the lesson is taught from — the published books the server shows to learners.
   const books = item.books ?? []
+  const [reading, setReading] = useState<number | null>(null)
+  const readingBook = reading === null ? undefined : books[reading]
 
   return (
     <>
@@ -68,7 +75,18 @@ export function LessonSections({ item, examZone, showExams = true }: { item: Lea
                           .join(' · ')}
                       </span>
                     ) : null}
+                    {book.instructions?.trim() ? (
+                      <div className="learn-book__instructions">
+                        <span className="learn-muted">{t('library.reader.instructions')}</span>
+                        <PlainText text={book.instructions} />
+                      </div>
+                    ) : null}
                   </div>
+                  {url && readerSourceOf(url) ? (
+                    <Button type="primary" size="small" icon={<ReadOutlined aria-hidden />} onClick={() => setReading(index)}>
+                      {t('library.reader.read')}
+                    </Button>
+                  ) : null}
                   {url ? (
                     <a className="learn-resource" href={url} target="_blank" rel="noopener noreferrer">
                       <BookOutlined aria-hidden />
@@ -80,6 +98,7 @@ export function LessonSections({ item, examZone, showExams = true }: { item: Lea
               )
             })}
           </ul>
+          {readingBook ? <BookReader book={{ ...readingBook, instructions: readingBook.instructions ?? null }} onClose={() => setReading(null)} /> : null}
         </Section>
       ) : null}
       {resources.length > 0 ? (

@@ -65,6 +65,10 @@ describe('questionProblems() — the mirror of the server rules', () => {
       ...everything,
       ...questionProblems(choice({ options: [] })),
       ...questionProblems(trueFalse({ correctAnswer: null, options: [option('صح')] })),
+      // TSK-089: the problems of the new types.
+      ...questionProblems({ type: 'fill_blank', status: 'ready', options: [], correctAnswer: null }),
+      ...questionProblems({ type: 'matching', status: 'ready', options: [option('أ'), { ...option('ب'), matchText: { ar: 'ج' } }, { ...option('د'), matchText: { ar: 'ج' } }], correctAnswer: null }),
+      ...questionProblems({ type: 'ordering', status: 'ready', options: [{ ...option('أ'), matchText: { ar: 'ب' }, imageUrl: 'https://example.com/a.png' }, option('ب')], correctAnswer: null }),
     ])
     expect([...reached].sort()).toEqual([...QUESTION_PROBLEMS].sort())
   })

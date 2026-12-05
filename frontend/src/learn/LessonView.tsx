@@ -13,12 +13,13 @@ import { ArrowLeftOutlined, ArrowRightOutlined, LockOutlined, UnorderedListOutli
 import { Button, Tag } from 'antd'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { LearningItem, LearningNeighbor, PlaybackResult } from '../api/learning'
+import type { ExerciseAttemptResult, LearningItem, LearningNeighbor, PlaybackResult } from '../api/learning'
 import { useLocalized } from '../i18n/useLocalized'
 import { localizedLabel } from '../users/users.format'
 import { CompletionPanel } from './CompletionPanel'
 import { itemDurationLabel, levelName } from './learn.format'
 import { KindIcon } from './LearnIcons'
+import { LessonBlocks } from './LessonBlocks'
 import { LessonContent } from './LessonContent'
 import { LessonSections } from './LessonSections'
 
@@ -36,6 +37,8 @@ export interface LessonViewProps {
   preview?: boolean
   /** The lesson is not published (preview only): tagged «مسودّة». */
   draft?: boolean
+  /** TSK-089: an exercise of the lesson was answered — the page carries the server's answer into the lesson and its progress. */
+  onExerciseAnswered?: (itemId: string, result: ExerciseAttemptResult) => void
 }
 
 /** A step of «السابق» / «التالي» is possible toward a lesson that can be opened (D-R145 — a body without the field reads as open). */
@@ -43,7 +46,7 @@ function reachable(neighbor: LearningNeighbor | null): neighbor is LearningNeigh
   return neighbor !== null && neighbor.available !== false
 }
 
-export function LessonView({ item, onComplete, onPlayback, onNavigate, onBackToContents, shouldFocus, examZone, preview = false, draft = false }: LessonViewProps) {
+export function LessonView({ item, onComplete, onPlayback, onNavigate, onBackToContents, shouldFocus, examZone, preview = false, draft = false, onExerciseAnswered }: LessonViewProps) {
   const { t } = useTranslation()
   const { language } = useLocalized()
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -83,6 +86,8 @@ export function LessonView({ item, onComplete, onPlayback, onNavigate, onBackToC
       <section className="learn-card learn-lesson__content">
         <LessonContent item={item} onPlayback={(result) => onPlayback(item.id, result)} trackPlayback={!preview} onComplete={preview ? undefined : onComplete} />
       </section>
+
+      <LessonBlocks item={item} preview={preview} onExerciseAnswered={onExerciseAnswered} />
 
       <CompletionPanel item={item} onComplete={onComplete} preview={preview} />
 

@@ -12,6 +12,14 @@ export const curriculum = {
   emptyManager: 'لا مستويات ولا دروس بعد. أضف مستوى ثم دروسه، أو أضف الدروس مباشرة.',
   // `levels` and `lessons` are the plural keys below, already worded.
   summary: '{{levels}} · {{lessons}}',
+  // TSK-091: with units — «مستويان · 3 وحدات · 12 درساً».
+  summaryWithUnits: '{{levels}} · {{units}} · {{lessons}}',
+  unitCount: 'لا وحدات',
+  unitCount_one: 'وحدة واحدة',
+  unitCount_two: 'وحدتان',
+  unitCount_few: '{{count}} وحدات',
+  unitCount_many: '{{count}} وحدة',
+  unitCount_other: '{{count}} وحدة',
   levelCount: 'لا مستويات',
   levelCount_one: 'مستوى واحد',
   levelCount_two: 'مستويان',
@@ -74,6 +82,29 @@ export const curriculum = {
     releaseTag_many: 'يُفتح بعد {{count}} يوماً من بدء الفصل',
     releaseTag_other: 'يُفتح بعد {{count}} يوم من بدء الفصل',
   },
+  // TSK-091: a unit of a level — «الوحدة الأولى: قصار السور». Optional: a level without units works as before.
+  unit: {
+    name: 'الوحدة {{ordinal}}',
+    withTitle: '{{name}}: {{title}}',
+    fields: {
+      titleAr: 'اسم الوحدة',
+      titleEn: 'اسم الوحدة (إنجليزي)',
+      descriptionAr: 'وصف الوحدة (اختياري)',
+      descriptionEn: 'وصف الوحدة (إنجليزي)',
+    },
+    add: 'إضافة وحدة',
+    hint: 'الوحدات اختيارية: تجمع دروساً متقاربة داخل المستوى، مثل «قصار السور». دروس المستوى خارج الوحدات تظهر للطالب قبلها.',
+    directLessons: 'دروس المستوى خارج الوحدات',
+    moveUp: 'نقل الوحدة لأعلى',
+    moveDown: 'نقل الوحدة لأسفل',
+    remove: 'حذف الوحدة',
+    removeConfirm: 'حذف «{{name}}»؟ تبقى دروسها ({{lessons}}) في المستوى نفسه. لا يُحذف شيء قبل «حفظ المنهج».',
+    empty: 'لا دروس في هذه الوحدة بعد. أضف درساً أو انقل إليها درساً من المستوى.',
+    maxReached: 'بلغ المستوى الحد الأقصى ({{max}} وحدة)',
+    totalMaxReached: 'بلغ المنهج الحد الأقصى ({{max}} وحدة)',
+    // A lesson's «نقل الدرس إلى» target inside a unit: «المستوى الأول › الوحدة الأولى: قصار السور».
+    moveTarget: '{{level}} › {{unit}}',
+  },
   loose: {
     title: 'دروس خارج المستويات',
     only: 'الدروس',
@@ -133,6 +164,7 @@ export const curriculum = {
   },
   validation: {
     titleArRequired: 'العنوان بالعربية مطلوب',
+    unitTitleRequired: 'اسم الوحدة بالعربية مطلوب',
     arabicFirst: 'اكتب النص العربي أولاً',
     maxLength: 'الحد الأقصى {{max}} حرفاً',
     minutes: 'عدد صحيح من 1 إلى {{max}}',

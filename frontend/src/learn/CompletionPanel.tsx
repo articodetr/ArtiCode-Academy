@@ -42,6 +42,8 @@ export function CompletionPanel({ item, onComplete, preview = false }: Completio
   const progress = item.progress
   const completed = progress.state === 'completed'
   const byButton = !completed && completesByButton(item)
+  // TSK-089: the server refuses the completion while a required exercise is not done (409 exercises_pending).
+  const waiting = !completed && (item.pendingExercises ?? []).length > 0
   const watched = item.completionMode === 'playback' && !completed && progress.watchedPercent !== null
 
   // The button goes away with the answer. The focus it held moves to «مكتمل» instead of being lost — unless the
@@ -87,8 +89,8 @@ export function CompletionPanel({ item, onComplete, preview = false }: Completio
           type="primary"
           icon={<CheckOutlined aria-hidden />}
           loading={busy}
-          disabled={preview}
-          aria-describedby={preview ? hintId : undefined}
+          disabled={preview || waiting}
+          aria-describedby={preview || waiting ? hintId : undefined}
           onClick={() => void complete()}
         >
           {t('learn.completion.complete')}
@@ -97,6 +99,11 @@ export function CompletionPanel({ item, onComplete, preview = false }: Completio
       {byButton && preview ? (
         <p className="learn-muted learn-completion__preview" id={hintId}>
           {t('learn.preview.completionHint')}
+        </p>
+      ) : null}
+      {byButton && waiting && !preview ? (
+        <p className="learn-muted learn-completion__preview" id={hintId}>
+          {t('exercises.player.pending')}
         </p>
       ) : null}
       {watched ? <p className="learn-muted learn-completion__watched">{t('learn.completion.watched', { percent: progress.watchedPercent })}</p> : null}

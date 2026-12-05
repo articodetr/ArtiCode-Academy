@@ -18,14 +18,14 @@ import { useTranslation } from 'react-i18next'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { useAcademy } from '../academy/useAcademy'
 import { completeLearningItem } from '../api/learning'
-import type { LearningCertificate, ItemProgress, LearningWorkspace, PlaybackResult } from '../api/learning'
+import type { ExerciseAttemptResult, LearningCertificate, ItemProgress, LearningWorkspace, PlaybackResult } from '../api/learning'
 import { academyTimeZoneOf } from '../common/timeZone'
 import { useLocalized } from '../i18n/useLocalized'
 import { CourseDoneModal } from '../learn/CourseDoneModal'
 import { CurriculumNav } from '../learn/CurriculumNav'
 import { accessFailureOf, calendarDayOrNull, isLessonGone, levelNotOpenOf } from '../learn/learn.errors'
 import { levelName } from '../learn/learn.format'
-import { completesCourse, everyLessonLocked, firstOpeningDayOf, openingItemOf, placeOf, sectionKeyOf, withItemProgress } from '../learn/learn.state'
+import { completesCourse, everyLessonLocked, firstOpeningDayOf, openingItemOf, placeOf, sectionKeyOf, unitKeyOf, withItemProgress } from '../learn/learn.state'
 import type { CountsUpdate } from '../learn/learn.state'
 import { LearnAccessNotice } from '../learn/LearnAccessNotice'
 import { LearnHeader } from '../learn/LearnHeader'
@@ -109,7 +109,7 @@ export function LearnPage() {
       navigate(coursePath(courseId), { replace: true, state: stateOf({ kind: 'levelNotOpen', opensOn }) })
     },
   })
-  const { setProgress } = itemReading
+  const { setProgress, setExercise, setPending } = itemReading
 
   // A notice handed over by a redirect shows once, on the lesson it opened (the router state is then cleared).
   const incoming = noticeOf(location.state)
@@ -150,14 +150,26 @@ export function LearnPage() {
   const completeItem = useCallback(
     async (id: string) => {
       const result = await completeLearningItem(id)
-      applyAnswer(id, result.progress, { section: result.section, course: result.course }, result.completedNow, result.certificate)
+      applyAnswer(id, result.progress, { section: result.section, unit: result.unit, course: result.course }, result.completedNow, result.certificate)
     },
     [applyAnswer],
   )
 
   const playbackSaved = useCallback(
-    (id: string, result: PlaybackResult) => applyAnswer(id, result.progress, { course: result.course }, result.completedNow, result.certificate),
-    [applyAnswer],
+    (id: string, result: PlaybackResult) => {
+      if (result.pendingExercises) setPending(id, result.pendingExercises)
+      applyAnswer(id, result.progress, { course: result.course }, result.completedNow, result.certificate)
+    },
+    [applyAnswer, setPending],
+  )
+
+  // TSK-089: a graded exercise — the block as the learner sees it now, the pending list and the lesson's progress.
+  const exerciseAnswered = useCallback(
+    (id: string, result: ExerciseAttemptResult) => {
+      setExercise(id, result.block, result.pendingExercises)
+      applyAnswer(id, result.progress, { section: result.section, unit: result.unit, course: result.course }, result.completedNow, result.certificate)
+    },
+    [applyAnswer, setExercise],
   )
 
   // The heading of a lesson takes the focus when the learner came from another lesson (not on arrival).
@@ -169,7 +181,7 @@ export function LearnPage() {
   }, [])
 
   const place = placeOf(workspace, itemId)
-  const toggles = useLevelToggles(courseId, place ? sectionKeyOf(place.section) : null)
+  const toggles = useLevelToggles(courseId, place ? sectionKeyOf(place.section) : null, place?.item.unitId ? unitKeyOf(place.item.unitId) : null)
   const sidebarRef = useRef<HTMLElement>(null)
 
   const backToContents = () => {
@@ -280,6 +292,7 @@ export function LearnPage() {
         item={item}
         onComplete={completeItem}
         onPlayback={playbackSaved}
+        onExerciseAnswered={exerciseAnswered}
         onNavigate={(id) => navigate(lessonPath(courseId, id))}
         onBackToContents={backToContents}
         shouldFocus={shouldFocus}

@@ -343,7 +343,7 @@ export function CourseDrawer({ courseId, onClose, onUpdated, onDeleted }: Course
             // PORTAL-04: the «فتح الاشتراك» panel gates itself on classes.manage + classes.read.
             { key: 'details', label: t('courses.drawer.tabs.details'), children: <>{editing ? null : <OpenEnrollmentPanel key={panelVisit} course={course} />}{details}</> },
             // MOD-20: the server decides who reads (courses.manage or a teacher of the course) and who edits (`canManage`).
-            { key: 'curriculum', label: t('curriculum.tab'), children: <CurriculumTab courseId={course.id} onUnsavedChange={reportUnsaved.curriculum} />, disabled: editing },
+            { key: 'curriculum', label: t('curriculum.tab'), children: <CurriculumTab courseId={course.id} courseName={course.name} onUnsavedChange={reportUnsaved.curriculum} />, disabled: editing },
             // The class drawer's tabs, on the course's class, with its gates (classes.read first); waiting, like
             // «المنهج», while the edit form is open.
             ...visibleCourseClassTabs(hasPermission).map((key) => ({

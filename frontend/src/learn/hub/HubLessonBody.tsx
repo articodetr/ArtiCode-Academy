@@ -13,13 +13,14 @@
 import { CheckCircleFilled, FileTextOutlined } from '@ant-design/icons'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { LearningItem, MyLearningCourse, PlaybackResult, WorkspaceItemExam } from '../../api/learning'
+import type { ExerciseAttemptResult, LearningItem, MyLearningCourse, PlaybackResult, WorkspaceItemExam } from '../../api/learning'
 import { useLoad } from '../../dashboard/useLoad'
 import { examGapOf, examNote } from '../../enrollments/certificateGaps'
 import { useLocalized } from '../../i18n/useLocalized'
 import { LessonExamModal } from '../../takeExam/LessonExamModal'
 import { localizedLabel } from '../../users/users.format'
 import { CompletionPanel } from '../CompletionPanel'
+import { LessonBlocks } from '../LessonBlocks'
 import { LessonContent } from '../LessonContent'
 import { LessonSections } from '../LessonSections'
 import { readClassExams } from './classExams'
@@ -38,14 +39,19 @@ export interface HubLessonBodyProps {
   examZone: string | undefined
   /** An exam popup of the lesson closed: the course is read again (its rows' «تم الاختبار», the certificate). */
   onExamClosed: () => void
+  /** TSK-089: an exercise of the lesson was answered. */
+  onExerciseAnswered?: (itemId: string, result: ExerciseAttemptResult) => void
 }
 
-export function HubLessonBody({ item, course, exams, classId, onComplete, onPlayback, examZone, onExamClosed }: HubLessonBodyProps) {
+export function HubLessonBody({ item, course, exams, classId, onComplete, onPlayback, examZone, onExamClosed, onExerciseAnswered }: HubLessonBodyProps) {
   return (
     <div className="hub-lesson">
       <section className="hub-lesson__content">
         <LessonContent item={item} onPlayback={(result) => onPlayback(item.id, result)} onComplete={onComplete} />
       </section>
+
+      {/* TSK-089: the lesson's elements and exercises; a guardian's copy (relation child) reads them, the server refuses an answer. */}
+      <LessonBlocks item={item} onExerciseAnswered={onExerciseAnswered} />
 
       <CompletionPanel item={item} onComplete={onComplete} />
 

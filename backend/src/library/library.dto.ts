@@ -28,7 +28,7 @@ import { rawBoolean, rawNumber } from '../courses/courses.validation.js';
 import { LocalizedTextDto } from '../roles/roles.dto.js';
 import { nullableTextParam, trimParam } from '../users/users.validation.js';
 import type { CatalogSubjectKey } from './library.catalog.js';
-import { BOOK_ACTIONS, BOOK_LINKS_MAX, BOOK_PAGES_MAX, BOOK_PARTS_MAX, BOOK_TEXT_MAX, LESSON_BOOKS_MAX } from './library.policy.js';
+import { BOOK_ACTIONS, BOOK_LINKS_MAX, BOOK_PAGES_MAX, BOOK_PARTS_MAX, BOOK_TEXT_MAX, LESSON_BOOK_INSTRUCTIONS_MAX, LESSON_BOOKS_MAX } from './library.policy.js';
 import type { BookAction, BookStatus } from './library.policy.js';
 
 export const BOOK_STATUSES: readonly BookStatus[] = ['draft', 'published', 'archived'];
@@ -263,6 +263,14 @@ export class LessonBookInputDto {
   @Transform(rawBoolean)
   @IsBoolean()
   visibleToLearners?: boolean;
+
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: LESSON_BOOK_INSTRUCTIONS_MAX, description: 'TSK-090: the teacher’s instructions for reading this part; blank or null = none' })
+  @IsOptional()
+  @Transform(nullableTextParam)
+  @ValidateIf((_dto, value) => value !== null)
+  @IsString()
+  @Length(1, LESSON_BOOK_INSTRUCTIONS_MAX)
+  instructions?: string | null;
 }
 
 export class ReplaceLessonBooksDto {
@@ -563,6 +571,9 @@ export class LessonBookDto {
   @ApiProperty()
   visibleToLearners: boolean;
 
+  @ApiProperty({ type: String, nullable: true, description: 'TSK-090: the teacher’s instructions for reading this part' })
+  instructions: string | null;
+
   @ApiProperty({ type: String, nullable: true })
   url: string | null;
 }
@@ -594,6 +605,9 @@ export class LearningItemBookDto {
 
   @ApiProperty({ type: 'integer', nullable: true })
   pageTo: number | null;
+
+  @ApiProperty({ type: String, nullable: true, description: 'TSK-090: the teacher’s instructions for reading this part' })
+  instructions: string | null;
 
   @ApiProperty({ type: String, nullable: true, description: 'Where the book opens at its source (the library does not re-host it)' })
   url: string | null;

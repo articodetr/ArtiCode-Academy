@@ -16,6 +16,7 @@ import { readSnapshot } from './exams.online.js';
 import type { QuestionSnapshot } from './exams.online.js';
 import type { AnswerEntryDto, AttemptQuestionDto, MyAttemptDto, SaveAnswersDto, SaveAnswersResultDto, StartAttemptDto } from './my-attempts.dto.js';
 import { countedAttempt, parseResponse, passOutcome } from './online-grading.js';
+import { presentQuestion, revealKey, shownResponse } from '../questions/question-engine.js';
 
 /** The academy's time zone for `timeZone` (D-R41), or UTC while the academy row is missing. */
 const FALLBACK_TIME_ZONE = 'UTC';
@@ -71,19 +72,21 @@ function isUniqueViolation(error: unknown): boolean {
 }
 
 /** The raw response an entry asks to store; null = clear the answer; undefined = both fields given (malformed). */
+/** The one answer field an entry carries as the stored response; two fields = malformed (undefined); none = clear (null). */
 function entryResponse(entry: AnswerEntryDto): Record<string, unknown> | null | undefined {
-  const hasOption = typeof entry.optionId === 'string';
-  const hasValue = typeof entry.value === 'boolean';
-  if (hasOption && hasValue) return undefined;
-  if (hasOption) return { optionId: entry.optionId };
-  if (hasValue) return { value: entry.value };
-  return null;
+  const given: Record<string, unknown>[] = [];
+  if (typeof entry.optionId === 'string') given.push({ optionId: entry.optionId });
+  if (typeof entry.value === 'boolean') given.push({ value: entry.value });
+  if (typeof entry.text === 'string') given.push({ text: entry.text });
+  if (Array.isArray(entry.order)) given.push({ order: entry.order });
+  if (entry.pairs && typeof entry.pairs === 'object') given.push({ pairs: entry.pairs });
+  if (given.length > 1) return undefined;
+  return given[0] ?? null;
 }
 
-function answerOf(response: unknown): { optionId: string | null; value: boolean | null } | null {
+function answerOf(response: unknown) {
   if (!response || typeof response !== 'object' || Array.isArray(response)) return null;
-  const record = response as Record<string, unknown>;
-  return { optionId: typeof record['optionId'] === 'string' ? record['optionId'] : null, value: typeof record['value'] === 'boolean' ? record['value'] : null };
+  return shownResponse(response);
 }
 
 /**
@@ -332,20 +335,25 @@ export class MyAttemptsService {
         id: link.id,
         sortOrder: link.sortOrder,
         points: Number(link.points),
-        type: snapshot.type,
-        prompt: snapshot.prompt,
-        // SEC-R-24: the options go out without their key.
-        options: snapshot.options.map((option) => ({ id: option.id, text: option.text })),
+        // SEC-R-24: the question goes out without its key — presentQuestion() names no option of an ordering or matching
+        // question by its id and never sends `isCorrect` (TSK-089); the shuffle is fixed per attempt and question.
+        ...presentQuestion(snapshot, `${row.id}:${link.id}`),
         answer: answer ? answerOf(answer.response) : null,
         review:
           finished && reviewReleased
-            ? {
-                isCorrect: answer?.isCorrect === true,
-                pointsAwarded: answer?.pointsAwarded ? Number(answer.pointsAwarded) : 0,
-                correctOptionId: snapshot.type === 'single_choice' ? (snapshot.options.find((option) => option.isCorrect)?.id ?? null) : null,
-                correctAnswer: snapshot.type === 'true_false' ? snapshot.correctBoolean : null,
-                explanation: snapshot.explanation,
-              }
+            ? (() => {
+                const key = revealKey(snapshot);
+                return {
+                  isCorrect: answer?.isCorrect === true,
+                  pointsAwarded: answer?.pointsAwarded ? Number(answer.pointsAwarded) : 0,
+                  correctOptionId: key.correctOptionId,
+                  correctAnswer: key.correctAnswer,
+                  acceptedAnswers: key.acceptedAnswers,
+                  correctOrder: key.correctOrder,
+                  correctPairs: key.correctPairs,
+                  explanation: key.explanation,
+                };
+              })()
             : null,
       });
     }

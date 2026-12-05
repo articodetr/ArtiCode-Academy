@@ -13,10 +13,16 @@
 //     keeps whatever it had.
 //   - A PATCH is a smallest diff: only the fields that really change are
 //     written, and the options are compared as a whole ordered list.
+//   - TSK-089 (roadmap §4u) adds three types graded by the one engine
+//     of question-engine.ts: `fill_blank` (the options = 1..10 accepted
+//     answers, all correct), `ordering` (2..10 options in their correct order)
+//     and `matching` (2..10 pairs — an option's text and its `matchText`); and
+//     an image on the prompt (any type) and on a `single_choice` option.
 import { sameLocalizedText } from '../authorization/localized-text.js';
 import type { LocalizedText } from '../authorization/localized-text.js';
+import { normalizeAnswerText } from './question-engine.js';
 
-export const QUESTION_TYPES = ['single_choice', 'true_false'] as const;
+export const QUESTION_TYPES = ['single_choice', 'true_false', 'fill_blank', 'ordering', 'matching'] as const;
 export type QuestionTypeValue = (typeof QUESTION_TYPES)[number];
 
 export const QUESTION_STATUSES = ['draft', 'ready', 'archived'] as const;
@@ -40,7 +46,14 @@ export const QUESTION_POINTS_LIMIT = 9999.99;
 export interface OptionContent {
   text: LocalizedText;
   isCorrect: boolean;
+  /** TSK-089: the other side of a `matching` pair; null otherwise. */
+  matchText?: LocalizedText | null;
+  /** TSK-089: an https image of a `single_choice` option; null otherwise. */
+  imageUrl?: string | null;
 }
+
+/** TSK-089: the longest image address. */
+export const IMAGE_URL_MAX_LENGTH = 2048;
 
 /** What the rules look at: the type, the status the question would have, and its key. */
 export interface QuestionContent {
@@ -60,6 +73,12 @@ export const QUESTION_PROBLEMS = [
   'options_too_few',
   'correct_option_required',
   'correct_answer_required',
+  // TSK-089
+  'answer_required',
+  'match_text_required',
+  'match_text_not_allowed',
+  'option_image_not_allowed',
+  'duplicate_matches',
 ] as const;
 export type QuestionProblem = (typeof QUESTION_PROBLEMS)[number];
 
@@ -67,15 +86,13 @@ function comparable(text: string): string {
   return text.trim().replace(/\s+/g, ' ').toLocaleLowerCase('ar');
 }
 
+function hasDuplicates(values: readonly string[]): boolean {
+  return new Set(values).size !== values.length;
+}
+
 /** True when two options show the same Arabic text (trimmed, single-spaced, case-insensitive). */
 export function hasDuplicateOptions(options: readonly OptionContent[]): boolean {
-  const seen = new Set<string>();
-  for (const option of options) {
-    const key = comparable(option.text.ar);
-    if (seen.has(key)) return true;
-    seen.add(key);
-  }
-  return false;
+  return hasDuplicates(options.map((option) => comparable(option.text.ar)));
 }
 
 /**
@@ -85,9 +102,27 @@ export function hasDuplicateOptions(options: readonly OptionContent[]): boolean 
 export function questionProblems(content: QuestionContent): QuestionProblem[] {
   const problems = new Set<QuestionProblem>();
   const correct = content.options.filter((option) => option.isCorrect).length;
+  const ready = content.status === 'ready';
+  if (content.type !== 'matching' && content.options.some((option) => option.matchText)) problems.add('match_text_not_allowed');
+  if (content.type !== 'single_choice' && content.options.some((option) => option.imageUrl)) problems.add('option_image_not_allowed');
   if (content.type === 'true_false') {
     if (content.options.length > 0) problems.add('options_not_allowed');
     if (content.status === 'ready' && content.correctAnswer === null) problems.add('correct_answer_required');
+  } else if (content.type === 'fill_blank' || content.type === 'ordering' || content.type === 'matching') {
+    // TSK-089: the options carry the answers themselves (accepted answers, the order, the pairs) — no single key.
+    if (content.correctAnswer !== null) problems.add('correct_answer_not_allowed');
+    if (content.options.length > QUESTION_OPTIONS_MAX) problems.add('options_too_many');
+    const texts = content.type === 'fill_blank' ? content.options.map((option) => normalizeAnswerText(option.text.ar)) : content.options.map((option) => comparable(option.text.ar));
+    if (hasDuplicates(texts)) problems.add('duplicate_options');
+    if (content.type === 'matching') {
+      const matches = content.options.filter((option) => option.matchText).map((option) => comparable(option.matchText!.ar));
+      if (hasDuplicates(matches)) problems.add('duplicate_matches');
+      if (ready && content.options.some((option) => !option.matchText)) problems.add('match_text_required');
+    }
+    if (ready) {
+      if (content.type === 'fill_blank' && content.options.length === 0) problems.add('answer_required');
+      if (content.type !== 'fill_blank' && content.options.length < QUESTION_OPTIONS_MIN) problems.add('options_too_few');
+    }
   } else {
     if (content.correctAnswer !== null) problems.add('correct_answer_not_allowed');
     if (content.options.length > QUESTION_OPTIONS_MAX) problems.add('options_too_many');
@@ -133,9 +168,11 @@ export interface QuestionValues {
   tags: string[];
   options: OptionContent[];
   correctAnswer: boolean | null;
+  /** TSK-089: an https image shown with the prompt; null = none. */
+  imageUrl: string | null;
 }
 
-export const QUESTION_FIELDS = ['status', 'prompt', 'explanation', 'points', 'difficulty', 'tags', 'options', 'correctAnswer'] as const;
+export const QUESTION_FIELDS = ['status', 'prompt', 'explanation', 'points', 'difficulty', 'tags', 'options', 'correctAnswer', 'imageUrl'] as const;
 export type QuestionField = (typeof QUESTION_FIELDS)[number];
 export type QuestionPatch = Partial<QuestionValues>;
 
@@ -150,7 +187,16 @@ export interface QuestionUpdatePlan {
 
 /** Options are equal when they are the same texts with the same key, in the same order. */
 export function sameOptions(a: readonly OptionContent[], b: readonly OptionContent[]): boolean {
-  return a.length === b.length && a.every((option, index) => option.isCorrect === b[index]!.isCorrect && sameLocalizedText(option.text, b[index]!.text));
+  return (
+    a.length === b.length &&
+    a.every(
+      (option, index) =>
+        option.isCorrect === b[index]!.isCorrect &&
+        sameLocalizedText(option.text, b[index]!.text) &&
+        sameLocalizedText(option.matchText ?? null, b[index]!.matchText ?? null) &&
+        (option.imageUrl ?? null) === (b[index]!.imageUrl ?? null),
+    )
+  );
 }
 
 function sameTags(a: readonly string[], b: readonly string[]): boolean {
@@ -168,6 +214,7 @@ export function planQuestionUpdate(current: QuestionValues, patch: QuestionPatch
   if (patch.tags !== undefined && !sameTags(patch.tags, current.tags)) data.tags = patch.tags;
   if (patch.options !== undefined && !sameOptions(patch.options, current.options)) data.options = patch.options;
   if (patch.correctAnswer !== undefined && patch.correctAnswer !== current.correctAnswer) data.correctAnswer = patch.correctAnswer;
+  if (patch.imageUrl !== undefined && patch.imageUrl !== current.imageUrl) data.imageUrl = patch.imageUrl;
   const fields = QUESTION_FIELDS.filter((field) => data[field] !== undefined);
   return { data, fields, next: { ...current, ...data } };
 }

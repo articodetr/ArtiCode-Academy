@@ -1,0 +1,354 @@
+/* The answering controls and the key view of a question (TSK-089), shared by the exam page and the lesson
+   exercises. Logical properties only (inline-start/end), so the Arabic interface reads right to left. */
+
+.qa-image {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  margin-block: 8px;
+  border-radius: 8px;
+  object-fit: contain;
+}
+
+.qa-hint {
+  margin: 4px 0 8px;
+  color: rgba(0, 0, 0, 0.55);
+  font-size: 13px;
+}
+
+.qa-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.qa-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #d9d9d9;
+  border-radius: 8px;
+  cursor: pointer;
+  background: #fff;
+  min-height: 44px;
+}
+
+.qa-option--selected {
+  border-color: #1677ff;
+  background: #f0f7ff;
+}
+
+.qa-option--disabled {
+  cursor: default;
+  opacity: 0.8;
+}
+
+.qa-option__input {
+  margin-block-start: 3px;
+  flex: none;
+}
+
+.qa-option__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.qa-option__text {
+  overflow-wrap: anywhere;
+}
+
+.qa-option__image {
+  display: block;
+  max-width: min(100%, 240px);
+  max-height: 160px;
+  border-radius: 6px;
+  object-fit: contain;
+}
+
+.qa-typed__input {
+  width: 100%;
+  max-width: 480px;
+  padding: 8px 12px;
+  font-size: 16px; /* 16px: a phone does not zoom into the field */
+  border: 1px solid #d9d9d9;
+  border-radius: 8px;
+}
+
+.qa-typed__input:focus {
+  outline: 2px solid #1677ff;
+  outline-offset: 1px;
+}
+
+.qa-ordering__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.qa-ordering__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #d9d9d9;
+  border-radius: 8px;
+  background: #fff;
+  min-height: 44px;
+}
+
+.qa-ordering__item[draggable='true'] {
+  cursor: grab;
+}
+
+.qa-ordering__item--over {
+  border-color: #1677ff;
+  box-shadow: 0 0 0 2px rgba(22, 119, 255, 0.2);
+}
+
+.qa-ordering__handle {
+  color: rgba(0, 0, 0, 0.35);
+  flex: none;
+}
+
+.qa-ordering__number {
+  flex: none;
+  min-width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  background: #f0f0f0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+}
+
+.qa-ordering__text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.qa-ordering__buttons {
+  display: inline-flex;
+  gap: 4px;
+  flex: none;
+}
+
+.qa-ordering__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.qa-icon-button {
+  width: 36px;
+  height: 36px;
+  border: 1px solid #d9d9d9;
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qa-icon-button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.qa-icon-button:focus-visible,
+.qa-link-button:focus-visible {
+  outline: 2px solid #1677ff;
+  outline-offset: 1px;
+}
+
+.qa-link-button {
+  border: none;
+  background: none;
+  padding: 4px 0;
+  color: #1677ff;
+  cursor: pointer;
+  font: inherit;
+}
+
+.qa-link-button:disabled {
+  color: rgba(0, 0, 0, 0.35);
+  cursor: default;
+}
+
+.qa-matching__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.qa-matching__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid #d9d9d9;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.qa-matching__item {
+  overflow-wrap: anywhere;
+}
+
+.qa-matching__select {
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 8px;
+  font-size: 15px;
+  border: 1px solid #d9d9d9;
+  border-radius: 6px;
+  background: #fff;
+}
+
+@media (max-width: 480px) {
+  .qa-matching__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The key view */
+.qa-key {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.qa-key__choices {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.qa-key__choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+}
+
+.qa-key__choice--chosen {
+  border-color: #91caff;
+}
+
+.qa-key__choice--correct {
+  border-color: #95de64;
+  background: #f6ffed;
+}
+
+.qa-key__choice-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.qa-tag {
+  display: inline-block;
+  padding: 0 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 20px;
+  margin-inline-end: 4px;
+}
+
+.qa-tag--chosen {
+  background: #e6f4ff;
+  color: #0958d9;
+}
+
+.qa-tag--correct {
+  background: #f6ffed;
+  color: #389e0d;
+  border: 1px solid #b7eb8f;
+}
+
+.qa-key__pairs {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 12px;
+  margin: 0;
+}
+
+.qa-key__pairs dt {
+  color: rgba(0, 0, 0, 0.55);
+}
+
+.qa-key__pairs dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.qa-key__columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.qa-key__heading {
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+
+.qa-key__list {
+  margin: 0;
+  padding-inline-start: 20px;
+}
+
+.qa-key__list--correct li::marker {
+  color: #389e0d;
+}
+
+.qa-key__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.qa-key__table th,
+.qa-key__table td {
+  text-align: start;
+  padding: 6px 8px;
+  border-bottom: 1px solid #f0f0f0;
+  overflow-wrap: anywhere;
+}
+
+.qa-mark {
+  margin-inline-end: 4px;
+}
+
+.qa-mark--ok {
+  color: #52c41a;
+}
+
+.qa-mark--wrong {
+  color: #ff4d4f;
+}
+
+.qa-key__explanation {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fffbe6;
+  border: 1px solid #ffe58f;
+}

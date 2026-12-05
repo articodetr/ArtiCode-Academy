@@ -13,7 +13,7 @@ import type { CreateQuestionDto, ListQuestionsQueryDto, QuestionDto, QuestionLis
 import { questionsError } from './questions.errors.js';
 import { visibleBanksWhere, visibleQuestionsWhere } from './questions.policy.js';
 import { normalizeTags, planQuestionUpdate, pointsText, questionProblems } from './questions.rules.js';
-import type { OptionContent, QuestionPatch, QuestionValues } from './questions.rules.js';
+import type { OptionContent, QuestionPatch, QuestionTypeValue, QuestionValues } from './questions.rules.js';
 
 export const QUESTIONS_AUDIT_ACTIONS = {
   created: 'questions.created',
@@ -33,12 +33,13 @@ export const QUESTION_SELECT = {
   explanation: true,
   points: true,
   correctBoolean: true,
+  imageUrl: true,
   difficulty: true,
   tags: true,
   createdAt: true,
   updatedAt: true,
   createdBy: { select: { id: true, fullName: true } },
-  options: { orderBy: { sortOrder: 'asc' }, select: { id: true, text: true, isCorrect: true } },
+  options: { orderBy: { sortOrder: 'asc' }, select: { id: true, text: true, isCorrect: true, matchText: true, imageUrl: true } },
 } satisfies Prisma.QuestionSelect;
 
 export type QuestionRow = Prisma.QuestionGetPayload<{ select: typeof QUESTION_SELECT }>;
@@ -46,7 +47,23 @@ type Tx = Prisma.TransactionClient;
 type Db = Tx | PrismaService['db'];
 
 function optionsOf(row: QuestionRow): OptionContent[] {
-  return row.options.map((option) => ({ text: readLocalizedText(option.text) ?? { ar: '' }, isCorrect: option.isCorrect }));
+  return row.options.map((option) => ({
+    text: readLocalizedText(option.text) ?? { ar: '' },
+    isCorrect: option.isCorrect,
+    matchText: readLocalizedText(option.matchText),
+    imageUrl: option.imageUrl,
+  }));
+}
+
+/** The stored columns of one option. */
+function optionData(option: OptionContent, index: number) {
+  return {
+    text: option.text as Prisma.InputJsonValue,
+    isCorrect: option.isCorrect,
+    matchText: option.matchText ? (option.matchText as Prisma.InputJsonValue) : Prisma.DbNull,
+    imageUrl: option.imageUrl ?? null,
+    sortOrder: index,
+  };
 }
 
 function valuesOf(row: QuestionRow): QuestionValues {
@@ -59,10 +76,11 @@ function valuesOf(row: QuestionRow): QuestionValues {
     tags: [...row.tags],
     options: optionsOf(row),
     correctAnswer: row.correctBoolean,
+    imageUrl: row.imageUrl,
   };
 }
 
-function toQuestionDto(row: QuestionRow, examCount: number): QuestionDto {
+function toQuestionDto(row: QuestionRow, examCount: number, lessonCount: number): QuestionDto {
   const options = optionsOf(row);
   return {
     id: row.id,
@@ -74,18 +92,36 @@ function toQuestionDto(row: QuestionRow, examCount: number): QuestionDto {
     points: Number(row.points),
     difficulty: row.difficulty,
     tags: [...row.tags],
-    options: row.options.map((option, index) => ({ id: option.id, text: options[index]!.text, isCorrect: option.isCorrect })),
+    imageUrl: row.imageUrl,
+    options: row.options.map((option, index) => ({
+      id: option.id,
+      text: options[index]!.text,
+      isCorrect: option.isCorrect,
+      matchText: options[index]!.matchText ?? null,
+      imageUrl: option.imageUrl,
+    })),
     correctAnswer: row.correctBoolean,
     missing: questionProblems({ type: row.type, status: 'ready', options, correctAnswer: row.correctBoolean }),
     examCount,
+    lessonCount,
     createdBy: row.createdBy ? { userId: row.createdBy.id, fullName: row.createdBy.fullName } : null,
     createdAt: toIso(row.createdAt),
     updatedAt: toIso(row.updatedAt),
   };
 }
 
-function toOptions(input: readonly QuestionOptionInputDto[]): OptionContent[] {
-  return input.map((option) => ({ text: toStoredText(option.text), isCorrect: option.isCorrect }));
+/**
+ * The options as stored. TSK-089: the options of a `fill_blank` question are its accepted answers, all correct; those of
+ * `ordering` and `matching` carry no key of their own (their position, their pair is the answer) — so `isCorrect` is set
+ * by the type there, whatever the body said.
+ */
+function toOptions(type: QuestionTypeValue, input: readonly QuestionOptionInputDto[]): OptionContent[] {
+  return input.map((option) => ({
+    text: toStoredText(option.text),
+    isCorrect: type === 'fill_blank' ? true : type === 'ordering' || type === 'matching' ? false : option.isCorrect === true,
+    matchText: option.matchText ? toStoredText(option.matchText) : null,
+    imageUrl: option.imageUrl ?? null,
+  }));
 }
 
 /** `q` on the Arabic or English prompt: case-insensitive, with `%`, `_` and `\` matched literally (the rule of lessons/title-search.ts). */
@@ -148,7 +184,7 @@ export class QuestionsService {
   /** `POST /api/question-banks/:id/questions` — a draft or a ready question in a bank the caller sees (API-266). */
   async create(bankId: string, input: CreateQuestionDto, caller: AuthPrincipal, ctx: RequestContext): Promise<QuestionDto> {
     const status = input.status ?? 'draft';
-    const options = toOptions(input.options ?? []);
+    const options = toOptions(input.type, input.options ?? []);
     const correctAnswer = input.correctAnswer ?? null;
     const problems = questionProblems({ type: input.type, status, options, correctAnswer });
     if (problems.length > 0) throw questionsError.questionInvalid(problems);
@@ -168,10 +204,11 @@ export class QuestionsService {
           explanation: input.explanation === undefined || input.explanation === null ? Prisma.DbNull : (toStoredText(input.explanation) as Prisma.InputJsonValue),
           points: pointsText(input.points ?? 1),
           correctBoolean: correctAnswer,
+          imageUrl: input.imageUrl ?? null,
           difficulty: input.difficulty ?? null,
           tags: normalizeTags(input.tags ?? []),
           createdById: caller.id,
-          options: { create: options.map((option, index) => ({ text: option.text as Prisma.InputJsonValue, isCorrect: option.isCorrect, sortOrder: index })) },
+          options: { create: options.map(optionData) },
         },
         select: { id: true },
       });
@@ -191,12 +228,14 @@ export class QuestionsService {
     if (input.points !== undefined) patch.points = pointsText(input.points);
     if (input.difficulty !== undefined) patch.difficulty = input.difficulty;
     if (input.tags !== undefined) patch.tags = normalizeTags(input.tags);
-    if (input.options !== undefined) patch.options = toOptions(input.options);
     if (input.correctAnswer !== undefined) patch.correctAnswer = input.correctAnswer;
-    if (Object.keys(patch).length === 0) throw questionsError.nothingToUpdate();
+    if (input.imageUrl !== undefined) patch.imageUrl = input.imageUrl;
+    if (Object.keys(patch).length === 0 && input.options === undefined) throw questionsError.nothingToUpdate();
 
     return this.prisma.db.$transaction(async (tx) => {
       const row = await this.lockQuestion(tx, id, caller, 'NO KEY UPDATE');
+      // The options' keys follow the type (fixed at creation), so they are read once the row is known.
+      if (input.options !== undefined) patch.options = toOptions(row.type, input.options);
       const plan = planQuestionUpdate(valuesOf(row), patch);
       if (plan.fields.length === 0) return this.read(tx, id);
       const problems = questionProblems({ type: row.type, status: plan.next.status, options: plan.next.options, correctAnswer: plan.next.correctAnswer });
@@ -210,12 +249,13 @@ export class QuestionsService {
       if (plan.data.difficulty !== undefined) data.difficulty = plan.data.difficulty;
       if (plan.data.tags !== undefined) data.tags = plan.data.tags;
       if (plan.data.correctAnswer !== undefined) data.correctBoolean = plan.data.correctAnswer;
+      if (plan.data.imageUrl !== undefined) data.imageUrl = plan.data.imageUrl;
       if (plan.data.options !== undefined) {
         // The whole ordered list is replaced: nothing refers to an option's id.
         await tx.questionOption.deleteMany({ where: { questionId: id } });
         if (plan.data.options.length > 0) {
           await tx.questionOption.createMany({
-            data: plan.data.options.map((option, index) => ({ questionId: id, text: option.text as Prisma.InputJsonValue, isCorrect: option.isCorrect, sortOrder: index })),
+            data: plan.data.options.map((option, index) => ({ questionId: id, ...optionData(option, index) })),
           });
         }
         // A change of the options alone still moves `updated_at`.
@@ -235,7 +275,9 @@ export class QuestionsService {
     await this.prisma.db.$transaction(async (tx) => {
       const row = await this.lockQuestion(tx, id, caller, 'UPDATE');
       const examCount = await tx.examQuestion.count({ where: { questionId: id } });
-      if (examCount > 0) throw questionsError.questionInUse(examCount);
+      // TSK-089: a question a lesson exercise serves is archived, not deleted, like one an exam links.
+      const lessonCount = await tx.lessonBlock.count({ where: { questionId: id } });
+      if (examCount > 0 || lessonCount > 0) throw questionsError.questionInUse(examCount, lessonCount);
       await tx.question.delete({ where: { id }, select: { id: true } });
       await this.audit.record(
         { action: QUESTIONS_AUDIT_ACTIONS.deleted, actorUserId: caller.id, entityType: QUESTIONS_ENTITY_TYPE, entityId: id, metadata: { bankId: row.bankId }, ...ctx },
@@ -269,6 +311,8 @@ export class QuestionsService {
     if (rows.length === 0) return [];
     const groups = await db.examQuestion.groupBy({ by: ['questionId'], where: { questionId: { in: rows.map((row) => row.id) } }, _count: { _all: true } });
     const examCounts = Object.fromEntries(groups.map((group) => [group.questionId, group._count._all]));
-    return rows.map((row) => toQuestionDto(row, examCounts[row.id] ?? 0));
+    const blocks = await db.lessonBlock.groupBy({ by: ['questionId'], where: { questionId: { in: rows.map((row) => row.id) } }, _count: { _all: true } });
+    const lessonCounts = Object.fromEntries(blocks.map((group) => [group.questionId ?? '', group._count._all]));
+    return rows.map((row) => toQuestionDto(row, examCounts[row.id] ?? 0, lessonCounts[row.id] ?? 0));
   }
 }

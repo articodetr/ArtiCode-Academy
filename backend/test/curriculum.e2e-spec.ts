@@ -47,6 +47,7 @@ const ITEM_KEYS = [
   'sessionCount',
   'sortOrder',
   'title',
+  'unitId',
   'updatedAt',
 ];
 
@@ -58,6 +59,7 @@ interface Localized {
 interface ItemView {
   id: string;
   sortOrder: number;
+  unitId: string | null;
   title: Localized;
   description: Localized | null;
   estimatedMinutes: number | null;
@@ -80,6 +82,7 @@ interface SectionView {
   description: Localized | null;
   releaseAfterDays: number | null;
   items: ItemView[];
+  units: { id: string; number: number; sortOrder: number; title: Localized; description: Localized | null }[];
 }
 interface CurriculumView {
   courseId: string;
@@ -211,6 +214,7 @@ describe.skipIf(!available)('MOD-20 course curriculum (e2e, TEST-260)', () => {
       if (prisma) {
         if (createdUserIds.length > 0) await prisma.certificate.deleteMany({ where: { studentUserId: { in: createdUserIds } } });
         if (createdUserIds.length > 0) await prisma.learningProgress.deleteMany({ where: { studentUserId: { in: createdUserIds } } });
+        if (createdUserIds.length > 0) await prisma.enrollment.deleteMany({ where: { studentUserId: { in: createdUserIds } } });
         await prisma.class.deleteMany({ where: { code: { startsWith: PREFIX } } });
         await prisma.course.deleteMany({ where: { code: { startsWith: PREFIX } } });
       }
@@ -252,7 +256,7 @@ describe.skipIf(!available)('MOD-20 course curriculum (e2e, TEST-260)', () => {
     ]);
     expect(view.sections[0]).toMatchObject({ title: { ar: 'أساسيات', en: 'Basics' }, description: { ar: 'البداية' } });
     expect(view.sections[1]).toMatchObject({ title: null, description: null, releaseAfterDays: null, items: [] });
-    expect(Object.keys(view.sections[0]!).sort()).toEqual(['description', 'id', 'items', 'number', 'releaseAfterDays', 'sortOrder', 'title']);
+    expect(Object.keys(view.sections[0]!).sort()).toEqual(['description', 'id', 'items', 'number', 'releaseAfterDays', 'sortOrder', 'title', 'units']);
     expect(Object.keys(view.sections[0]!.items[0]!).sort()).toEqual(ITEM_KEYS);
     expect(view.sections[0]!.items[0]).toMatchObject({
       title: { ar: 'أ1' },
@@ -366,25 +370,31 @@ describe.skipIf(!available)('MOD-20 course curriculum (e2e, TEST-260)', () => {
       {
         code: `${PREFIX}-R`,
         sections: { added: 3, updated: 0, removed: 0 },
+        units: { added: 0, updated: 0, removed: 0, moved: 0 },
         items: { added: 1, updated: 0, removed: 0, moved: 2 },
         reordered: false,
         totalSections: 3,
+        totalUnits: 0,
         totalItems: 4,
       },
       {
         code: `${PREFIX}-R`,
         sections: { added: 0, updated: 0, removed: 0 },
+        units: { added: 0, updated: 0, removed: 0, moved: 0 },
         items: { added: 0, updated: 0, removed: 0, moved: 0 },
         reordered: true,
         totalSections: 3,
+        totalUnits: 0,
         totalItems: 4,
       },
       {
         code: `${PREFIX}-R`,
         sections: { added: 0, updated: 1, removed: 1 },
+        units: { added: 0, updated: 0, removed: 0, moved: 0 },
         items: { added: 0, updated: 1, removed: 1, moved: 0 },
         reordered: false,
         totalSections: 2,
+        totalUnits: 0,
         totalItems: 3,
       },
     ]);
@@ -489,6 +499,147 @@ describe.skipIf(!available)('MOD-20 course curriculum (e2e, TEST-260)', () => {
     const dropped = (await put('manager', courseId, { sections: [{ id: section.id, items: [keep(unpublished.sections[0]!.items[0]!)] }] }).expect(200)).body as CurriculumView;
     expect(dropped.sections[0]!.items.map((item) => item.id)).toEqual([studied.id]);
     expect((await eventsSince(m)).map((event) => event.action)).toEqual(['courses.curriculum.changed', 'courses.curriculum.changed']);
+  });
+
+  // TEST-400 (provisional — TSK-091): units inside the levels, for the author and for the learner.
+  it('TSK-091 — units: created with their lessons, lessons moved between units, a unit moved and removed; one event per effective write; the learner sees units with their own counts', async () => {
+    const courseId = await createCourse('U');
+    const m = await mark();
+    const built = (
+      await put('manager', courseId, {
+        sections: [
+          {
+            title: { ar: 'أساسيات تلاوة القرآن الكريم' },
+            items: [lesson('مقدمة المستوى')],
+            units: [
+              { title: { ar: 'قصار السور' }, items: [lesson('سورة الفاتحة'), lesson('سورة الإخلاص'), lesson('سورة الفلق', { isRequired: false })] },
+              { title: { ar: 'أحكام التلاوة' }, description: { ar: 'النون الساكنة والتنوين' }, items: [lesson('الإظهار')] },
+            ],
+          },
+          { items: [lesson('درس مباشر في المستوى الثاني')], units: [{ title: { ar: 'وحدة فارغة' }, items: [] }] },
+        ],
+      }).expect(200)
+    ).body as CurriculumView;
+    const [level1, level2] = built.sections as [SectionView, SectionView];
+    expect(level1.units.map((unit) => [unit.number, unit.sortOrder, unit.title.ar, unit.description])).toEqual([
+      [1, 0, 'قصار السور', null],
+      [2, 1, 'أحكام التلاوة', { ar: 'النون الساكنة والتنوين' }],
+    ]);
+    const [shortSuras, tajweed] = level1.units as [SectionView['units'][number], SectionView['units'][number]];
+    // A level lists every lesson in learning order: its direct lessons, then its units' lessons.
+    expect(level1.items.map((item) => [item.title.ar, item.unitId, item.sortOrder])).toEqual([
+      ['مقدمة المستوى', null, 0],
+      ['سورة الفاتحة', shortSuras.id, 1],
+      ['سورة الإخلاص', shortSuras.id, 2],
+      ['سورة الفلق', shortSuras.id, 3],
+      ['الإظهار', tajweed.id, 4],
+    ]);
+    expect(level2.units.map((unit) => unit.title.ar)).toEqual(['وحدة فارغة']);
+    const [intro, fatiha, ikhlas, falaq, izhar] = level1.items as [ItemView, ItemView, ItemView, ItemView, ItemView];
+
+    // Reading back as written changes nothing and records nothing.
+    const bodyWithUnits = (view: CurriculumView) => ({
+      sections: view.sections.map((section) => ({
+        id: section.id,
+        title: section.title,
+        description: section.description,
+        releaseAfterDays: section.releaseAfterDays,
+        items: section.items.filter((item) => item.unitId === null).map((item) => keep(item)),
+        units: section.units.map((unit) => ({
+          id: unit.id,
+          title: unit.title,
+          description: unit.description,
+          items: section.items.filter((item) => item.unitId === unit.id).map((item) => keep(item)),
+        })),
+      })),
+      looseItems: view.looseItems.map((item) => keep(item)),
+    });
+    const m2 = await mark();
+    expect((await put('manager', courseId, bodyWithUnits(built)).expect(200)).body).toEqual(built);
+    expect(await eventsSince(m2)).toEqual([]);
+
+    // Move «الإخلاص» to «أحكام التلاوة», put «أحكام التلاوة» first, move the empty unit into level 1 and rename it.
+    const moved = (
+      await put('manager', courseId, {
+        sections: [
+          {
+            id: level1.id,
+            title: level1.title,
+            items: [keep(intro)],
+            units: [
+              { id: tajweed.id, title: tajweed.title, description: tajweed.description, items: [keep(izhar), keep(ikhlas)] },
+              { id: shortSuras.id, title: shortSuras.title, items: [keep(fatiha), keep(falaq)] },
+              { id: level2.units[0]!.id, title: { ar: 'المراجعة' }, items: [] },
+            ],
+          },
+          { id: level2.id, items: [keep(level2.items[0]!)] },
+        ],
+      }).expect(200)
+    ).body as CurriculumView;
+    expect(moved.sections[0]!.units.map((unit) => [unit.number, unit.title.ar])).toEqual([
+      [1, 'أحكام التلاوة'],
+      [2, 'قصار السور'],
+      [3, 'المراجعة'],
+    ]);
+    expect(moved.sections[0]!.items.map((item) => item.title.ar)).toEqual(['مقدمة المستوى', 'الإظهار', 'سورة الإخلاص', 'سورة الفاتحة', 'سورة الفلق']);
+    expect(moved.sections[1]!.units).toEqual([]);
+
+    // Removing a unit while keeping its lessons directly in the level.
+    const removed = (
+      await put('manager', courseId, {
+        sections: [
+          { id: level1.id, title: level1.title, items: [keep(intro), keep(izhar), keep(ikhlas)], units: [{ id: shortSuras.id, title: shortSuras.title, items: [keep(fatiha), keep(falaq)] }] },
+          { id: level2.id, items: [keep(level2.items[0]!)] },
+        ],
+      }).expect(200)
+    ).body as CurriculumView;
+    expect(removed.sections[0]!.units.map((unit) => unit.title.ar)).toEqual(['قصار السور']);
+    expect(removed.sections[0]!.items.map((item) => [item.title.ar, item.unitId === null])).toEqual([
+      ['مقدمة المستوى', true],
+      ['الإظهار', true],
+      ['سورة الإخلاص', true],
+      ['سورة الفاتحة', false],
+      ['سورة الفلق', false],
+    ]);
+    expect(await prisma.courseUnit.count({ where: { courseId } })).toBe(1);
+
+    const events = await eventsSince(m);
+    expect(events.map((event) => event.action)).toEqual(['courses.curriculum.changed', 'courses.curriculum.changed', 'courses.curriculum.changed']);
+    expect(events.map((event) => (event.metadata as { units: unknown }).units)).toEqual([
+      { added: 3, updated: 0, removed: 0, moved: 0 },
+      { added: 0, updated: 1, removed: 0, moved: 1 },
+      { added: 0, updated: 0, removed: 2, moved: 0 },
+    ]);
+    expect((events[0]!.metadata as { totalUnits: number }).totalUnits).toBe(3);
+
+    // Unknown and repeated unit ids are refused before any write.
+    const m3 = await mark();
+    const bad = await put('manager', courseId, {
+      sections: [{ id: level1.id, items: [], units: [{ id: NIL_ID, title: { ar: 'غريبة' }, items: [] }, { id: shortSuras.id, title: shortSuras.title, items: [] }, { id: shortSuras.id, title: shortSuras.title, items: [] }] }],
+    });
+    expect(bad.status).toBe(400);
+    expect(bad.body).toMatchObject({ code: 'curriculum_invalid', unknownUnits: [NIL_ID], duplicateUnits: [shortSuras.id] });
+    const untitled = await put('manager', courseId, { sections: [{ id: level1.id, items: [], units: [{ items: [] }] }] });
+    expect(untitled.status).toBe(400);
+    expect(await eventsSince(m3)).toEqual([]);
+
+    // The learner (API-230): the level's units that hold a published lesson, each with its own counts.
+    const klass = await prisma.class.findFirstOrThrow({ where: { courseId }, select: { id: true } });
+    await prisma.class.update({ where: { id: klass.id }, data: { status: 'running' }, select: { id: true } });
+    await prisma.enrollment.create({
+      data: { classId: klass.id, studentUserId: fx['student']!, status: 'active', enrolledAt: new Date(), activatedAt: new Date(), source: 'admin' },
+      select: { id: true },
+    });
+    await api().post(`/api/me/learning/items/${fatiha.id}/complete`).set(bearer('student')).expect(200);
+    const workspace = (await api().get(`/api/me/learning/courses/${courseId}`).set(bearer('student')).expect(200)).body as {
+      sections: { items: { id: string; unitId: string | null }[]; units: { id: string; number: number; title: Localized; progress: { total: number; completed: number; percent: number | null } }[] }[];
+    };
+    const learnerLevel = workspace.sections[0]!;
+    expect(learnerLevel.units.map((unit) => [unit.id, unit.number, unit.title.ar, unit.progress.total, unit.progress.completed])).toEqual([[shortSuras.id, 1, 'قصار السور', 2, 1]]);
+    // The optional «الفلق» counts in the total but never in the required share (D-R135): one of one required lesson is done.
+    expect(learnerLevel.units[0]!.progress.percent).toBe(100);
+    expect(learnerLevel.items.find((item) => item.id === fatiha.id)!.unitId).toBe(shortSuras.id);
+    expect(learnerLevel.items.find((item) => item.id === intro.id)!.unitId).toBeNull();
   });
 
   it('API-228 — writes the content of a text, YouTube, file-video and PDF lesson with one event each; identical content records nothing; invalid content is 400 content_invalid', async () => {
@@ -634,9 +785,11 @@ describe.skipIf(!available)('MOD-20 course curriculum (e2e, TEST-260)', () => {
     expect(events[0]!.metadata).toEqual({
       code: `${PREFIX}-T`,
       sections: { added: 0, updated: 3, removed: 0 },
+      units: { added: 0, updated: 0, removed: 0, moved: 0 },
       items: { added: 0, updated: 0, removed: 0, moved: 0 },
       reordered: false,
       totalSections: 3,
+      totalUnits: 0,
       totalItems: 1,
     });
 

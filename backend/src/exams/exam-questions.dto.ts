@@ -54,6 +54,12 @@ export class ExamQuestionOptionDto {
 
   @ApiProperty()
   isCorrect: boolean;
+
+  @ApiProperty({ type: () => OptionTextDto, nullable: true, description: 'TSK-089: the right-hand side of a `matching` pair' })
+  matchText: LocalizedText | null;
+
+  @ApiProperty({ type: String, nullable: true, description: 'TSK-089: the image of a `single_choice` option' })
+  imageUrl: string | null;
 }
 
 /** The question as the teacher sees it, with its key: the bank's content in a draft, the frozen copy afterwards. */
@@ -67,7 +73,10 @@ export class ExamQuestionContentDto {
   @ApiProperty({ type: () => QuestionTextDto, nullable: true })
   explanation: LocalizedText | null;
 
-  @ApiProperty({ type: [ExamQuestionOptionDto], description: 'In display order; empty for a `true_false` question' })
+  @ApiProperty({ type: String, nullable: true, description: 'TSK-089: an image shown with the question' })
+  imageUrl: string | null;
+
+  @ApiProperty({ type: [ExamQuestionOptionDto], description: 'In display order (`ordering`: the correct order); empty for a `true_false` question' })
   options: ExamQuestionOptionDto[];
 
   @ApiProperty({ type: Boolean, nullable: true, description: 'The key of a `true_false` question; null for `single_choice`' })

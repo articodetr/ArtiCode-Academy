@@ -208,7 +208,7 @@ describe.skipIf(!available)('database schema — MOD-09 phase 2 online exams (e2
     expect(await enums('exam_delivery')).toEqual(['manual', 'online']);
     expect(await enums('exam_results_release')).toEqual(['on_publish', 'on_submit']);
     expect(await enums('exam_result_source')).toEqual(['manual', 'online']);
-    expect(await enums('question_type')).toEqual(['single_choice', 'true_false']);
+    expect(await enums('question_type')).toEqual(['single_choice', 'true_false', 'fill_blank', 'ordering', 'matching']); // + TSK-089
     expect(await enums('question_status')).toEqual(['draft', 'ready', 'archived']);
     expect(await enums('question_difficulty')).toEqual(['easy', 'medium', 'hard']);
     expect(await enums('exam_attempt_status')).toEqual(['in_progress', 'submitted', 'timed_out']);

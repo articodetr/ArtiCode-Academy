@@ -12,14 +12,22 @@
 // server's rules about the options, mirrored in questions.rules.ts) show under
 // the rows; the per-row rule (a text a row cannot be sent without) is its
 // Arabic field's.
+//
+// TSK-089: the same list serves the types with options — the choices
+// (with the one «correct» radio and an optional https picture each), the
+// accepted answers of a fill-in-the-blank question (from one row, no radio),
+// the items of an ordering question (the arrows set the key: the order shown is
+// the correct order) and the pairs of a matching question (a first side and
+// what it matches).
 import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { Button, Card, Col, Flex, Form, Input, Radio, Row, Space, Typography } from 'antd'
 import type { FormInstance } from 'antd'
 import { useCallback, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { OPTION_TEXT_MAX_LENGTH, QUESTION_OPTIONS_MAX, QUESTION_OPTIONS_MIN } from '../api/questionBanks'
-import type { QuestionProblem } from '../api/questionBanks'
-import { emptyOption, markCorrectOption, optionRowIssue } from './questions.form'
+import { OPTION_TEXT_MAX_LENGTH, QUESTION_OPTIONS_MAX } from '../api/questionBanks'
+import type { QuestionProblem, QuestionType } from '../api/questionBanks'
+import { emptyOption, markCorrectOption, minOptionRows, optionRowIssue } from './questions.form'
+import { isHttpsImageUrl } from './questions.validation'
 import type { OptionFormValues } from './questions.form'
 
 const OPTIONS = 'options'
@@ -29,14 +37,27 @@ const CORRECT_RADIO_NAME = 'question-editor-correct-option'
 
 interface QuestionOptionsFieldProps {
   form: FormInstance
+  /** TSK-089: what the rows are — choices, accepted answers, items or pairs. */
+  type: QuestionType
   /** What the last refused save found in the options (the server's vocabulary), in catalogue order. */
   problems: readonly QuestionProblem[]
   /** A row was marked as the key: the editor recomputes what it holds (setFieldValue fires no onValuesChange). */
   onChanged: () => void
 }
 
-export function QuestionOptionsField({ form, problems, onChanged }: QuestionOptionsFieldProps) {
+/** The words of each kind of row: its label, the list title, the hint and the «add» button. */
+const WORDS = {
+  single_choice: { row: 'option', title: 'options', hint: 'options', add: 'addOption' },
+  true_false: { row: 'option', title: 'options', hint: 'options', add: 'addOption' },
+  fill_blank: { row: 'answer', title: 'answers', hint: 'answers', add: 'addAnswer' },
+  ordering: { row: 'item', title: 'items', hint: 'items', add: 'addItem' },
+  matching: { row: 'pair', title: 'pairs', hint: 'pairs', add: 'addPair' },
+} as const
+
+export function QuestionOptionsField({ form, type, problems, onChanged }: QuestionOptionsFieldProps) {
   const { t } = useTranslation()
+  const words = WORDS[type]
+  const choice = type === 'single_choice'
   const container = useRef<HTMLDivElement>(null)
   const addButton = useRef<HTMLButtonElement>(null)
   // True from a click on «add» until the new row has taken the focus.
@@ -79,9 +100,9 @@ export function QuestionOptionsField({ form, problems, onChanged }: QuestionOpti
   return (
     <div ref={container} role="group" aria-labelledby={TITLE_ID} data-testid="question-options" style={{ marginBottom: 24 }}>
       <Typography.Title level={5} id={TITLE_ID} style={{ marginTop: 0 }}>
-        {t('questionBanks.editor.fields.options')}
+        {t(`questionBanks.editor.fields.${words.title}`)}
       </Typography.Title>
-      <Typography.Paragraph type="secondary">{t('questionBanks.editor.hints.options')}</Typography.Paragraph>
+      <Typography.Paragraph type="secondary">{t(`questionBanks.editor.hints.${words.hint}`)}</Typography.Paragraph>
       <Form.List name={OPTIONS}>
         {(fields, { add, remove, move }) => (
           <Flex vertical gap={8}>
@@ -93,17 +114,19 @@ export function QuestionOptionsField({ form, problems, onChanged }: QuestionOpti
                   key={field.key}
                   size="small"
                   role="group"
-                  aria-label={t('questionBanks.editor.option', { number })}
+                  aria-label={t(`questionBanks.editor.${words.row}`, { number })}
                   data-testid="question-option"
                   data-option-key={field.key}
                   // The title wraps on a phone instead of being cut: it holds the radio.
                   styles={{ title: { whiteSpace: 'normal' }, body: { paddingBottom: 0 } }}
                   title={
                     <Space size={12} wrap>
-                      <span>{t('questionBanks.editor.option', { number })}</span>
-                      <Radio name={CORRECT_RADIO_NAME} checked={isCorrect} onChange={() => markCorrect(field.name)} aria-label={t('questionBanks.editor.correctOptionOf', { number })}>
-                        {t('questionBanks.editor.correctOption')}
-                      </Radio>
+                      <span>{t(`questionBanks.editor.${words.row}`, { number })}</span>
+                      {choice ? (
+                        <Radio name={CORRECT_RADIO_NAME} checked={isCorrect} onChange={() => markCorrect(field.name)} aria-label={t('questionBanks.editor.correctOptionOf', { number })}>
+                          {t('questionBanks.editor.correctOption')}
+                        </Radio>
+                      ) : null}
                     </Space>
                   }
                   extra={
@@ -135,7 +158,7 @@ export function QuestionOptionsField({ form, problems, onChanged }: QuestionOpti
                         danger
                         icon={<DeleteOutlined />}
                         aria-label={t('questionBanks.editor.removeOption', { number })}
-                        disabled={fields.length <= QUESTION_OPTIONS_MIN}
+                        disabled={fields.length <= minOptionRows(type)}
                         onClick={() => {
                           remove(field.name)
                           // The row is gone with its buttons: the focus goes to «add», which is never disabled after a removal.
@@ -148,7 +171,7 @@ export function QuestionOptionsField({ form, problems, onChanged }: QuestionOpti
                     </Space>
                   }
                 >
-                  <OptionRowFields form={form} index={field.name} claimFocus={claimFocus} />
+                  <OptionRowFields form={form} type={type} index={field.name} claimFocus={claimFocus} />
                 </Card>
               )
             })}
@@ -170,7 +193,7 @@ export function QuestionOptionsField({ form, problems, onChanged }: QuestionOpti
                 add(emptyOption())
               }}
             >
-              {t('questionBanks.editor.addOption')}
+              {t(`questionBanks.editor.${words.add}`)}
             </Button>
           </Flex>
         )}
@@ -181,14 +204,15 @@ export function QuestionOptionsField({ form, problems, onChanged }: QuestionOpti
 
 interface OptionRowFieldsProps {
   form: FormInstance
+  type: QuestionType
   /** The row's place in the list (its Form.List name). */
   index: number
   /** True once, for the row «add» has just made: it takes the focus. */
   claimFocus: () => boolean
 }
 
-/** The two texts of one row. */
-function OptionRowFields({ form, index, claimFocus }: OptionRowFieldsProps) {
+/** The texts of one row — and, by type, what it matches or its picture. */
+function OptionRowFields({ form, type, index, claimFocus }: OptionRowFieldsProps) {
   const { t } = useTranslation()
 
   useEffect(() => {
@@ -197,14 +221,15 @@ function OptionRowFields({ form, index, claimFocus }: OptionRowFieldsProps) {
 
   const maxLength = { max: OPTION_TEXT_MAX_LENGTH, message: t('questionBanks.editor.validation.maxLength', { max: OPTION_TEXT_MAX_LENGTH }) }
 
+  const textLabel = { single_choice: 'optionAr', true_false: 'optionAr', fill_blank: 'answerAr', ordering: 'itemAr', matching: 'pairLeft' }[type]
   return (
     <Row gutter={12}>
-      <Col xs={24}>
+      <Col xs={24} md={type === 'matching' ? 12 : 24}>
         <Form.Item
           name={[index, 'textAr']}
-          label={t('questionBanks.editor.fields.optionAr')}
-          // The row's English text decides whether an empty Arabic one is refused.
-          dependencies={[[OPTIONS, index, 'textEn']]}
+          label={t(`questionBanks.editor.fields.${textLabel}`)}
+          // The row's English text, its match and its picture decide whether an empty Arabic one is refused.
+          dependencies={[[OPTIONS, index, 'textEn'], [OPTIONS, index, 'matchAr'], [OPTIONS, index, 'imageUrl']]}
           rules={[
             {
               validator: async (_: unknown, value: string | undefined) => {
@@ -219,6 +244,30 @@ function OptionRowFields({ form, index, claimFocus }: OptionRowFieldsProps) {
           <Input maxLength={OPTION_TEXT_MAX_LENGTH} />
         </Form.Item>
       </Col>
+      {type === 'matching' ? (
+        <Col xs={24} md={12}>
+          <Form.Item name={[index, 'matchAr']} label={t('questionBanks.editor.fields.pairRight')} rules={[maxLength]}>
+            <Input maxLength={OPTION_TEXT_MAX_LENGTH} />
+          </Form.Item>
+        </Col>
+      ) : null}
+      {type === 'single_choice' ? (
+        <Col xs={24}>
+          <Form.Item
+            name={[index, 'imageUrl']}
+            label={t('questionBanks.editor.fields.optionImageUrl')}
+            rules={[
+              {
+                validator: async (_: unknown, value: string | undefined) => {
+                  if (!isHttpsImageUrl(value)) throw new Error(t('questionBanks.editor.validation.imageUrl'))
+                },
+              },
+            ]}
+          >
+            <Input dir="ltr" inputMode="url" placeholder="https://" maxLength={2048} />
+          </Form.Item>
+        </Col>
+      ) : null}
       <Col span={0}>
         <Form.Item name={[index, 'textEn']} label={t('questionBanks.editor.fields.optionEn')} rules={[maxLength]}>
           <Input dir="ltr" maxLength={OPTION_TEXT_MAX_LENGTH} />

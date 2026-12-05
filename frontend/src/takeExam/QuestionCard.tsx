@@ -5,21 +5,28 @@
 // the arrow keys move inside the group and Tab leaves it; each choice is a
 // full-width label, easy to hit on a phone.
 //
+// Since TSK-089 the question may carry a picture (prompt or choice), and the
+// three new types — `fill_blank`, `ordering`, `matching` — are answered with
+// the shared controls of questions/answer (the same as the lesson exercises).
+//
 // It renders the question and the learner's own answer, and NOTHING else: it
 // never reads `question.review` — no grading and no correct-answer mark exist
 // on this screen (SEC-R-24).
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import type { RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AttemptQuestion } from '../api/myAttempts'
 import { useLocalized } from '../i18n/useLocalized'
+import { QuestionAnswerInput, QuestionImage } from '../questions/answer/QuestionAnswerInput'
+import { draftOfShown, isComposedType } from '../questions/answer/answer.model'
+import type { AnswerDraft } from '../questions/answer/answer.model'
 import { localizedLabel } from '../users/users.format'
-import { isAnswered, radioValueOf } from './takeExam.answers'
+import { isAnswered, orderAnswer, pairsAnswer, radioValueOf, textAnswer } from './takeExam.answers'
 import type { LocalAnswer } from './takeExam.answers'
 import { choicesOf } from './takeExam.format'
 
 interface QuestionCardProps {
-  question: Pick<AttemptQuestion, 'id' | 'type' | 'points' | 'prompt' | 'options'>
+  question: Pick<AttemptQuestion, 'id' | 'type' | 'points' | 'prompt' | 'options'> & Partial<Pick<AttemptQuestion, 'imageUrl' | 'items' | 'matches'>>
   /** 1-based position in the exam's order. */
   number: number
   total: number
@@ -37,10 +44,21 @@ export function QuestionCard({ question, number, total, answer, disabled, onAnsw
   const { t } = useTranslation()
   const { language } = useLocalized()
   const headingId = useId()
+  // A clear remounts the shared controls, so a partial matching or an unconfirmed order is emptied too.
+  const [cleared, setCleared] = useState(0)
   const promptId = useId()
   const choices = choicesOf(question, { trueOption: t('takeExam.question.trueOption'), falseOption: t('takeExam.question.falseOption') }, language)
   const selected = radioValueOf(answer)
   const answered = isAnswered(answer)
+  const newType = question.type === 'fill_blank' || isComposedType(question.type)
+  const shared = { type: question.type, options: question.options.map((option) => ({ id: option.id, text: option.text, imageUrl: option.imageUrl ?? null })), items: question.items ?? [], matches: question.matches ?? [] }
+  const toLocal = (draft: AnswerDraft | null) => {
+    if (draft === null) return null
+    if (draft.text !== null) return textAnswer(draft.text)
+    if (draft.order !== null) return orderAnswer(draft.order)
+    if (draft.pairs !== null) return pairsAnswer(draft.pairs)
+    return null
+  }
 
   return (
     <section className="take-card take-question" aria-labelledby={headingId} data-testid="question-card">
@@ -55,8 +73,20 @@ export function QuestionCard({ question, number, total, answer, disabled, onAnsw
       <div id={promptId} className="take-prompt" dir="auto">
         {localizedLabel(question.prompt, language)}
       </div>
+      <QuestionImage url={question.imageUrl} alt={t('exercises.answer.imageAlt')} />
 
-      {choices.length > 0 ? (
+      {newType ? (
+        <QuestionAnswerInput
+          // Remounted by «مسح الإجابة»; a whole answer from outside (another tab, a re-read) updates the controls in place.
+          key={`${question.id}:${cleared}`}
+          question={shared}
+          answer={draftOfShown(answer ?? null)}
+          onChange={(draft) => onAnswer(toLocal(draft))}
+          disabled={disabled}
+          name={question.id}
+          labelledBy={promptId}
+        />
+      ) : choices.length > 0 ? (
         <div role="radiogroup" aria-labelledby={promptId} className="take-options">
           {choices.map((choice) => (
             <label key={choice.value} className={`take-option${selected === choice.value ? ' take-option--selected' : ''}${disabled ? ' take-option--disabled' : ''}`}>
@@ -72,6 +102,7 @@ export function QuestionCard({ question, number, total, answer, disabled, onAnsw
               />
               <span className="take-option__text">
                 <bdi>{choice.label}</bdi>
+                <QuestionImage url={question.options.find((option) => option.id === choice.value)?.imageUrl} alt={t('exercises.answer.optionImageAlt', { number: choices.indexOf(choice) + 1 })} className="qa-option__image" />
               </span>
             </label>
           ))}
@@ -89,6 +120,7 @@ export function QuestionCard({ question, number, total, answer, disabled, onAnsw
           disabled={disabled}
           onClick={() => {
             if (answered && !disabled) onAnswer(null)
+            if (!disabled) setCleared((count) => count + 1)
           }}
         >
           {t('takeExam.question.clear')}

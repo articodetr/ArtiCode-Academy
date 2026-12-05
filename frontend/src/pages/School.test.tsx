@@ -474,7 +474,7 @@ describe('«موادي الدراسية» of a teacher (TEST-363)', () => {
     renderWithProviders(<SectionSubjectPage source="teacher" />, { auth: teacher, route: `/my-subjects/${LINK_ID}`, path: '/my-subjects/:sectionSubjectId' })
     expect(await screen.findByRole('heading', { name: 'القرآن الكريم' })).toBeInTheDocument()
     const tabs = s.workspace.tabs
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([tabs.lessons, tabs.exams, 'الطلاب (1)', tabs.progress, tabs.grades, tabs.sessions])
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([tabs.lessons, tabs.exams, 'الطلاب (1)', tabs.progress, ar.exercises.results.tab, tabs.grades, tabs.sessions])
     // The teacher writes the lessons of their own subject.
     expect(await screen.findByText(ar.curriculum.level.add)).toBeInTheDocument()
   })
@@ -507,7 +507,7 @@ describe('the workspace of a subject for the office (TEST-363)', () => {
     const staff = admin(['classes.manage', 'classes.read', 'courses.read', 'enrollments.read', 'enrollments.manage'])
     renderWithProviders(<SectionSubjectPage source="office" />, { auth: staff, route: `/school/subjects/${LINK_ID}`, path: '/school/subjects/:sectionSubjectId' })
     expect(await screen.findByRole('heading', { name: 'القرآن الكريم' })).toBeInTheDocument()
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['الطلاب (1)', s.workspace.tabs.progress])
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['الطلاب (1)', s.workspace.tabs.progress, ar.exercises.results.tab])
     expect(calls.some((call) => call.path.includes('/curriculum'))).toBe(false)
   })
 })

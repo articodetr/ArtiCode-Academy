@@ -5,6 +5,7 @@ import { learn } from './en/learn'
 import { curriculum, learningProgress, publicCatalog } from './en/curriculum'
 import { enrollmentRequests } from './en/enrollmentRequests'
 import { questionBanks } from './en/questionBanks'
+import { exercises } from './en/exercises'
 import { examOnline } from './en/examOnline'
 import { examAttempts } from './en/examAttempts'
 import { takeExam } from './en/takeExam'
@@ -4646,6 +4647,7 @@ export const en: Translation = {
   examOnline,
   examAttempts,
   takeExam,
+  exercises,
   // PORTAL-04 (#208): the academy's public home page (/home).
   publicHome,
   courseCover,

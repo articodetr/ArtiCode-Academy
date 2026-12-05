@@ -19,10 +19,14 @@
 // tab (/learn/:courseId/preview), so it waits for a save while the draft
 // differs; a level may open some days after the class starts (D-R145); each
 // lesson names the class sessions linked to it (`sessionCount`, D-R143).
+// TSK-091: a level may hold units («الوحدة الأولى: قصار السور») with their
+// own lessons; the level's lessons outside its units come first. Units are
+// optional — a level without units shows and saves exactly as before.
 import {
   ArrowDownOutlined,
   BookOutlined,
   ArrowUpOutlined,
+  AppstoreAddOutlined,
   CloudUploadOutlined,
   DeleteOutlined,
   EyeOutlined,
@@ -36,29 +40,45 @@ import { Alert, App, Button, Card, Col, Empty, Flex, Form, Input, InputNumber, P
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CURRICULUM_ITEMS_MAX, CURRICULUM_SECTIONS_MAX, CURRICULUM_TEXT_MAX, LESSON_MINUTES_MAX, getCurriculum, replaceCurriculum } from '../api/curriculum'
-import type { Curriculum, CurriculumItem } from '../api/curriculum'
+import {
+  CURRICULUM_ITEMS_MAX,
+  CURRICULUM_SECTIONS_MAX,
+  CURRICULUM_TEXT_MAX,
+  CURRICULUM_UNITS_MAX,
+  CURRICULUM_UNITS_PER_SECTION_MAX,
+  LESSON_MINUTES_MAX,
+  getCurriculum,
+  replaceCurriculum,
+} from '../api/curriculum'
+import type { Curriculum, CurriculumItem, CurriculumSection } from '../api/curriculum'
+import type { LocalizedLabel } from '../api/users'
 import { useLocalized } from '../i18n/useLocalized'
 import { localizedOf } from '../courses/courses.form'
 import { localizedLabel } from '../users/users.format'
 import { describeCurriculumFailure, failureMessage } from './curriculum.errors'
 import type { CurriculumFailure } from './curriculum.errors'
-import { formatMediaDuration, levelName, previewPath, releaseLabel } from './curriculum.format'
+import { formatMediaDuration, levelName, previewPath, releaseLabel, unitName } from './curriculum.format'
 import {
   LOOSE_GROUP,
   CURRICULUM_PROBLEM,
   addLesson,
   addLevel,
+  addUnit,
   curriculumDraftOf,
   curriculumHasChanges,
   curriculumProblems,
+  directItemsOf,
+  draftLessons,
   draftLevelTitle,
+  draftUnitTitle,
   groupOfLesson,
   itemsOf,
   lessonCount,
+  levelLessons,
   moveLesson,
   moveLessonTo,
   moveLevel,
+  moveUnit,
   newDraftKey,
   planCurriculumSave,
   problemKey,
@@ -66,14 +86,18 @@ import {
   publishLevel,
   removeLesson,
   removeLevel,
+  removeUnit,
   restoreLessons,
+  unitCount,
   unpublishedCount,
   updateLesson,
   updateLevel,
+  updateUnit,
   withItem,
 } from './curriculum.plan'
-import type { CurriculumDraft, DraftProblem, LessonDraft, LessonPatch, LevelDraft, LevelPatch } from './curriculum.plan'
+import type { CurriculumDraft, DraftProblem, LessonDraft, LessonPatch, LevelDraft, LevelPatch, UnitDraft, UnitPatch } from './curriculum.plan'
 import { LessonBooksModal } from '../library/LessonBooksModal'
+import { LessonBlocksModal } from '../lessonBlocks/LessonBlocksModal'
 import { LessonContentModal } from './LessonContentModal'
 
 interface CurriculumTabProps {
@@ -82,11 +106,13 @@ interface CurriculumTabProps {
   onUnsavedChange?: (unsaved: boolean) => void
   /** MOD-22: the course is the curriculum of a school subject — each saved lesson offers its library books (API-360/361). */
   withBooks?: boolean
+  /** TSK-089: the course's name, for the bank a lesson exercise's new question is kept in (the code when absent). */
+  courseName?: LocalizedLabel
 }
 
 type Notice = { type: 'error' | 'warning'; text: string }
 
-export function CurriculumTab({ courseId, onUnsavedChange, withBooks = false }: CurriculumTabProps) {
+export function CurriculumTab({ courseId, onUnsavedChange, withBooks = false, courseName }: CurriculumTabProps) {
   const { t } = useTranslation()
   const { message } = App.useApp()
   const [saved, setSaved] = useState<Curriculum | null>(null)
@@ -101,6 +127,8 @@ export function CurriculumTab({ courseId, onUnsavedChange, withBooks = false }: 
   const [contentItem, setContentItem] = useState<{ item: CurriculumItem; title: string } | null>(null)
   // MOD-22: the lesson whose books are being chosen (API-360/361).
   const [booksItem, setBooksItem] = useState<{ item: CurriculumItem; title: string } | null>(null)
+  // TSK-089: the lesson whose elements and exercises are open.
+  const [blocksItem, setBlocksItem] = useState<{ item: CurriculumItem; title: string } | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -215,6 +243,7 @@ export function CurriculumTab({ courseId, onUnsavedChange, withBooks = false }: 
         onDiscard={discard}
         onOpenContent={(item, title) => setContentItem({ item, title })}
         onOpenBooks={withBooks ? (item, title) => setBooksItem({ item, title }) : undefined}
+        onOpenBlocks={(item, title) => setBlocksItem({ item, title })}
       />
       {contentItem ? (
         <LessonContentModal
@@ -243,6 +272,17 @@ export function CurriculumTab({ courseId, onUnsavedChange, withBooks = false }: 
           onClose={() => setBooksItem(null)}
         />
       ) : null}
+      {blocksItem ? (
+        <LessonBlocksModal
+          // Mounted per session (KI-049).
+          key={blocksItem.item.id}
+          courseId={courseId}
+          course={{ id: courseId, code: saved.courseCode, name: courseName ?? { ar: saved.courseCode } }}
+          itemId={blocksItem.item.id}
+          title={blocksItem.title}
+          onClose={() => setBlocksItem(null)}
+        />
+      ) : null}
     </>
   )
 }
@@ -253,7 +293,7 @@ function CurriculumView({ curriculum }: { curriculum: Curriculum }) {
   const { t } = useTranslation()
   const { language } = useLocalized()
   const items = itemsOf(curriculum)
-  // Numbered in learning order across the levels.
+  // Numbered in learning order across the levels (a level lists its direct lessons, then its units' lessons).
   const numbers = new Map(items.map((item, index) => [item.id, index + 1]))
   const lessonRows = (lessons: CurriculumItem[]) =>
     lessons.length === 0 ? (
@@ -287,7 +327,7 @@ function CurriculumView({ curriculum }: { curriculum: Curriculum }) {
           data-testid="curriculum-level"
         >
           {section.description ? <Typography.Paragraph type="secondary">{localizedLabel(section.description, language)}</Typography.Paragraph> : null}
-          {lessonRows(section.items)}
+          {(section.units ?? []).length === 0 ? lessonRows(section.items) : <SectionWithUnits section={section} lessonRows={lessonRows} />}
         </Card>
       ))}
       {curriculum.looseItems.length > 0 ? (
@@ -295,6 +335,24 @@ function CurriculumView({ curriculum }: { curriculum: Curriculum }) {
           {lessonRows(curriculum.looseItems)}
         </Card>
       ) : null}
+    </Flex>
+  )
+}
+
+/** TSK-091: a level that has units, read only — its direct lessons, then each unit with its lessons. */
+function SectionWithUnits({ section, lessonRows }: { section: CurriculumSection; lessonRows: (lessons: CurriculumItem[]) => ReactNode }) {
+  const { t } = useTranslation()
+  const { language } = useLocalized()
+  const direct = directItemsOf(section)
+  return (
+    <Flex vertical gap={8}>
+      {direct.length > 0 ? lessonRows(direct) : null}
+      {(section.units ?? []).map((unit) => (
+        <Card key={unit.id} size="small" type="inner" title={unitName(t, language, unit.number, unit.title)} data-testid="curriculum-unit">
+          {unit.description ? <Typography.Paragraph type="secondary">{localizedLabel(unit.description, language)}</Typography.Paragraph> : null}
+          {lessonRows(section.items.filter((item) => item.unitId === unit.id))}
+        </Card>
+      ))}
     </Flex>
   )
 }
@@ -355,17 +413,21 @@ interface CurriculumEditorProps {
   onDiscard: () => void
   onOpenContent: (item: CurriculumItem, title: string) => void
   onOpenBooks: ((item: CurriculumItem, title: string) => void) | undefined
+  /** TSK-089: a saved lesson's elements and exercises. */
+  onOpenBlocks: (item: CurriculumItem, title: string) => void
 }
 
-function CurriculumEditor({ saved, draft, unsaved, saving, showErrors, refused, notice, onNoticeClose, edit, onSave, onDiscard, onOpenContent, onOpenBooks }: CurriculumEditorProps) {
+function CurriculumEditor({ saved, draft, unsaved, saving, showErrors, refused, notice, onNoticeClose, edit, onSave, onDiscard, onOpenContent, onOpenBooks, onOpenBlocks }: CurriculumEditorProps) {
   const { t } = useTranslation()
   const { language } = useLocalized()
   const { token } = theme.useToken()
   const savedItems = useMemo(() => new Map(itemsOf(saved).map((item) => [item.id, item])), [saved])
   const problems = useMemo(() => (showErrors ? curriculumProblems(draft) : new Map<string, DraftProblem>()), [draft, showErrors])
   const total = lessonCount(draft)
+  const units = unitCount(draft)
   const atLessonLimit = total >= CURRICULUM_ITEMS_MAX
   const atLevelLimit = draft.levels.length >= CURRICULUM_SECTIONS_MAX
+  const atUnitTotalLimit = units >= CURRICULUM_UNITS_MAX
   const unpublished = unpublishedCount(draft)
   const showsLoose = draft.loose.length > 0 || draft.levels.length === 0
   const looseTitle = draft.levels.length > 0 ? t('curriculum.loose.title') : t('curriculum.loose.only')
@@ -373,8 +435,13 @@ function CurriculumEditor({ saved, draft, unsaved, saving, showErrors, refused, 
   /** A lesson learners have progress on: it can be unpublished, never deleted (D-R135). */
   const deleteBlocked = (lesson: LessonDraft) => lesson.id !== undefined && ((savedItems.get(lesson.id)?.progressCount ?? 0) > 0 || refused.has(lesson.id))
   const nameOfLevel = (level: LevelDraft, index: number) => levelName(t, language, index + 1, draftLevelTitle(level))
+  const nameOfUnit = (unit: UnitDraft, index: number) => unitName(t, language, index + 1, draftUnitTitle(unit))
+  // A lesson moves to a level (its direct lessons), to a unit of a level, or out of the levels.
   const moveTargets = [
-    ...draft.levels.map((level, index) => ({ value: level.key, label: nameOfLevel(level, index) })),
+    ...draft.levels.flatMap((level, index) => [
+      { value: level.key, label: nameOfLevel(level, index) },
+      ...level.units.map((unit, unitIndex) => ({ value: unit.key, label: t('curriculum.unit.moveTarget', { level: nameOfLevel(level, index), unit: nameOfUnit(unit, unitIndex) }) })),
+    ]),
     { value: LOOSE_GROUP, label: t('curriculum.loose.moveTarget') },
   ]
   const problemText = (draftKey: string, field: string): string | undefined => {
@@ -382,8 +449,9 @@ function CurriculumEditor({ saved, draft, unsaved, saving, showErrors, refused, 
     return problem ? t(problem.key, problem.params) : undefined
   }
 
-  // Lessons are numbered in learning order across the levels (levels in order, then the loose ones).
-  const numbers = new Map([...draft.levels.flatMap((level) => level.lessons), ...draft.loose].map((lesson, index) => [lesson.key, index + 1]))
+  // Lessons are numbered in learning order across the levels (levels in order — each its direct lessons, then its
+  // units' lessons — then the loose ones).
+  const numbers = new Map(draftLessons(draft).map((lesson, index) => [lesson.key, index + 1]))
   const lessonEditor = (lesson: LessonDraft, index: number, group: readonly LessonDraft[]) => {
     const item = lesson.id ? savedItems.get(lesson.id) : undefined
     return (
@@ -405,6 +473,7 @@ function CurriculumEditor({ saved, draft, unsaved, saving, showErrors, refused, 
         onRemove={() => edit((current) => removeLesson(current, lesson.key))}
         onOpenContent={item ? () => onOpenContent(item, localizedLabel(localizedOf(lesson.titleAr, lesson.titleEn) ?? item.title, language)) : undefined}
         onOpenBooks={item && onOpenBooks ? () => onOpenBooks(item, localizedLabel(localizedOf(lesson.titleAr, lesson.titleEn) ?? item.title, language)) : undefined}
+        onOpenBlocks={item ? () => onOpenBlocks(item, localizedLabel(localizedOf(lesson.titleAr, lesson.titleEn) ?? item.title, language)) : undefined}
       />
     )
   }
@@ -448,7 +517,13 @@ function CurriculumEditor({ saved, draft, unsaved, saving, showErrors, refused, 
         >
           <Space orientation="vertical" size={0}>
             <Typography.Text type="secondary">
-              {t('curriculum.summary', { levels: t('curriculum.levelCount', { count: draft.levels.length }), lessons: t('curriculum.lessonCount', { count: total }) })}
+              {units > 0
+                ? t('curriculum.summaryWithUnits', {
+                    levels: t('curriculum.levelCount', { count: draft.levels.length }),
+                    units: t('curriculum.unitCount', { count: units }),
+                    lessons: t('curriculum.lessonCount', { count: total }),
+                  })
+                : t('curriculum.summary', { levels: t('curriculum.levelCount', { count: draft.levels.length }), lessons: t('curriculum.lessonCount', { count: total }) })}
             </Typography.Text>
             {unsaved ? <Typography.Text type="warning">{t('curriculum.unsavedHint')}</Typography.Text> : null}
             {unsaved ? (
@@ -497,8 +572,11 @@ function CurriculumEditor({ saved, draft, unsaved, saving, showErrors, refused, 
 
         {draft.levels.map((level, index) => {
           const name = nameOfLevel(level, index)
-          const levelBlocked = level.lessons.some(deleteBlocked)
+          const allLessons = levelLessons(level)
+          const levelBlocked = allLessons.some(deleteBlocked)
           const levelUnpublished = unpublishedCount(draft, level.key)
+          const atUnitLimit = atUnitTotalLimit || level.units.length >= CURRICULUM_UNITS_PER_SECTION_MAX
+          const unitsProblem = problemText(level.key, 'units')
           const removeButton = (
             <Button
               size="small"
@@ -506,7 +584,7 @@ function CurriculumEditor({ saved, draft, unsaved, saving, showErrors, refused, 
               icon={<DeleteOutlined />}
               aria-label={t('curriculum.level.remove')}
               disabled={levelBlocked}
-              onClick={level.lessons.length === 0 ? () => edit((current) => removeLevel(current, level.key)) : undefined}
+              onClick={allLessons.length === 0 && level.units.length === 0 ? () => edit((current) => removeLevel(current, level.key)) : undefined}
             />
           )
           return (
@@ -545,9 +623,9 @@ function CurriculumEditor({ saved, draft, unsaved, saving, showErrors, refused, 
                     <Tooltip title={t('curriculum.level.removeBlocked')}>
                       <span>{removeButton}</span>
                     </Tooltip>
-                  ) : level.lessons.length > 0 ? (
+                  ) : allLessons.length > 0 || level.units.length > 0 ? (
                     <Popconfirm
-                      title={t('curriculum.level.removeConfirm', { name, lessons: t('curriculum.lessonCount', { count: level.lessons.length }) })}
+                      title={t('curriculum.level.removeConfirm', { name, lessons: t('curriculum.lessonCount', { count: allLessons.length }) })}
                       okText={t('curriculum.level.remove')}
                       okButtonProps={{ danger: true }}
                       cancelText={t('common.cancel')}
@@ -563,9 +641,50 @@ function CurriculumEditor({ saved, draft, unsaved, saving, showErrors, refused, 
             >
               <LevelFields level={level} problemText={(field) => problemText(level.key, field)} onChange={(patch) => edit((current) => updateLevel(current, level.key, patch))} />
               <Flex vertical gap={8}>
-                {level.lessons.length === 0 ? <Typography.Text type="secondary">{t('curriculum.level.empty')}</Typography.Text> : null}
+                {level.units.length > 0 ? <Typography.Text strong>{t('curriculum.unit.directLessons')}</Typography.Text> : null}
+                {level.lessons.length === 0 && level.units.length === 0 ? <Typography.Text type="secondary">{t('curriculum.level.empty')}</Typography.Text> : null}
                 {level.lessons.map((lesson, lessonIndex) => lessonEditor(lesson, lessonIndex, level.lessons))}
                 {addLessonButton(level.key)}
+                {level.units.map((unit, unitIndex) => (
+                  <UnitEditor
+                    key={unit.key}
+                    unit={unit}
+                    name={nameOfUnit(unit, unitIndex)}
+                    first={unitIndex === 0}
+                    last={unitIndex === level.units.length - 1}
+                    problemText={(field) => problemText(unit.key, field)}
+                    onChange={(patch) => edit((current) => updateUnit(current, unit.key, patch))}
+                    onMove={(delta) => edit((current) => moveUnit(current, unit.key, delta))}
+                    onRemove={() => edit((current) => removeUnit(current, unit.key))}
+                  >
+                    {unit.lessons.length === 0 ? <Typography.Text type="secondary">{t('curriculum.unit.empty')}</Typography.Text> : null}
+                    {unit.lessons.map((lesson, lessonIndex) => lessonEditor(lesson, lessonIndex, unit.lessons))}
+                    {addLessonButton(unit.key)}
+                  </UnitEditor>
+                ))}
+                {unitsProblem ? <Typography.Text type="danger">{unitsProblem}</Typography.Text> : null}
+                <Flex wrap gap={8} align="center">
+                  <Button
+                    type="dashed"
+                    icon={<AppstoreAddOutlined />}
+                    onClick={() => edit((current) => addUnit(current, level.key, newDraftKey()))}
+                    disabled={atUnitLimit}
+                    title={
+                      atUnitLimit
+                        ? atUnitTotalLimit
+                          ? t('curriculum.unit.totalMaxReached', { max: CURRICULUM_UNITS_MAX })
+                          : t('curriculum.unit.maxReached', { max: CURRICULUM_UNITS_PER_SECTION_MAX })
+                        : undefined
+                    }
+                  >
+                    {t('curriculum.unit.add')}
+                  </Button>
+                  {level.units.length === 0 ? (
+                    <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
+                      {t('curriculum.unit.hint')}
+                    </Typography.Text>
+                  ) : null}
+                </Flex>
               </Flex>
             </Card>
           )
@@ -648,6 +767,85 @@ function LevelFields({ level, problemText, onChange }: { level: LevelDraft; prob
   )
 }
 
+interface UnitEditorProps {
+  unit: UnitDraft
+  /** «الوحدة الأولى: قصار السور» as typed. */
+  name: string
+  first: boolean
+  last: boolean
+  problemText: (field: string) => string | undefined
+  onChange: (patch: UnitPatch) => void
+  onMove: (delta: -1 | 1) => void
+  /** Removes the unit; its lessons stay in the level (removeUnit). */
+  onRemove: () => void
+  /** The unit's lessons and its «إضافة درس». */
+  children: ReactNode
+}
+
+/** TSK-091: one unit of a level — its name (required) and description, up/down/delete, and its lessons. */
+function UnitEditor({ unit, name, first, last, problemText, onChange, onMove, onRemove, children }: UnitEditorProps) {
+  const { t } = useTranslation()
+  const { token } = theme.useToken()
+  const field = (fieldName: 'titleAr' | 'descriptionAr', multiline: boolean): ReactNode => {
+    const id = `curriculum-${unit.key}-${fieldName}`
+    const error = problemText(fieldName)
+    const props = { id, value: unit[fieldName], maxLength: CURRICULUM_TEXT_MAX, onChange: (event: { target: { value: string } }) => onChange({ [fieldName]: event.target.value }) }
+    return (
+      <Form.Item label={t(`curriculum.unit.fields.${fieldName}`)} htmlFor={id} validateStatus={error ? 'error' : undefined} help={error} required={fieldName === 'titleAr'} style={{ marginBottom: 8 }}>
+        {multiline ? <Input.TextArea rows={1} {...props} /> : <Input {...props} />}
+      </Form.Item>
+    )
+  }
+  const removeButton = <Button size="small" danger icon={<DeleteOutlined />} aria-label={t('curriculum.unit.remove')} onClick={unit.lessons.length === 0 ? onRemove : undefined} />
+  return (
+    <Card
+      size="small"
+      type="inner"
+      data-testid="curriculum-unit"
+      style={{ borderColor: token.colorPrimaryBorder }}
+      title={
+        <Space size={6} wrap>
+          <span>{name}</span>
+          {unit.id ? null : <Tag color="blue">{t('curriculum.newEntry')}</Tag>}
+          <Tag>{t('curriculum.lessonCount', { count: unit.lessons.length })}</Tag>
+        </Space>
+      }
+      extra={
+        <Space size={4}>
+          <Button size="small" icon={<ArrowUpOutlined />} aria-label={t('curriculum.unit.moveUp')} disabled={first} onClick={() => onMove(-1)} />
+          <Button size="small" icon={<ArrowDownOutlined />} aria-label={t('curriculum.unit.moveDown')} disabled={last} onClick={() => onMove(1)} />
+          {unit.lessons.length > 0 ? (
+            <Popconfirm
+              title={t('curriculum.unit.removeConfirm', { name, lessons: t('curriculum.lessonCount', { count: unit.lessons.length }) })}
+              okText={t('curriculum.unit.remove')}
+              okButtonProps={{ danger: true }}
+              cancelText={t('common.cancel')}
+              onConfirm={onRemove}
+            >
+              {removeButton}
+            </Popconfirm>
+          ) : (
+            removeButton
+          )}
+        </Space>
+      }
+    >
+      <Row gutter={12}>
+        {/* Arabic only on screen; a stored English text stays as it is (the draft keeps it). */}
+        <Col xs={24} md={12}>
+          {field('titleAr', false)}
+        </Col>
+        <Col xs={24} md={12}>
+          {field('descriptionAr', true)}
+        </Col>
+      </Row>
+      <Flex vertical gap={8}>
+        {children}
+      </Flex>
+    </Card>
+  )
+}
+
 interface LessonEditorProps {
   lesson: LessonDraft
   /** The stored lesson (absent for a new one). */
@@ -670,9 +868,11 @@ interface LessonEditorProps {
   onOpenContent: (() => void) | undefined
   /** MOD-22: present for a saved lesson only — the books it is taught from. */
   onOpenBooks: (() => void) | undefined
+  /** TSK-089: present for a saved lesson only — its elements and exercises. */
+  onOpenBlocks: (() => void) | undefined
 }
 
-function LessonEditor({ lesson, item, number, first, last, groupKey, moveTargets, blocked, refused, problemText, onChange, onMove, onMoveTo, onRemove, onOpenContent, onOpenBooks }: LessonEditorProps) {
+function LessonEditor({ lesson, item, number, first, last, groupKey, moveTargets, blocked, refused, problemText, onChange, onMove, onMoveTo, onRemove, onOpenContent, onOpenBooks, onOpenBlocks }: LessonEditorProps) {
   const { t } = useTranslation()
   const { token } = theme.useToken()
   const id = (name: string) => `curriculum-${lesson.key}-${name}`
@@ -720,6 +920,11 @@ function LessonEditor({ lesson, item, number, first, last, groupKey, moveTargets
         </Space>
         <Space size={4} wrap>
           {onOpenContent ? contentButton : <Tooltip title={t('curriculum.lesson.contentNeedsSave')}>{contentButton}</Tooltip>}
+          {onOpenBlocks ? (
+            <Button size="small" icon={<AppstoreAddOutlined />} onClick={onOpenBlocks}>
+              {t('exercises.editor.button')}
+            </Button>
+          ) : null}
           {onOpenBooks ? (
             <Button size="small" icon={<BookOutlined />} onClick={onOpenBooks}>
               {t('library.lessonBooks.button')}

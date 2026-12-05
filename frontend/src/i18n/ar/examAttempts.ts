@@ -135,6 +135,9 @@ export const examAttempts = {
     type: {
       single_choice: 'اختيار من متعدد',
       true_false: 'صح أو خطأ',
+      fill_blank: 'إكمال الفراغ',
+      ordering: 'ترتيب',
+      matching: 'توصيل',
     },
     trueFalse: {
       true: 'صح',

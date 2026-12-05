@@ -133,8 +133,8 @@ describe('the choices of a question', () => {
       { value: 'false', label: 'خطأ', answer: booleanAnswer(false) },
     ])
     // The active language, with the mandatory Arabic as the fallback.
-    expect(choicesOf({ type: 'single_choice', options: [{ id: 'o', text: { ar: 'نص', en: 'Text' } }] }, WORDS, 'en')[0]!.label).toBe('Text')
-    expect(choicesOf({ type: 'single_choice', options: [{ id: 'o', text: { ar: 'نص' } }] }, WORDS, 'en')[0]!.label).toBe('نص')
+    expect(choicesOf({ type: 'single_choice', options: [{ id: 'o', text: { ar: 'نص', en: 'Text' }, imageUrl: null }] }, WORDS, 'en')[0]!.label).toBe('Text')
+    expect(choicesOf({ type: 'single_choice', options: [{ id: 'o', text: { ar: 'نص' }, imageUrl: null }] }, WORDS, 'en')[0]!.label).toBe('نص')
   })
 
   it('carry no correct mark of their own: the correct one is named by the server’s review, or by nobody', () => {
@@ -142,8 +142,8 @@ describe('the choices of a question', () => {
     for (const question of [...makeAttemptQuestions(), ...makeAnsweredQuestions()]) expect(correctValueOf(question)).toBeNull()
     // Released: the server's own words.
     expect(makeReviewedQuestions().map(correctValueOf)).toEqual([OPTION_IDS.first[1], OPTION_IDS.second[1], 'true'])
-    expect(correctValueOf({ type: 'true_false', review: { isCorrect: false, pointsAwarded: 0, correctOptionId: null, correctAnswer: false, explanation: null } })).toBe('false')
-    expect(correctValueOf({ type: 'true_false', review: { isCorrect: false, pointsAwarded: 0, correctOptionId: null, correctAnswer: null, explanation: null } })).toBeNull()
+    expect(correctValueOf({ type: 'true_false', review: { isCorrect: false, pointsAwarded: 0, correctOptionId: null, correctAnswer: false, acceptedAnswers: null, correctOrder: null, correctPairs: null, explanation: null } })).toBe('false')
+    expect(correctValueOf({ type: 'true_false', review: { isCorrect: false, pointsAwarded: 0, correctOptionId: null, correctAnswer: null, acceptedAnswers: null, correctOrder: null, correctPairs: null, explanation: null } })).toBeNull()
   })
 
   it('know a finished attempt and where an attempt opens', () => {

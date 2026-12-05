@@ -114,12 +114,27 @@ export interface TeacherAttemptOption {
   id: string
   text: LocalizedLabel
   isCorrect: boolean
+  /** TSK-089: the right-hand side of a `matching` pair. */
+  matchText?: LocalizedLabel | null
+  /** TSK-089: the image of a `single_choice` option. */
+  imageUrl?: string | null
+  /** TSK-089: the opaque key an `ordering` or `matching` answer names for this option. */
+  key?: string
+  /** TSK-089: the opaque key of the right side of a `matching` pair. */
+  matchKey?: string
 }
 
-/** `AttemptAnswerDto`: the field of the question's type is set, the other null. */
+/**
+ * `AttemptAnswerDto`: the field of the question's type is set, the others null — `optionId` (single choice),
+ * `value` (true/false), and since TSK-089 `text` (fill in the blank), `order` (ordering: every item key) and `pairs`
+ * (matching: item key → match key). The three new fields are optional in a request.
+ */
 export interface AttemptAnswer {
   optionId: string | null
   value: boolean | null
+  text?: string | null
+  order?: string[] | null
+  pairs?: Record<string, string> | null
 }
 
 /** `TeacherAttemptQuestionDto`: a frozen question with its key and the student's answer. */
@@ -130,6 +145,9 @@ export interface TeacherAttemptQuestion {
   type: QuestionType
   prompt: LocalizedLabel
   explanation: LocalizedLabel | null
+  /** TSK-089: an image shown with the question. */
+  imageUrl?: string | null
+  /** In the frozen order (`ordering`: the correct order). */
   options: TeacherAttemptOption[]
   /** The key of a `true_false` question. */
   correctAnswer: boolean | null

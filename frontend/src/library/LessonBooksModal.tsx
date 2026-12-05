@@ -3,14 +3,19 @@
 // list (API-361). The lesson's own content is never touched. A book the lesson already had keeps its row even after
 // the office unpublished or unlinked it (the server accepts it again); a new row offers the available books only.
 // Mounted per session (KI-049).
-import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
+// TSK-090: each row also carries the teacher's reading instructions for students (≤ 1,000 characters, blank =
+// none) and a «معاينة» that opens the reader exactly as a student will see it (BookReader).
+import { DeleteOutlined, EyeOutlined, PlusOutlined } from '@ant-design/icons'
 import { Alert, App, Button, Flex, Input, InputNumber, Modal, Select, Skeleton, Space, Switch, Tag, Typography } from 'antd'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { CurriculumItem } from '../api/curriculum'
-import { BOOK_PAGES_MAX, getCourseBooks, LESSON_BOOKS_MAX, replaceLessonBooks } from '../api/library'
+import { BOOK_PAGES_MAX, getCourseBooks, LESSON_BOOK_INSTRUCTIONS_MAX, LESSON_BOOKS_MAX, replaceLessonBooks } from '../api/library'
 import type { CourseBooks, LessonBook, LessonBookInput } from '../api/library'
+import type { LocalizedLabel } from '../api/users'
 import { useLocalized } from '../i18n/useLocalized'
+import { BookReader } from './BookReader'
+import type { ReaderBook } from './BookReader'
 import { bookLabel, lessonPagesProblem, libraryFailureMessage } from './library.format'
 import './library.css'
 
@@ -21,6 +26,7 @@ interface Row {
   pageFrom: number | null
   pageTo: number | null
   visibleToLearners: boolean
+  instructions: string
 }
 
 const UNIT_MAX = 200
@@ -32,12 +38,28 @@ const nextKey = () => {
 }
 
 function rowsOf(books: readonly LessonBook[]): Row[] {
-  return books.map((book) => ({ key: nextKey(), bookId: book.bookId, unit: book.unit ?? '', pageFrom: book.pageFrom, pageTo: book.pageTo, visibleToLearners: book.visibleToLearners }))
+  return books.map((book) => ({
+    key: nextKey(),
+    bookId: book.bookId,
+    unit: book.unit ?? '',
+    pageFrom: book.pageFrom,
+    pageTo: book.pageTo,
+    visibleToLearners: book.visibleToLearners,
+    instructions: book.instructions ?? '',
+  }))
 }
 
 function inputOf(row: Row): LessonBookInput {
   const unit = row.unit.trim()
-  return { bookId: row.bookId!, unit: unit === '' ? null : unit, pageFrom: row.pageFrom, pageTo: row.pageTo, visibleToLearners: row.visibleToLearners }
+  const instructions = row.instructions.trim()
+  return {
+    bookId: row.bookId!,
+    unit: unit === '' ? null : unit,
+    pageFrom: row.pageFrom,
+    pageTo: row.pageTo,
+    visibleToLearners: row.visibleToLearners,
+    instructions: instructions === '' ? null : instructions,
+  }
 }
 
 export interface LessonBooksModalProps {
@@ -59,6 +81,7 @@ export function LessonBooksModal({ courseId, item, title, onSaved, onClose }: Le
   const [saving, setSaving] = useState(false)
   const [showErrors, setShowErrors] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
+  const [previewing, setPreviewing] = useState<ReaderBook | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -84,12 +107,28 @@ export function LessonBooksModal({ courseId, item, title, onSaved, onClose }: Le
   }, [available, current, language, t])
   const pageCountOf = useMemo(() => new Map((available?.books ?? []).map((book) => [book.id, book.pageCount])), [available])
   const statusOf = useMemo(() => new Map(current.map((book) => [book.bookId, book.status])), [current])
+  // What the reader needs of a book: the offered books first, then the lesson's own.
+  const bookOf = useMemo(() => {
+    const books = new Map<string, { title: LocalizedLabel; part: number | null; url: string | null }>()
+    for (const book of current) books.set(book.bookId, { title: book.title, part: book.part, url: book.url })
+    for (const book of available?.books ?? []) books.set(book.id, { title: book.title, part: book.part, url: book.url })
+    return books
+  }, [available, current])
+  const readerBookOf = (row: Row): ReaderBook | null => {
+    const book = row.bookId ? bookOf.get(row.bookId) : undefined
+    if (!book) return null
+    const instructions = row.instructions.trim()
+    const unit = row.unit.trim()
+    return { ...book, unit: unit === '' ? null : unit, pageFrom: row.pageFrom, pageTo: row.pageTo, instructions: instructions === '' ? null : instructions }
+  }
 
   const update = (key: number, patch: Partial<Row>) => setRows((list) => list.map((row) => (row.key === key ? { ...row, ...patch } : row)))
   const problemOf = (row: Row): string | null => {
     if (!row.bookId) return t('library.form.required')
     const pages = lessonPagesProblem(row.pageFrom, row.pageTo)
-    return pages ? t(`library.lessonBooks.${pages}`) : null
+    if (pages) return t(`library.lessonBooks.${pages}`)
+    if (row.instructions.trim().length > LESSON_BOOK_INSTRUCTIONS_MAX) return t('library.lessonBooks.instructionsTooLong', { max: LESSON_BOOK_INSTRUCTIONS_MAX })
+    return null
   }
 
   const save = async () => {
@@ -170,6 +209,26 @@ export function LessonBooksModal({ courseId, item, title, onSaved, onClose }: Le
                     <Typography.Text>{row.visibleToLearners ? t('library.lessonBooks.visible') : t('library.lessonBooks.teacherOnly')}</Typography.Text>
                   </Space>
                 </Flex>
+                <Input.TextArea
+                  aria-label={t('library.lessonBooks.instructions')}
+                  placeholder={t('library.lessonBooks.instructionsPlaceholder')}
+                  value={row.instructions}
+                  maxLength={LESSON_BOOK_INSTRUCTIONS_MAX}
+                  showCount
+                  autoSize={{ minRows: 2, maxRows: 6 }}
+                  onChange={(event) => update(row.key, { instructions: event.target.value })}
+                />
+                <Button
+                  size="small"
+                  icon={<EyeOutlined aria-hidden />}
+                  style={{ alignSelf: 'flex-start' }}
+                  disabled={!row.bookId}
+                  title={row.bookId ? undefined : t('library.lessonBooks.previewUnavailable')}
+                  aria-label={`${t('library.lessonBooks.preview')} ${index + 1}`}
+                  onClick={() => setPreviewing(readerBookOf(row))}
+                >
+                  {t('library.lessonBooks.preview')}
+                </Button>
                 {problem ? <Typography.Text type="danger">{problem}</Typography.Text> : null}
               </Flex>
             </div>
@@ -180,7 +239,7 @@ export function LessonBooksModal({ courseId, item, title, onSaved, onClose }: Le
           icon={<PlusOutlined />}
           style={{ alignSelf: 'flex-start' }}
           disabled={rows.length >= LESSON_BOOKS_MAX || options.length === 0}
-          onClick={() => setRows((list) => [...list, { key: nextKey(), bookId: undefined, unit: '', pageFrom: null, pageTo: null, visibleToLearners: true }])}
+          onClick={() => setRows((list) => [...list, { key: nextKey(), bookId: undefined, unit: '', pageFrom: null, pageTo: null, visibleToLearners: true, instructions: '' }])}
         >
           {t('library.lessonBooks.add')}
         </Button>
@@ -206,6 +265,7 @@ export function LessonBooksModal({ courseId, item, title, onSaved, onClose }: Le
       ]}
     >
       {body()}
+      {previewing ? <BookReader book={previewing} preview onClose={() => setPreviewing(null)} /> : null}
     </Modal>
   )
 }

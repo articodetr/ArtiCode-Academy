@@ -54,10 +54,13 @@ export function makeAttemptQuestions(): AttemptQuestion[] {
       type: 'single_choice',
       prompt: { ar: QUESTION_PROMPTS[0] },
       options: [
-        { id: OPTION_IDS.first[0], text: { ar: 'ستة' } },
-        { id: OPTION_IDS.first[1], text: { ar: 'ثمانية' } },
-        { id: OPTION_IDS.first[2], text: { ar: 'تسعة' } },
+        { id: OPTION_IDS.first[0], text: { ar: 'ستة' }, imageUrl: null },
+        { id: OPTION_IDS.first[1], text: { ar: 'ثمانية' }, imageUrl: null },
+        { id: OPTION_IDS.first[2], text: { ar: 'تسعة' }, imageUrl: null },
       ],
+      imageUrl: null,
+      items: [],
+      matches: [],
       answer: null,
       review: null,
     },
@@ -68,10 +71,13 @@ export function makeAttemptQuestions(): AttemptQuestion[] {
       type: 'single_choice',
       prompt: { ar: QUESTION_PROMPTS[1] },
       options: [
-        { id: OPTION_IDS.second[0], text: { ar: 'int' } },
-        { id: OPTION_IDS.second[1], text: { ar: 'str' } },
-        { id: OPTION_IDS.second[2], text: { ar: 'list' } },
+        { id: OPTION_IDS.second[0], text: { ar: 'int' }, imageUrl: null },
+        { id: OPTION_IDS.second[1], text: { ar: 'str' }, imageUrl: null },
+        { id: OPTION_IDS.second[2], text: { ar: 'list' }, imageUrl: null },
       ],
+      imageUrl: null,
+      items: [],
+      matches: [],
       answer: null,
       review: null,
     },
@@ -82,6 +88,9 @@ export function makeAttemptQuestions(): AttemptQuestion[] {
       type: 'true_false',
       prompt: { ar: QUESTION_PROMPTS[2] },
       options: [],
+      imageUrl: null,
+      items: [],
+      matches: [],
       answer: null,
       review: null,
     },
@@ -142,7 +151,7 @@ export function makeAttemptResult(overrides: Partial<AttemptResult> = {}): Attem
 }
 
 export function makeAttemptReview(overrides: Partial<AttemptReview> = {}): AttemptReview {
-  return { isCorrect: true, pointsAwarded: 4, correctOptionId: OPTION_IDS.first[1], correctAnswer: null, explanation: null, ...overrides }
+  return { isCorrect: true, pointsAwarded: 4, correctOptionId: OPTION_IDS.first[1], correctAnswer: null, acceptedAnswers: null, correctOrder: null, correctPairs: null, explanation: null, ...overrides }
 }
 
 /** The answered questions with the review the server releases once the exam reveals its answers: right, unanswered (wrong), right. */

@@ -47,6 +47,7 @@ function renderTab() {
 }
 
 const levels = () => screen.getAllByTestId('curriculum-level')
+const UNIT_ID = '0194a000-0000-7000-8000-00000000c001'
 /** A level heading (the move-to selects show the same names). */
 /** A save re-renders the whole editor from the server's answer: slower than findBy's 1 s default in jsdom. */
 const SLOW = { timeout: 8000 }
@@ -410,8 +411,63 @@ describe('CurriculumTab (MOD-20)', () => {
     fireEvent.click(within(dialog).getByText(ar.library.lessonBooks.save).closest('button')!)
 
     expect(await within(lessonsOf(levels()[1]!)[0]!).findByText(`${ar.library.lessonBooks.button} (1)`, undefined, SLOW)).toBeInTheDocument()
-    expect(puts(calls)).toEqual([{ method: 'PUT', url: itemBooksPath, body: { books: [{ bookId: makeAvailableBook().id, unit: null, pageFrom: null, pageTo: null, visibleToLearners: true }] } }])
+    expect(puts(calls)).toEqual([{ method: 'PUT', url: itemBooksPath, body: { books: [{ bookId: makeAvailableBook().id, unit: null, pageFrom: null, pageTo: null, visibleToLearners: true, instructions: null }] } }])
     expect(saveButton()).toBeDisabled()
+  })
+
+  // TEST-400 (provisional — TSK-091): units inside a level.
+  it('TSK-091 — adds a unit with a named lesson inside a level and saves ONE PUT whose level carries `units`; a level without units sends none', async () => {
+    const calls = mockCurriculumApi(
+      () => makeCurriculum(),
+      () => jsonResponse(200, makeCurriculum()),
+    )
+    renderTab()
+    await screen.findByText('المستوى الأول — البداية', HEADING)
+
+    const first = levels()[0]!
+    fireEvent.click(within(first).getByText(ar.curriculum.unit.add).closest('button')!)
+    const unit = within(levels()[0]!).getByTestId('curriculum-unit')
+    expect(within(unit).getByText('الوحدة الأولى', HEADING)).toBeInTheDocument()
+    expect(within(levels()[0]!).getByText(ar.curriculum.unit.directLessons)).toBeInTheDocument()
+    fireEvent.change(within(unit).getByLabelText(ar.curriculum.unit.fields.titleAr), { target: { value: 'قصار السور' } })
+    expect(within(unit).getByText('الوحدة الأولى: قصار السور', HEADING)).toBeInTheDocument()
+    fireEvent.click(within(unit).getByText(ar.curriculum.lesson.add).closest('button')!)
+    const row = lessonsOf(within(levels()[0]!).getByTestId('curriculum-unit'))[0]!
+    fireEvent.change(within(row).getByLabelText(ar.curriculum.lesson.fields.titleAr), { target: { value: 'سورة الفاتحة' } })
+    expect(screen.getByText('مستويان · وحدة واحدة · 5 دروس')).toBeInTheDocument()
+
+    fireEvent.click(saveButton())
+    expect(await screen.findByText(ar.curriculum.saved, undefined, SLOW)).toBeInTheDocument()
+    expect(puts(calls)).toHaveLength(1)
+    const body = puts(calls)[0]!.body as CurriculumInput
+    expect(body.sections[0]!.units).toEqual([{ title: { ar: 'قصار السور' }, items: [{ title: { ar: 'سورة الفاتحة' }, isRequired: true, isPublished: false }] }])
+    expect(body.sections[1]).not.toHaveProperty('units')
+  })
+
+  it('TSK-091 — refuses a unit without a name locally and sends nothing', async () => {
+    const calls = mockCurriculumApi(() => makeCurriculum())
+    renderTab()
+    await screen.findByText('المستوى الأول — البداية', HEADING)
+    fireEvent.click(within(levels()[0]!).getByText(ar.curriculum.unit.add).closest('button')!)
+    fireEvent.click(saveButton())
+    expect(await screen.findByText(ar.curriculum.validation.unitTitleRequired)).toBeInTheDocument()
+    expect(puts(calls)).toHaveLength(0)
+  })
+
+  it('TSK-091 — shows a teacher the units of a level, read-only, after the level’s own lessons', async () => {
+    const saved = makeCurriculum({ canManage: false })
+    saved.sections[0] = {
+      ...saved.sections[0]!,
+      items: saved.sections[0]!.items.map((item, index) => ({ ...item, unitId: index === 1 ? UNIT_ID : null })),
+      units: [{ id: UNIT_ID, number: 1, sortOrder: 0, title: { ar: 'الشروط والقرارات' }, description: { ar: 'وصف الوحدة' } }],
+    }
+    mockCurriculumApi(() => saved)
+    renderTab()
+    const unit = await screen.findByTestId('curriculum-unit')
+    expect(within(unit).getByText('الوحدة الأولى: الشروط والقرارات', HEADING)).toBeInTheDocument()
+    expect(within(unit).getByText('وصف الوحدة')).toBeInTheDocument()
+    expect(within(unit).getByText('الشروط')).toBeInTheDocument()
+    expect(within(unit).queryByText('المتغيرات')).not.toBeInTheDocument()
   })
 
   it('shows a teacher (canManage false) the curriculum read-only, without any editor', async () => {

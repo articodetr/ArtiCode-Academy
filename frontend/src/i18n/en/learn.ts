@@ -29,6 +29,12 @@ export const learn: typeof arLearn = {
     notOpenYet: 'Not open yet',
     locked: 'Locked until its opening day',
   },
+  unit: {
+    name: 'Unit {{ordinal}}',
+    named: 'Unit {{ordinal}}: {{title}}',
+    complete: 'Unit complete',
+    incomplete: 'Unit not complete',
+  },
   sidebar: {
     title: 'Course content',
     optional: 'Optional',

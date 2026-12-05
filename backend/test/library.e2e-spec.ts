@@ -373,19 +373,27 @@ describe.skipIf(!available)('MOD-22 — the curriculum library (e2e, TEST-381/TE
     }
     await call('teacher', 'put', `${path}/items/${NIL_ID}/books`, { books: [] }).expect(404);
     await call('otherTeacher', 'put', `${path}/items/${fatiha!.id}/books`, items(ids['imported']!)).expect(403);
+    // TSK-090: the reading instructions are at most 1,000 characters.
+    expect((await call('teacher', 'put', `${path}/items/${fatiha!.id}/books`, items(ids['imported']!, { instructions: 'أ'.repeat(1001) })).expect(400)).body.message.join(' ')).toContain('instructions');
 
     const written = await call('teacher', 'put', `${path}/items/${fatiha!.id}/books`, {
       books: [
-        { bookId: ids['imported'], unit: 'الوحدة الأولى', pageFrom: 5, pageTo: 9 },
-        { bookId: ids['imported'], unit: 'للمعلم', pageFrom: 1, visibleToLearners: false },
+        { bookId: ids['imported'], unit: 'الوحدة الأولى', pageFrom: 5, pageTo: 9, instructions: '  اقرأ الآيات من 1 إلى 7 ورتّلها مع المعلم  ' },
+        { bookId: ids['imported'], unit: 'للمعلم', pageFrom: 1, visibleToLearners: false, instructions: '   ' },
       ],
     }).expect(200);
-    expect(written.body).toMatchObject({ itemId: fatiha!.id, books: [{ bookId: ids['imported'], unit: 'الوحدة الأولى', pageFrom: 5, pageTo: 9, visibleToLearners: true, status: 'published' }, { visibleToLearners: false }] });
-    // The same list again writes nothing.
+    expect(written.body).toMatchObject({
+      itemId: fatiha!.id,
+      books: [
+        { bookId: ids['imported'], unit: 'الوحدة الأولى', pageFrom: 5, pageTo: 9, visibleToLearners: true, status: 'published', instructions: 'اقرأ الآيات من 1 إلى 7 ورتّلها مع المعلم' },
+        { visibleToLearners: false, instructions: null },
+      ],
+    });
+    // The same list again writes nothing — the instructions trimmed, a blank one is none.
     await call('teacher', 'put', `${path}/items/${fatiha!.id}/books`, {
       books: [
-        { bookId: ids['imported'], unit: 'الوحدة الأولى', pageFrom: 5, pageTo: 9 },
-        { bookId: ids['imported'], unit: 'للمعلم', pageFrom: 1, visibleToLearners: false },
+        { bookId: ids['imported'], unit: 'الوحدة الأولى', pageFrom: 5, pageTo: 9, instructions: 'اقرأ الآيات من 1 إلى 7 ورتّلها مع المعلم' },
+        { bookId: ids['imported'], unit: 'للمعلم', pageFrom: 1, visibleToLearners: false, instructions: null },
       ],
     }).expect(200);
     expect(await events('teacher', 'courses.curriculum.books.changed')).toBe(1);
@@ -396,6 +404,7 @@ describe.skipIf(!available)('MOD-22 — the curriculum library (e2e, TEST-381/TE
     expect(item.kind).toBe('text');
     expect(item.content).toEqual({ body: { ar: 'نص الدرس' } });
     expect(item.books).toHaveLength(2);
+    expect((item.books as unknown as { instructions: string | null }[]).map((row) => row.instructions)).toEqual(['اقرأ الآيات من 1 إلى 7 ورتّلها مع المعلم', null]);
     // The other section's copy of the subject has its own lessons and no book.
     expect((await call('admin', 'get', `/api/courses/${courses['quranB']}/curriculum`).expect(200)).body.looseItems).toEqual([]);
     // Another grade's subject is not offered this grade's book.
@@ -406,8 +415,8 @@ describe.skipIf(!available)('MOD-22 — the curriculum library (e2e, TEST-381/TE
   it('API-231: the student sees the published books shown to learners, never a teacher-only reference', async () => {
     const lesson = await call('student', 'get', `/api/me/learning/items/${ids['fatiha']}`).expect(200);
     expect(lesson.body.books).toHaveLength(1);
-    expect(lesson.body.books[0]).toMatchObject({ unit: 'الوحدة الأولى', pageFrom: 5, pageTo: 9, url: CATALOG_BOOKS.find((entry) => entry.key === entryKey)!.fileUrl });
-    expect(Object.keys(lesson.body.books[0]).sort()).toEqual(['edition', 'pageFrom', 'pageTo', 'part', 'title', 'unit', 'url']);
+    expect(lesson.body.books[0]).toMatchObject({ unit: 'الوحدة الأولى', pageFrom: 5, pageTo: 9, instructions: 'اقرأ الآيات من 1 إلى 7 ورتّلها مع المعلم', url: CATALOG_BOOKS.find((entry) => entry.key === entryKey)!.fileUrl });
+    expect(Object.keys(lesson.body.books[0]).sort()).toEqual(['edition', 'instructions', 'pageFrom', 'pageTo', 'part', 'title', 'unit', 'url']);
     expect((await call('student', 'get', `/api/me/learning/items/${ids['ikhlas']}`).expect(200)).body.books).toEqual([]);
   });
 
@@ -439,6 +448,7 @@ describe.skipIf(!available)('MOD-22 — the curriculum library (e2e, TEST-381/TE
       expect(text).not.toContain('https://');
       expect(text).not.toContain(PREFIX);
       expect(text).not.toContain('الوحدة');
+      expect(text).not.toContain('اقرأ');
     }
   });
 });

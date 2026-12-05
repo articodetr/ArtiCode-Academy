@@ -30,6 +30,10 @@ import type { CompletionMode } from './learning.content.js';
 /** At most 50 levels per course (D-R130); the lessons stay bounded by SYLLABUS_ITEMS_MAX in total. */
 export const CURRICULUM_SECTIONS_MAX = 50;
 
+/** TSK-091: at most 30 units in one level and 200 in a course. */
+export const CURRICULUM_UNITS_PER_SECTION_MAX = 30;
+export const CURRICULUM_UNITS_MAX = 200;
+
 /** D-R145: a level opens at most a year after the learner's class starts (the column's CHECK: 0..365). */
 export const RELEASE_AFTER_DAYS_MAX = 365;
 
@@ -87,6 +91,37 @@ export class CurriculumItemInputDto {
   isPublished: boolean;
 }
 
+/** TSK-091: a unit of a level with its lessons in order. */
+export class CurriculumUnitInputDto {
+  @ApiPropertyOptional({ format: 'uuid', description: 'Id of an existing unit of this course (it may move to another level); absent for a new unit' })
+  @IsOptional()
+  @IsUUID('all')
+  id?: string;
+
+  @ApiProperty({ type: LocalizedTextDto, description: 'The unit’s name «قصار السور» `{ ar, en?, tr? }`; `ar` required' })
+  @IsDefined()
+  @IsObject({ message: 'title must be an object { ar, en?, tr? }' })
+  @ValidateNested()
+  @Type(() => LocalizedTextDto)
+  title: LocalizedTextDto;
+
+  @ApiPropertyOptional({ type: LocalizedTextDto, nullable: true, description: 'Absent or null = no description' })
+  @IsOptional()
+  @ValidateIf((_dto, value) => value !== null)
+  @IsObject({ message: 'description must be an object { ar, en?, tr? } or null' })
+  @ValidateNested()
+  @Type(() => LocalizedTextDto)
+  description?: LocalizedTextDto | null;
+
+  @ApiProperty({ type: [CurriculumItemInputDto], maxItems: SYLLABUS_ITEMS_MAX, description: 'The lessons of this unit in order' })
+  @IsArray()
+  @ArrayMaxSize(SYLLABUS_ITEMS_MAX)
+  @IsObject({ each: true })
+  @ValidateNested({ each: true })
+  @Type(() => CurriculumItemInputDto)
+  items: CurriculumItemInputDto[];
+}
+
 export class CurriculumSectionInputDto {
   @ApiPropertyOptional({ format: 'uuid', description: 'Id of an existing level of this course; absent for a new level' })
   @IsOptional()
@@ -127,12 +162,25 @@ export class CurriculumSectionInputDto {
   @Max(RELEASE_AFTER_DAYS_MAX)
   releaseAfterDays?: number | null;
 
-  @ApiProperty({ type: [CurriculumItemInputDto], maxItems: SYLLABUS_ITEMS_MAX, description: 'The lessons of this level in order' })
+  @ApiProperty({ type: [CurriculumItemInputDto], maxItems: SYLLABUS_ITEMS_MAX, description: 'The lessons directly in this level, in order (before its units)' })
   @IsArray()
   @ArrayMaxSize(SYLLABUS_ITEMS_MAX)
   @ValidateNested({ each: true })
   @Type(() => CurriculumItemInputDto)
   items: CurriculumItemInputDto[];
+
+  @ApiPropertyOptional({
+    type: [CurriculumUnitInputDto],
+    maxItems: CURRICULUM_UNITS_PER_SECTION_MAX,
+    description: 'TSK-091: the units of this level in order, each with its lessons; absent = a level without units (the structure is the complete state)',
+  })
+  @ValidateIf((dto: { units?: unknown }) => dto.units !== undefined)
+  @IsArray()
+  @ArrayMaxSize(CURRICULUM_UNITS_PER_SECTION_MAX)
+  @IsObject({ each: true })
+  @ValidateNested({ each: true })
+  @Type(() => CurriculumUnitInputDto)
+  units?: CurriculumUnitInputDto[];
 }
 
 /** The levels' lessons and the loose lessons together stay within SYLLABUS_ITEMS_MAX. */
@@ -142,12 +190,18 @@ class CurriculumItemsWithinMax implements ValidatorConstraintInterface {
     const dto = args.object as { sections?: unknown; looseItems?: unknown };
     const count = (list: unknown) => (Array.isArray(list) ? list.length : 0);
     const sections = Array.isArray(dto.sections) ? dto.sections : [];
-    const total = sections.reduce<number>((sum, section) => sum + count((section as { items?: unknown } | null)?.items), 0) + count(dto.looseItems);
-    return total <= SYLLABUS_ITEMS_MAX;
+    const unitsOf = (section: unknown): unknown[] => {
+      const units = (section as { units?: unknown } | null)?.units;
+      return Array.isArray(units) ? units : [];
+    };
+    const itemsOfUnits = (section: unknown): number => unitsOf(section).reduce<number>((sum, unit) => sum + count((unit as { items?: unknown } | null)?.items), 0);
+    const total = sections.reduce<number>((sum, section) => sum + count((section as { items?: unknown } | null)?.items) + itemsOfUnits(section), 0) + count(dto.looseItems);
+    const units = sections.reduce<number>((sum, section) => sum + unitsOf(section).length, 0);
+    return total <= SYLLABUS_ITEMS_MAX && units <= CURRICULUM_UNITS_MAX;
   }
 
   defaultMessage(): string {
-    return `a curriculum holds at most ${SYLLABUS_ITEMS_MAX} lessons in total`;
+    return `a curriculum holds at most ${SYLLABUS_ITEMS_MAX} lessons and ${CURRICULUM_UNITS_MAX} units in total`;
   }
 }
 
@@ -225,6 +279,9 @@ export class CurriculumItemDto {
   @ApiProperty({ type: 'integer', description: 'Position in the course (0 first; the learning order sorts by level first)' })
   sortOrder: number;
 
+  @ApiProperty({ type: String, format: 'uuid', nullable: true, description: 'TSK-091: the unit of its level the lesson sits in; null = directly in the level (or loose)' })
+  unitId: string | null;
+
   @ApiProperty({ type: () => LocalizedTextDto, description: 'Localized title `{ ar, en?, tr? }`' })
   title: LocalizedText;
 
@@ -268,6 +325,24 @@ export class CurriculumItemDto {
   updatedAt: string;
 }
 
+/** TSK-091: a unit of a level (its lessons are the level's `items` whose `unitId` names it). */
+export class CurriculumUnitDto {
+  @ApiProperty({ format: 'uuid' })
+  id: string;
+
+  @ApiProperty({ type: 'integer', description: '1-based number of the unit in its level («الوحدة الأولى» = 1)' })
+  number: number;
+
+  @ApiProperty({ type: 'integer', description: 'Position in the level (0 first)' })
+  sortOrder: number;
+
+  @ApiProperty({ type: () => LocalizedTextDto })
+  title: LocalizedText;
+
+  @ApiProperty({ type: () => LocalizedTextDto, nullable: true })
+  description: LocalizedText | null;
+}
+
 export class CurriculumSectionDto {
   @ApiProperty({ format: 'uuid' })
   id: string;
@@ -293,8 +368,11 @@ export class CurriculumSectionDto {
   })
   releaseAfterDays: number | null;
 
-  @ApiProperty({ type: () => [CurriculumItemDto], description: 'In order; empty for an empty level' })
+  @ApiProperty({ type: () => [CurriculumItemDto], description: 'Every lesson of the level in learning order — its direct lessons, then its units’ lessons; empty for an empty level' })
   items: CurriculumItemDto[];
+
+  @ApiProperty({ type: () => [CurriculumUnitDto], description: 'TSK-091: the level’s units in order; [] = none' })
+  units: CurriculumUnitDto[];
 }
 
 export class CurriculumDto {

@@ -17,6 +17,7 @@ import { EXAM_STATUSES, EXAM_TYPES } from '../exams/exams.dto.js';
 import type { AssignmentStatus, AttendanceStatus, ClassStatus, DeliveryMode, ExamStatus, ExamType, LearningItemKind, LessonStatus } from '../generated/prisma/client.js';
 import { ATTENDANCE_STATUSES } from '../lessons/attendance.dto.js';
 import { DELIVERY_MODES, LESSON_STATUSES } from '../lessons/lessons.dto.js';
+import { ExerciseAttemptOutcomeDto, LearnerBlockDto } from '../exercises/exercises.dto.js';
 import { LearningItemBookDto } from '../library/library.dto.js';
 import { LocalizedTextDto } from '../roles/roles.dto.js';
 import { SCHOOL_SCOPES } from '../school/school.policy.js';
@@ -327,6 +328,9 @@ export class WorkspaceItemDto {
   @ApiProperty({ format: 'uuid' })
   id: string;
 
+  @ApiProperty({ type: String, format: 'uuid', nullable: true, description: 'TSK-091: the unit of its level the lesson sits in (one of the level’s `units`); null = directly in the level' })
+  unitId: string | null;
+
   @ApiProperty({ type: () => LocalizedTextDto })
   title: LocalizedText;
 
@@ -395,6 +399,24 @@ export class WorkspaceItemExamDto {
   done: boolean;
 }
 
+/** TSK-091: a unit of a level as the learner sees it; its lessons are the level's `items` whose `unitId` names it. */
+export class WorkspaceUnitDto {
+  @ApiProperty({ format: 'uuid' })
+  id: string;
+
+  @ApiProperty({ type: 'integer', description: '1-based number in its level in the learner’s view (units without a published lesson are not shown)' })
+  number: number;
+
+  @ApiProperty({ type: () => LocalizedTextDto })
+  title: LocalizedText;
+
+  @ApiProperty({ type: () => LocalizedTextDto, nullable: true })
+  description: LocalizedText | null;
+
+  @ApiProperty({ type: () => MyLearningProgressCountsDto, description: 'Counts the unit’s published lessons with the rules of the course progress (D-R133/D-R135)' })
+  progress: MyLearningProgressCountsDto;
+}
+
 export class WorkspaceSectionDto {
   @ApiProperty({ type: String, format: 'uuid', nullable: true, description: 'The level; null for the lessons outside every level' })
   id: string | null;
@@ -408,8 +430,11 @@ export class WorkspaceSectionDto {
   @ApiProperty({ type: () => LocalizedTextDto, nullable: true })
   description: LocalizedText | null;
 
-  @ApiProperty({ type: () => [WorkspaceItemDto], description: 'Published lessons in learning order' })
+  @ApiProperty({ type: () => [WorkspaceItemDto], description: 'Published lessons in learning order (the level’s direct lessons, then its units’ lessons)' })
   items: WorkspaceItemDto[];
+
+  @ApiProperty({ type: () => [WorkspaceUnitDto], description: 'TSK-091: the level’s units that hold a published lesson, in order; [] = none' })
+  units: WorkspaceUnitDto[];
 
   @ApiProperty({ type: () => MyLearningProgressCountsDto, description: 'Counts every published lesson of the level, a closed level’s too (D-R145)' })
   progress: MyLearningProgressCountsDto;
@@ -651,6 +676,15 @@ export class LearningItemDto {
   })
   books: LearningItemBookDto[];
 
+  @ApiProperty({
+    type: () => [LearnerBlockDto],
+    description: 'TSK-089: the lesson’s elements after its own content, in order — media, and exercises without their key until the exercise’s rule shows it; [] = none',
+  })
+  blocks: LearnerBlockDto[];
+
+  @ApiProperty({ type: [String], description: 'TSK-089: the required exercises not done yet; the lesson completes after them' })
+  pendingExercises: string[];
+
   @ApiProperty()
   isRequired: boolean;
 
@@ -759,6 +793,9 @@ export class LearningPlaybackResultDto {
   @ApiProperty({ description: 'True when the server clock trimmed what the save claimed (more new seconds than could have played since the previous save)' })
   capped: boolean;
 
+  @ApiProperty({ type: [String], description: 'TSK-089: the required exercises not done yet — while any is, the coverage never completes the lesson; the last exercise done does' })
+  pendingExercises: string[];
+
   @ApiProperty({ type: () => LearningCertificateDto, nullable: true, description: 'The certificate this request earned, else null' })
   certificate: LearningCertificateDto | null;
 }
@@ -770,6 +807,9 @@ export class LearningCompleteResultDto {
   @ApiProperty({ type: () => MyLearningProgressCountsDto, description: 'The progress of the lesson’s level (the group it is shown in)' })
   section: MyLearningProgressCountsDto;
 
+  @ApiProperty({ type: () => MyLearningProgressCountsDto, nullable: true, description: 'TSK-091: the progress of the lesson’s unit; null for a lesson directly in its level' })
+  unit: MyLearningProgressCountsDto | null;
+
   @ApiProperty({ type: () => MyLearningProgressCountsDto })
   course: MyLearningProgressCountsDto;
 
@@ -777,5 +817,35 @@ export class LearningCompleteResultDto {
   completedNow: boolean;
 
   @ApiProperty({ type: () => LearningCertificateDto, nullable: true, description: 'The certificate this request earned, else null' })
+  certificate: LearningCertificateDto | null;
+}
+
+/** TSK-089 — API-383: one answer to an exercise of a lesson. */
+export class ExerciseAttemptResultDto {
+  @ApiProperty({ type: () => ExerciseAttemptOutcomeDto })
+  attempt: ExerciseAttemptOutcomeDto;
+
+  @ApiProperty({ type: () => LearnerBlockDto, description: 'The exercise as the learner sees it now (the key once its rule allows it)' })
+  block: LearnerBlockDto;
+
+  @ApiProperty({ type: [String], description: 'The required exercises of the lesson not done yet' })
+  pendingExercises: string[];
+
+  @ApiProperty({ type: () => MyLearningItemProgressDto })
+  progress: MyLearningItemProgressDto;
+
+  @ApiProperty({ type: () => MyLearningProgressCountsDto })
+  section: MyLearningProgressCountsDto;
+
+  @ApiProperty({ type: () => MyLearningProgressCountsDto, nullable: true })
+  unit: MyLearningProgressCountsDto | null;
+
+  @ApiProperty({ type: () => MyLearningProgressCountsDto })
+  course: MyLearningProgressCountsDto;
+
+  @ApiProperty({ description: 'True when this answer completed the lesson (a played medium waiting for its last required exercise)' })
+  completedNow: boolean;
+
+  @ApiProperty({ type: () => LearningCertificateDto, nullable: true })
   certificate: LearningCertificateDto | null;
 }

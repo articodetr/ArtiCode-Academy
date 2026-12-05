@@ -60,7 +60,11 @@ describe('the translation keys of the question banks page', () => {
       'questionBanks.errors': ['question_bank_not_found', 'question_bank_in_use', 'course_not_found', 'question_not_found', 'question_invalid', 'question_in_use', 'nothing_to_update', 'cursor_invalid', 'permission_denied', 'origin_forbidden', 'rate_limited'],
       'questionBanks.editor.created': QUESTION_STATUSES,
       'questionBanks.editor.saved': QUESTION_STATUSES,
-      'questionBanks.editor.validation': ['optionArabicFirst', 'correctOptionBlank', 'tagsMax', 'tagMax'],
+      'questionBanks.editor.validation': ['optionArabicFirst', 'correctOptionBlank', 'optionTextRequired', 'tagsMax', 'tagMax'],
+      // TSK-089: the words of each kind of option row (QuestionOptionsField WORDS and its text label).
+      'questionBanks.editor': ['option', 'answer', 'item', 'pair', 'addOption', 'addAnswer', 'addItem', 'addPair'],
+      'questionBanks.editor.fields': ['options', 'answers', 'items', 'pairs', 'optionAr', 'answerAr', 'itemAr', 'pairLeft'],
+      'questionBanks.editor.hints': ['options', 'answers', 'items', 'pairs'],
       'questionBanks.questions.actions': ['markReady', 'backToDraft', 'archive', 'restore'],
       'questionBanks.questions.done': ['markReady', 'backToDraft', 'archive'],
       'questionBanks.questions.done.restored': QUESTION_STATUSES,

@@ -75,8 +75,29 @@ describe('«كتب الدرس» (TEST-383)', () => {
     fireEvent.change(within(row).getByRole('spinbutton', { name: l.pageTo }), { target: { value: '15' } })
     fireEvent.click(saveButton(modal))
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
-    expect(puts()).toEqual([{ method: 'PUT', path: ITEM_BOOKS_PATH, body: { books: [{ bookId: BOOK_IDS[0], unit: 'الوحدة الثانية', pageFrom: 12, pageTo: 15, visibleToLearners: true }] } }])
+    expect(puts()).toEqual([{ method: 'PUT', path: ITEM_BOOKS_PATH, body: { books: [{ bookId: BOOK_IDS[0], unit: 'الوحدة الثانية', pageFrom: 12, pageTo: 15, visibleToLearners: true, instructions: null }] } }])
     expect(onSaved.mock.calls[0][0]).toHaveLength(1)
+  })
+
+  it('TSK-090: sends the reading instructions trimmed, keeps the stored ones, and previews the part as a student sees it', async () => {
+    const { puts } = mockApi({ courseId: COURSE_ID, school: SCHOOL, books: [makeAvailableBook({ url: 'https://books.example.org/quran-grade1.pdf' })] })
+    open(makeCurriculumItem({ books: [makeLessonBook({ instructions: 'اقرأ سورة الفاتحة' })] }))
+    const modal = await dialog()
+    await within(modal).findByText(l.intro)
+    const row = within(modal).getByTestId('lesson-book-row')
+    const field = within(row).getByRole('textbox', { name: l.instructions }) as HTMLTextAreaElement
+    expect(field.value).toBe('اقرأ سورة الفاتحة')
+    fireEvent.change(field, { target: { value: '  اقرأ سورة الفاتحة بصوت مسموع  ' } })
+
+    fireEvent.click(within(row).getByRole('button', { name: new RegExp(`${l.preview} 1`) }))
+    const reader = (await screen.findByText(ar.library.reader.previewNote)).closest('[role="dialog"]') as HTMLElement
+    expect(within(reader).getByTestId('book-reader-instructions')).toHaveTextContent('اقرأ سورة الفاتحة بصوت مسموع')
+    expect((reader.querySelector('iframe') as HTMLIFrameElement).src).toBe('https://books.example.org/quran-grade1.pdf#page=5&zoom=100')
+    expect(puts()).toHaveLength(0)
+
+    fireEvent.click(saveButton(modal))
+    await waitFor(() => expect(puts()).toHaveLength(1))
+    expect(puts()[0]!.body).toEqual({ books: [{ bookId: BOOK_IDS[0], unit: 'الوحدة الأولى', pageFrom: 5, pageTo: 9, visibleToLearners: true, instructions: 'اقرأ سورة الفاتحة بصوت مسموع' }] })
   })
 
   it('refuses a range that runs backwards and a row without a book before any request', async () => {

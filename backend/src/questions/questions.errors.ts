@@ -72,8 +72,9 @@ export const questionsError = {
   questionNotFound: (questionId: string) => new QuestionsHttpException(HttpStatus.NOT_FOUND, 'question_not_found', 'No question with this id', { questionId }),
   questionInvalid: (problems: readonly QuestionProblem[]) =>
     new QuestionsHttpException(HttpStatus.BAD_REQUEST, 'question_invalid', 'The question breaks a rule of its type', { problems: [...problems] }),
-  questionInUse: (examCount: number) =>
-    new QuestionsHttpException(HttpStatus.CONFLICT, 'question_in_use', 'An exam links this question; archive it instead', { examCount }),
+  /** TSK-089: `lessonCount` = the lesson exercises that serve it (archived, not deleted, like an exam's question). */
+  questionInUse: (examCount: number, lessonCount = 0) =>
+    new QuestionsHttpException(HttpStatus.CONFLICT, 'question_in_use', 'An exam or a lesson exercise uses this question; archive it instead', { examCount, lessonCount }),
   nothingToUpdate: () => new QuestionsHttpException(HttpStatus.BAD_REQUEST, 'nothing_to_update', 'The request body contains no field to update'),
   cursorInvalid: () =>
     new QuestionsHttpException(HttpStatus.BAD_REQUEST, 'cursor_invalid', 'The cursor is invalid or belongs to a different list; restart from the first page'),

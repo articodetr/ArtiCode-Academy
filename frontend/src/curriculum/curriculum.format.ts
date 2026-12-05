@@ -3,7 +3,7 @@
 // «Level 1», «Level 2 — Basics» in English.
 import type { LocalizedLabel } from '../api/users'
 import type { Language } from '../i18n/language'
-import { arabicOrdinal, levelOrdinalWord } from '../common/levelOrdinal'
+import { arabicOrdinal, levelOrdinalWord, unitOrdinalWord } from '../common/levelOrdinal'
 import { localizedLabel } from '../users/users.format'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
@@ -37,4 +37,15 @@ export function formatMediaDuration(seconds: number): string {
   const minutes = Math.floor((whole % 3600) / 60)
   const rest = String(whole % 60).padStart(2, '0')
   return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${rest}` : `${minutes}:${rest}`
+}
+
+/** TSK-091: «الوحدة الثانية» / «Unit 2» — the feminine ordinal, as «الوحدة» is feminine. */
+export function unitNumberName(t: Translate, language: Language, number: number): string {
+  return t('curriculum.unit.name', { ordinal: unitOrdinalWord(number, language) })
+}
+
+/** «الوحدة الأولى: قصار السور» when the unit has a name, else «الوحدة الأولى». */
+export function unitName(t: Translate, language: Language, number: number, title: LocalizedLabel | null): string {
+  const name = unitNumberName(t, language, number)
+  return title ? t('curriculum.unit.withTitle', { name, title: localizedLabel(title, language) }) : name
 }

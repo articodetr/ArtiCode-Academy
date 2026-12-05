@@ -72,7 +72,8 @@ const ATTEMPT_KEYS = [
   'submittedAt',
   'timeUp',
 ];
-const QUESTION_KEYS = ['answer', 'id', 'options', 'points', 'prompt', 'review', 'sortOrder', 'type'];
+// TSK-089: `imageUrl`, `items` and `matches` are additive (null for the two original types).
+const QUESTION_KEYS = ['answer', 'id', 'imageUrl', 'items', 'matches', 'options', 'points', 'prompt', 'review', 'sortOrder', 'type'];
 const MY_EXAM_KEYS = [
   'class',
   'delivery',
@@ -180,7 +181,7 @@ describe.skipIf(!available)('MOD-09 phase 2 — taking an online exam (e2e, TEST
     for (const question of attempt.questions) {
       expect(Object.keys(question).sort()).toEqual(QUESTION_KEYS);
       expect(question).toMatchObject({ points: 2, answer: null, review: null });
-      for (const option of question.options) expect(Object.keys(option).sort()).toEqual(['id', 'text']);
+      for (const option of question.options) expect(Object.keys(option).sort()).toEqual(['id', 'imageUrl', 'text']); // + TSK-089
     }
     expect(attempt.questions[0]!.options.map((option) => option.text.ar)).toEqual(['4', '5', '6', '23']);
     expect(attempt.questions[2]!.options).toEqual([]);
@@ -258,7 +259,7 @@ describe.skipIf(!available)('MOD-09 phase 2 — taking an online exam (e2e, TEST
 
     // After a dropped connection the learner reads the attempt again: the saved answers and the server's remaining time.
     const resumed = await attemptOf('s1', id);
-    expect(resumed.questions.map((question) => question.answer)).toEqual([{ optionId: q1.options[1]!.id, value: null }, null, null, null, null]);
+    expect(resumed.questions.map((question) => question.answer)).toEqual([{ optionId: q1.options[1]!.id, value: null, text: null, order: null, pairs: null }, null, null, null, null]);
     expect(resumed).toMatchObject({ status: 'in_progress', answeredCount: 1 });
     expect(leakedKeys(resumed)).toEqual([]);
 
@@ -480,10 +481,12 @@ describe.skipIf(!available)('MOD-09 phase 2 — taking an online exam (e2e, TEST
     const review = await attemptOf('s1', first);
     expect(review).toMatchObject({ resultReleased: true, reviewReleased: true, result: { score: 6, correctCount: 3 } });
     const [q1, , q3, q4, q5] = review.questions as [AttemptQuestionBody, AttemptQuestionBody, AttemptQuestionBody, AttemptQuestionBody, AttemptQuestionBody];
-    expect(q1.review).toEqual({ isCorrect: true, pointsAwarded: 2, correctOptionId: q1.options[1]!.id, correctAnswer: null, explanation: { ar: 'عملية جمع' } });
-    expect(q3.review).toEqual({ isCorrect: true, pointsAwarded: 2, correctOptionId: null, correctAnswer: true, explanation: null });
-    expect(q4.review).toEqual({ isCorrect: false, pointsAwarded: 0, correctOptionId: null, correctAnswer: false, explanation: null });
-    expect(q5.review).toEqual({ isCorrect: false, pointsAwarded: 0, correctOptionId: q5.options[1]!.id, correctAnswer: null, explanation: null });
+    // TSK-089: the keys of the three new types, null for these two.
+    const NEW_KEYS = { acceptedAnswers: null, correctOrder: null, correctPairs: null };
+    expect(q1.review).toEqual({ isCorrect: true, pointsAwarded: 2, correctOptionId: q1.options[1]!.id, correctAnswer: null, ...NEW_KEYS, explanation: { ar: 'عملية جمع' } });
+    expect(q3.review).toEqual({ isCorrect: true, pointsAwarded: 2, correctOptionId: null, correctAnswer: true, ...NEW_KEYS, explanation: null });
+    expect(q4.review).toEqual({ isCorrect: false, pointsAwarded: 0, correctOptionId: null, correctAnswer: false, ...NEW_KEYS, explanation: null });
+    expect(q5.review).toEqual({ isCorrect: false, pointsAwarded: 0, correctOptionId: q5.options[1]!.id, correctAnswer: null, ...NEW_KEYS, explanation: null });
     // The second, empty attempt is reviewed too: every question wrong.
     expect((await attemptOf('s1', attempts['s1-main-2']!)).questions.map((question) => question.review?.isCorrect)).toEqual([false, false, false, false, false]);
     // An attempt still open on the server shows no review, whatever the exam says.
@@ -540,7 +543,7 @@ describe.skipIf(!available)('MOD-09 phase 2 — taking an online exam (e2e, TEST
     expect(Object.keys(paths['/api/me/exam-attempts/{id}/submit']!)).toEqual(['post']);
     expect(Object.keys(paths['/api/me/exams/{id}/attempts']!['post']!.responses)).toEqual(expect.arrayContaining(['200', '201', '403', '404', '409', '429']));
     const schemas = document.components.schemas as Record<string, { properties: Record<string, unknown> }>;
-    expect(Object.keys(schemas['AttemptOptionDto']!.properties).sort()).toEqual(['id', 'text']);
+    expect(Object.keys(schemas['AttemptOptionDto']!.properties).sort()).toEqual(['id', 'imageUrl', 'text']); // TSK-089: an option's picture
     expect(Object.keys(schemas['AttemptQuestionDto']!.properties).sort()).toEqual(QUESTION_KEYS);
     expect(Object.keys(schemas['MyExamOnlineDto']!.properties).sort()).toEqual(ONLINE_KEYS);
   }, 20_000);

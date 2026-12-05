@@ -225,6 +225,8 @@ model User {
   mfaRecoveryCodes        MfaRecoveryCode[]
   /// MOD-20: their own learning progress as a student (Restrict — accounts are soft-deleted, never removed).
   learningProgress        LearningProgress[]       @relation("LearningProgressStudent")
+  /// TSK-089: the learner's attempts at the exercises of lessons.
+  exerciseAttempts        ExerciseAttempt[]        @relation("ExerciseAttemptStudent")
   /// MOD-09 phase 2: question banks and questions they authored, and their own online exam attempts as a student.
   questionBanksCreated    QuestionBank[]           @relation("QuestionBankCreatedBy")
   questionsCreated        Question[]               @relation("QuestionCreatedBy")
@@ -511,6 +513,8 @@ model Course {
   enrollmentFeePlan FeePlan?             @relation("CourseEnrollmentFeePlan", fields: [enrollmentFeePlanId], references: [id], onDelete: NoAction)
   /// MOD-20: the curriculum levels of this course (deleted with it).
   sections          CourseSection[]
+  /// TSK-091: the units («الوحدات») inside the course's levels.
+  units             CourseUnit[]
   /// MOD-20: the learners' progress on this course's lessons (Restrict).
   learningProgress  LearningProgress[]
   /// MOD-09 phase 2: question banks filed under this course (SetNull — a bank outlives its course).
@@ -540,6 +544,8 @@ model CourseSyllabusItem {
   estimatedMinutes Int?             @map("estimated_minutes") @db.SmallInt
   /// MOD-20 (D-R130): the curriculum level («المستوى») of the course the lesson sits in; null = not placed in one.
   sectionId        String?          @map("section_id") @db.Uuid
+  /// TSK-091: the unit («الوحدة») of its level the lesson sits in; null = directly in the level (or outside every level).
+  unitId           String?          @map("unit_id") @db.Uuid
   /// MOD-20 (D-R131): what the lesson holds; its `content` follows this kind (validated in code).
   kind             LearningItemKind @default(text)
   /// MOD-20 (D-R131): the lesson's content by kind — an object (CHECK in SQL); null = no content yet.
@@ -556,17 +562,22 @@ model CourseSyllabusItem {
   course   Course             @relation(fields: [courseId], references: [id], onDelete: Cascade)
   /// MOD-20: the level the lesson sits in (the link is cleared when the level goes).
   section  CourseSection?     @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  /// TSK-091: the unit the lesson sits in (the link is cleared when the unit goes).
+  unit     CourseUnit?        @relation(fields: [unitId], references: [id], onDelete: SetNull)
   /// MOD-06: lessons that cover this item (the link is cleared when the item goes).
   lessons  Lesson[]
   /// MOD-20: the learners' progress on this lesson (Restrict — a lesson someone studied is unpublished, never deleted).
   progress LearningProgress[]
   /// MOD-22: the library books the lesson is taught from (deleted with the lesson).
   books    LearningItemBook[]
+  /// TSK-089: the lesson's ordered elements after its own content (texts, media, exercises).
+  blocks   LessonBlock[]
 
   @@unique([courseId, sortOrder], map: "uq_course_syllabus_items_course_order")
   /// MOD-20: the target of the composite FK that keeps `learning_progress.course_id` equal to the lesson's course.
   @@unique([id, courseId], map: "uq_course_syllabus_items_id_course")
   @@index([sectionId])
+  @@index([unitId])
   @@map("course_syllabus_items")
 }
 
@@ -1698,8 +1709,12 @@ model CourseSection {
 
   course Course               @relation(fields: [courseId], references: [id], onDelete: Cascade)
   items  CourseSyllabusItem[]
+  /// TSK-091: the level's units, deleted with it.
+  units  CourseUnit[]
 
   @@unique([courseId, sortOrder], map: "uq_course_sections_course_order")
+  /// TSK-091: the target of the composite FK that keeps `course_units.course_id` equal to its level's course.
+  @@unique([id, courseId], map: "uq_course_sections_id_course")
   @@map("course_sections")
 }
 
@@ -1788,6 +1803,12 @@ enum ExamResultSource {
 enum QuestionType {
   single_choice
   true_false
+  /// TSK-089: the learner types the answer; the options hold the accepted answers (compared normalized).
+  fill_blank
+  /// TSK-089: the options in their correct order; the learner puts them in order.
+  ordering
+  /// TSK-089: each option a pair — its text and its `match_text`; the learner matches the two sides.
+  matching
 
   @@map("question_type")
 }
@@ -1862,6 +1883,8 @@ model Question {
   points         Decimal             @default(1) @db.Decimal(6, 2)
   /// The key of a `true_false` question; NULL for any other type, NOT NULL once such a question is `ready` (CHECKs in SQL).
   correctBoolean Boolean?            @map("correct_boolean")
+  /// TSK-089: an https image shown with the prompt; NULL = none (CHECK in SQL).
+  imageUrl       String?             @map("image_url")
   difficulty     QuestionDifficulty?
   /// Free topic labels, at most 10 (CHECK in SQL); trimmed and lower-cased by the service.
   tags           String[]            @default([])
@@ -1874,6 +1897,8 @@ model Question {
   options       QuestionOption[]
   /// Restrict: a question linked to an exam is archived, not deleted.
   examQuestions ExamQuestion[]
+  /// TSK-089: the lesson exercises that use it (Restrict, as for exams).
+  lessonBlocks  LessonBlock[]
 
   @@index([bankId, status])
   @@index([createdById])
@@ -1890,6 +1915,10 @@ model QuestionOption {
   /// Localized text `{ ar, en?, tr? }` (D1); `ar` is required (CHECK in SQL).
   text       Json
   isCorrect  Boolean @map("is_correct")
+  /// TSK-089: the other side of a `matching` pair (localized, `ar` required); NULL for any other type (CHECK in SQL).
+  matchText  Json?   @map("match_text")
+  /// TSK-089: an https image of a `single_choice` option; NULL = text only (CHECK in SQL).
+  imageUrl   String? @map("image_url")
   /// Position inside the question (0 first).
   sortOrder  Int     @map("sort_order") @db.SmallInt
 
@@ -2273,6 +2302,8 @@ model LearningItemBook {
   pageTo            Int?     @map("page_to") @db.SmallInt
   /// false = a reference for the teacher only.
   visibleToLearners Boolean  @default(true) @map("visible_to_learners")
+  /// TSK-090: the teacher's instructions for reading this part; null = none (never blank — CHECK in SQL).
+  instructions      String?  @db.VarChar(1000)
   /// Position in the lesson's list (0 first).
   sortOrder         Int      @map("sort_order") @db.SmallInt
   createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -2319,4 +2350,126 @@ model MediaFile {
   @@index([courseId], map: "ix_media_files_course")
   @@index([uploadedBy], map: "ix_media_files_uploaded_by")
   @@map("media_files")
+}
+
+// ---------------------------------------------------------------------------
+// TSK-091 (provisional ids — roadmap §4u): units inside the
+// curriculum levels — course → level («المستوى») → unit («الوحدة») → lessons.
+// A unit is optional: a level may hold lessons directly, units, or both (its
+// direct lessons first, then its units in order). Completing a unit or a level
+// is never a condition for opening the next one (D-R132 unchanged).
+// ---------------------------------------------------------------------------
+
+/// A unit of a curriculum level. Written only by API-227 (the whole curriculum, one transaction).
+model CourseUnit {
+  id          String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  /// The level's course (kept equal to it by the composite FK) for the per-course reads.
+  courseId    String   @map("course_id") @db.Uuid
+  sectionId   String   @map("section_id") @db.Uuid
+  /// Position of the unit in its level (0 first); deferred unique per level (ADR-046 — swaps inside one transaction).
+  sortOrder   Int      @map("sort_order") @db.SmallInt
+  /// Localized text `{ ar, en?, tr? }` (D1); `ar` is required (CHECK in SQL).
+  title       Json
+  /// Optional localized description; `ar` required when present (CHECK in SQL).
+  description Json?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  course  Course               @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  section CourseSection        @relation(fields: [sectionId, courseId], references: [id, courseId], onDelete: Cascade)
+  items   CourseSyllabusItem[]
+
+  @@unique([sectionId, sortOrder], map: "uq_course_units_section_order")
+  @@index([courseId])
+  @@index([sectionId, courseId])
+  @@map("course_units")
+}
+
+// ---------------------------------------------------------------------------
+// TSK-089 (roadmap §4u) — interactive exercises inside the lessons. A
+// lesson keeps its own content (MOD-20) and gains ordered elements after it:
+// a text, an image, a medium, a PDF, or an exercise that serves a bank
+// question (MOD-09 phase 2 types, graded by the one engine of
+// questions/question-engine.ts). Each attempt keeps a copy of the question as
+// it was answered, so editing the question never changes a past result.
+// ---------------------------------------------------------------------------
+
+enum LessonBlockKind {
+  text
+  image
+  video
+  audio
+  pdf
+  exercise
+
+  @@map("lesson_block_kind")
+}
+
+/// When an exercise shows its correct answer and explanation: never, after every attempt, or once it is done (correct, or no attempt left).
+enum ExerciseReveal {
+  never
+  after_attempt
+  after_done
+
+  @@map("exercise_reveal")
+}
+
+model LessonBlock {
+  id              String          @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  itemId          String          @map("item_id") @db.Uuid
+  /// The lesson's course (composite FK), for the course-wide reads.
+  courseId        String          @map("course_id") @db.Uuid
+  /// Position after the lesson's own content (0 first); unique per lesson, deferred.
+  sortOrder       Int             @map("sort_order") @db.SmallInt
+  kind            LessonBlockKind
+  /// Localized heading `{ ar, en?, tr? }` or NULL («أسئلة المراجعة»).
+  title           Json?
+  /// The content of a media block, in the shape of the lesson content of its kind; NULL for an exercise (CHECK in SQL).
+  content         Json?
+  /// The bank question of an exercise, exactly for `exercise` (CHECK in SQL); Restrict — a used question is archived.
+  questionId      String?         @map("question_id") @db.Uuid
+  /// The exercise's points (> 0), exactly for `exercise` (CHECK in SQL).
+  points          Decimal?        @db.Decimal(6, 2)
+  /// A required exercise must be done (correct, or no attempt left) before the lesson completes; an optional one never blocks.
+  isRequired      Boolean         @default(false) @map("is_required")
+  /// 1..20, NULL = unlimited; only for an exercise.
+  attemptsAllowed Int?            @map("attempts_allowed") @db.SmallInt
+  revealAnswer    ExerciseReveal  @default(after_done) @map("reveal_answer")
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  item     CourseSyllabusItem @relation(fields: [itemId, courseId], references: [id, courseId], onDelete: Cascade)
+  question Question?          @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  /// Restrict: an exercise somebody answered is not deleted (the service refuses it first).
+  attempts ExerciseAttempt[]
+
+  @@unique([itemId, sortOrder], map: "uq_learning_item_blocks_order")
+  @@index([itemId, courseId])
+  @@index([courseId])
+  @@index([questionId])
+  @@map("learning_item_blocks")
+}
+
+/// One checked answer of a learner to a lesson exercise, graded by the server at once.
+model ExerciseAttempt {
+  id            String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  blockId       String   @map("block_id") @db.Uuid
+  studentUserId String   @map("student_user_id") @db.Uuid
+  /// 1.. per learner and exercise.
+  attemptNo     Int      @map("attempt_no") @db.SmallInt
+  /// The learner's response, an object checked against the question copy.
+  response      Json
+  isCorrect     Boolean  @map("is_correct")
+  pointsAwarded Decimal  @map("points_awarded") @db.Decimal(6, 2)
+  maxPoints     Decimal  @map("max_points") @db.Decimal(6, 2)
+  /// The question as it was answered (the frozen shape of exams/exams.online.ts) — its key included, never served to a learner before the reveal rule.
+  snapshot      Json
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  block   LessonBlock @relation(fields: [blockId], references: [id], onDelete: Restrict)
+  student User        @relation("ExerciseAttemptStudent", fields: [studentUserId], references: [id], onDelete: Restrict)
+
+  @@unique([blockId, studentUserId, attemptNo], map: "uq_learning_exercise_attempts_no")
+  @@index([studentUserId])
+  @@map("learning_exercise_attempts")
 }

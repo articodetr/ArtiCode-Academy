@@ -126,6 +126,9 @@ export const examAttempts: typeof arExamAttempts = {
     type: {
       single_choice: 'Single choice',
       true_false: 'True or false',
+      fill_blank: 'Fill in the blank',
+      ordering: 'Ordering',
+      matching: 'Matching',
     },
     trueFalse: {
       true: 'True',

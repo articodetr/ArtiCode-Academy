@@ -26,11 +26,12 @@ import { useLoad } from '../dashboard/useLoad'
 import { ClassGradebookTab } from '../grades/ClassGradebookTab'
 import { useLocalized } from '../i18n/useLocalized'
 import { ClassLearningProgressTab } from '../learningProgress/ClassLearningProgressTab'
+import { ClassExerciseResultsTab } from '../lessonBlocks/ClassExerciseResultsTab'
 import { LoadFailure, SchoolHeading } from '../school/SchoolParts'
 import { SCHOOL_PAGE_PATH, TAB_PARAM, TEACHING_PAGE_PATH, gradePagePath, sectionPagePath, tabOf } from '../school/school.view'
 import { displayNameOf, formatDateTime, localizedLabel } from '../users/users.format'
 
-const TABS = ['lessons', 'exams', 'students', 'progress', 'grades', 'sessions'] as const
+const TABS = ['lessons', 'exams', 'students', 'progress', 'exerciseResults', 'grades', 'sessions'] as const
 /** A section is not limited by seats, so its roster is read in full, page by page. */
 const ROSTER_PAGE = 100
 const ROSTER_PAGES_MAX = 20
@@ -82,10 +83,12 @@ function SubjectContent({ link, cls, source, home }: Opened & { source: 'office'
   // API-226 answers its own teacher and `courses.manage`; the office without that key (the seeded staff) gets 404.
   const readsLessons = hasPermission('courses.read') && (source === 'teacher' || hasPermission('courses.manage'))
   const items = [
-    { key: 'lessons', label: t('school.workspace.tabs.lessons'), children: <CurriculumTab courseId={link.courseId} onUnsavedChange={setUnsaved} withBooks />, allowed: readsLessons },
+    { key: 'lessons', label: t('school.workspace.tabs.lessons'), children: <CurriculumTab courseId={link.courseId} courseName={link.subject.name} onUnsavedChange={setUnsaved} withBooks />, allowed: readsLessons },
     { key: 'exams', label: t('school.workspace.tabs.exams'), children: <ClassExamsTab key={examsVersion} cls={cls} />, allowed: hasPermission('exams.read') },
     { key: 'students', label: `${t('school.workspace.tabs.students')} (${cls.enrolledCount})`, children: <SubjectRoster classId={cls.id} />, allowed: hasPermission('enrollments.read') },
     { key: 'progress', label: t('school.workspace.tabs.progress'), children: <ClassLearningProgressTab cls={cls} />, allowed: hasPermission('enrollments.read') },
+    // TSK-089: how the section answered the lessons' exercises (API-384) — read as the progress tab is.
+    { key: 'exerciseResults', label: t('exercises.results.tab'), children: <ClassExerciseResultsTab cls={cls} />, allowed: hasPermission('enrollments.read') },
     { key: 'grades', label: t('school.workspace.tabs.grades'), children: <ClassGradebookTab cls={cls} />, allowed: hasPermission('grades.read_all') },
     {
       key: 'sessions',

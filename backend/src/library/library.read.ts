@@ -146,6 +146,7 @@ export const LESSON_BOOKS_INCLUDE = {
     pageFrom: true,
     pageTo: true,
     visibleToLearners: true,
+    instructions: true,
     book: { select: { title: true, part: true, edition: true, status: true, fileUrl: true, sourceUrl: true } },
   },
 } satisfies Prisma.CourseSyllabusItem$booksArgs;
@@ -163,6 +164,7 @@ export function toLessonBookDto(row: LessonBookRow): LessonBookDto {
     pageFrom: row.pageFrom,
     pageTo: row.pageTo,
     visibleToLearners: row.visibleToLearners,
+    instructions: row.instructions,
     url: bookUrlOf(row.book),
   };
 }
@@ -178,6 +180,7 @@ export function toLearnerBooks(rows: readonly LessonBookRow[]): LearningItemBook
       unit: row.unit,
       pageFrom: row.pageFrom,
       pageTo: row.pageTo,
+      instructions: row.instructions,
       url: bookUrlOf(row.book),
     }));
 }

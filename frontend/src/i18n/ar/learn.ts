@@ -33,6 +33,13 @@ export const learn = {
     notOpenYet: 'لم يُفتح بعد',
     locked: 'مستوى مقفل حتى موعد فتحه',
   },
+  // TSK-091: a unit of a level — «الوحدة الأولى: قصار السور» (the feminine ordinal).
+  unit: {
+    name: 'الوحدة {{ordinal}}',
+    named: 'الوحدة {{ordinal}}: {{title}}',
+    complete: 'الوحدة مكتملة',
+    incomplete: 'الوحدة غير مكتملة',
+  },
   sidebar: {
     title: 'محتوى الدورة',
     optional: 'اختياري',

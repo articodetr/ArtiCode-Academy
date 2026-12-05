@@ -10,6 +10,8 @@ export { MANAGE_SCHOOL_PERMISSION as MANAGE_LIBRARY_PERMISSION } from '../school
 export const BOOK_LINKS_MAX = 100;
 export const LESSON_BOOKS_MAX = 10;
 export const BOOK_PAGES_MAX = 5000;
+/** TSK-090: the longest instructions of a lesson's book part (the column is VARCHAR(1000)). */
+export const LESSON_BOOK_INSTRUCTIONS_MAX = 1000;
 export const BOOK_PARTS_MAX = 20;
 export const BOOK_TEXT_MAX = 2000;
 export const BOOKS_LIST_MAX = 500;
@@ -98,6 +100,8 @@ export interface LessonBookRef {
   pageFrom: number | null;
   pageTo: number | null;
   visibleToLearners: boolean;
+  /** TSK-090: the teacher's instructions for reading this part; null = none. */
+  instructions: string | null;
 }
 
 /** The problems of a requested list, each with its index (`[i] pageTo`), before any book is read. */
@@ -128,7 +132,14 @@ export function sameLessonBooks(a: readonly LessonBookRef[], b: readonly LessonB
     a.length === b.length &&
     a.every((ref, index) => {
       const other = b[index]!;
-      return ref.bookId === other.bookId && ref.unit === other.unit && ref.pageFrom === other.pageFrom && ref.pageTo === other.pageTo && ref.visibleToLearners === other.visibleToLearners;
+      return (
+        ref.bookId === other.bookId &&
+        ref.unit === other.unit &&
+        ref.pageFrom === other.pageFrom &&
+        ref.pageTo === other.pageTo &&
+        ref.visibleToLearners === other.visibleToLearners &&
+        ref.instructions === other.instructions
+      );
     })
   );
 }

@@ -17,6 +17,8 @@ import { CORRECTION_REASON_MAX_LENGTH } from '../api/examQuestions'
 import type { CorrectKeyInput, ExamQuestionContent, ExamQuestionItem } from '../api/examQuestions'
 import type { QuestionType } from '../api/questionBanks'
 import type { LocalizedLabel } from '../api/users'
+import { isEngineOnlyType, previewOf } from '../questions/answer/answer.present'
+import type { PresentedShape } from '../questions/answer/answer.present'
 
 /** The radio values of the two answers of a `true_false` question. */
 export const TRUE_CHOICE = 'true'
@@ -61,6 +63,8 @@ export interface PreviewQuestion {
   type: QuestionType
   prompt: LocalizedLabel
   choices: PreviewChoice[]
+  /** TSK-089: a `fill_blank`, `ordering` or `matching` question as the shared controls take it — no key, scrambled; null otherwise. */
+  shape: PresentedShape | null
 }
 
 /** The questions of API-270 as a learner will see them, in the same order. */
@@ -71,7 +75,8 @@ export function previewQuestionsOf(items: readonly ExamQuestionItem[]): PreviewQ
     type: item.question.type,
     prompt: item.question.prompt,
     // Named fields only: `isKey` (and with it `isCorrect` / `correctAnswer`) never crosses into the preview.
-    choices: answerChoicesOf(item.question).map(({ value, text, answer }) => ({ value, text, answer })),
+    choices: isEngineOnlyType(item.question.type) ? [] : answerChoicesOf(item.question).map(({ value, text, answer }) => ({ value, text, answer })),
+    shape: isEngineOnlyType(item.question.type) ? previewOf(item.question) : null,
   }))
 }
 

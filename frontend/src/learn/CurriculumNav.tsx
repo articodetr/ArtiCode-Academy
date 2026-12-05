@@ -10,17 +10,21 @@
 // author's preview (LearnPreviewPage) renders the same list with its own
 // links, the drafts tagged and each level's release rule stated. Every state
 // shown is the server's.
+// TSK-091: a level with units lists its own lessons first, then each
+// unit as a nested toggle with its own «n/m» and completion mark (the server's
+// unit counts); the unit holding the current lesson opens with its level.
 import { DownOutlined, LockOutlined } from '@ant-design/icons'
 import { Tag } from 'antd'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import type { LearningWorkspace, WorkspaceItem, WorkspaceSection } from '../api/learning'
+import type { LearningWorkspace, WorkspaceItem, WorkspaceSection, WorkspaceUnit } from '../api/learning'
 import { useLocalized } from '../i18n/useLocalized'
 import { formatDay, localizedLabel } from '../users/users.format'
 import { ClassSessions } from './ClassSessions'
 import type { SessionLesson } from './ClassSessions'
-import { itemDurationLabel, levelName } from './learn.format'
-import { isItemAvailable, isSectionOpen, learnerItemPath, sectionKeyOf } from './learn.state'
+import { itemDurationLabel, levelName, unitName } from './learn.format'
+import { isItemAvailable, isSectionOpen, learnerItemPath, sectionKeyOf, sectionUnitsOf, unitKeyOf } from './learn.state'
 import { KindIcon, StateIcon } from './LearnIcons'
 import type { LevelToggles } from './useLevelToggles'
 
@@ -68,6 +72,7 @@ export function CurriculumNav({ workspace, currentItemId, toggles, onPick, headi
             currentItemId={currentItemId}
             open={toggles.isOpen(sectionKeyOf(section))}
             onToggle={() => toggles.toggle(sectionKeyOf(section))}
+            toggles={toggles}
             onPick={onPick}
             itemPath={pathOf}
             annotations={annotations}
@@ -84,12 +89,14 @@ interface LevelBlockProps {
   currentItemId: string | undefined
   open: boolean
   onToggle: () => void
+  /** TSK-091: the units' own expanded state (unitKeyOf). */
+  toggles: LevelToggles
   onPick?: () => void
   itemPath: (itemId: string) => string
   annotations?: CurriculumAnnotations
 }
 
-function LevelBlock({ section, currentItemId, open, onToggle, onPick, itemPath, annotations }: LevelBlockProps) {
+function LevelBlock({ section, currentItemId, open, onToggle, toggles, onPick, itemPath, annotations }: LevelBlockProps) {
   const { t } = useTranslation()
   const { language } = useLocalized()
   const key = sectionKeyOf(section)
@@ -97,6 +104,16 @@ function LevelBlock({ section, currentItemId, open, onToggle, onPick, itemPath, 
   // The level's own counts as the server computed them (API-230, then API-234's answer).
   const { total, completed, isComplete: complete } = section.progress
   const locked = !isSectionOpen(section)
+  const groups = sectionUnitsOf(section)
+  const itemRow = (item: WorkspaceItem) => (
+    <li key={item.id}>
+      {isItemAvailable(item) ? (
+        <LessonLink item={item} to={itemPath(item.id)} current={item.id === currentItemId} draft={annotations?.drafts?.has(item.id) ?? false} onPick={onPick} />
+      ) : (
+        <LockedLesson item={item} />
+      )}
+    </li>
+  )
   const releaseDays = annotations?.releaseAfterDays?.get(key) ?? null
   let note: string | null = null
   if (locked) note = section.opensOn ? t('learn.level.opensOn', { date: formatDay(section.opensOn, language) }) : t('learn.level.notOpenYet')
@@ -124,22 +141,54 @@ function LevelBlock({ section, currentItemId, open, onToggle, onPick, itemPath, 
         <DownOutlined className="learn-level__chevron" aria-hidden />
       </button>
       {open ? (
-        <ul className="learn-level__items" id={listId}>
-          {section.items.map((item) => (
-            <li key={item.id}>
-              {isItemAvailable(item) ? (
-                <LessonLink
-                  item={item}
-                  to={itemPath(item.id)}
-                  current={item.id === currentItemId}
-                  draft={annotations?.drafts?.has(item.id) ?? false}
-                  onPick={onPick}
-                />
-              ) : (
-                <LockedLesson item={item} />
-              )}
-            </li>
-          ))}
+        groups.units.length === 0 ? (
+          <ul className="learn-level__items" id={listId}>
+            {section.items.map(itemRow)}
+          </ul>
+        ) : (
+          <div className="learn-level__body" id={listId}>
+            {groups.direct.length > 0 ? <ul className="learn-level__items">{groups.direct.map(itemRow)}</ul> : null}
+            {groups.units.map(({ unit, items }) => (
+              <UnitBlock
+                key={unit.id}
+                unit={unit}
+                open={toggles.isOpen(unitKeyOf(unit.id))}
+                onToggle={() => toggles.toggle(unitKeyOf(unit.id))}
+              >
+                {items.map(itemRow)}
+              </UnitBlock>
+            ))}
+          </div>
+        )
+      ) : null}
+    </section>
+  )
+}
+
+/** TSK-091: one unit of a level — a toggle with its name, «n/m» and mark (the server's counts), then its lessons. */
+function UnitBlock({ unit, open, onToggle, children }: { unit: WorkspaceUnit; open: boolean; onToggle: () => void; children: ReactNode }) {
+  const { t } = useTranslation()
+  const { language } = useLocalized()
+  const listId = `learn-unit-${unit.id}`
+  const { total, completed, isComplete: complete } = unit.progress
+  return (
+    <section className="learn-unit" data-testid="learn-unit">
+      <button type="button" className="learn-unit__toggle" aria-expanded={open} aria-controls={listId} onClick={onToggle}>
+        <StateIcon state={complete ? 'completed' : 'not_started'} label={t(complete ? 'learn.unit.complete' : 'learn.unit.incomplete')} />
+        <span className="learn-level__label">
+          <span className="learn-unit__name">{unitName(unit, t, language)}</span>
+        </span>
+        <span className="learn-level__count">
+          <bdi dir="ltr" aria-hidden>
+            {completed}/{total}
+          </bdi>
+          <span className="learn-sr-only">{t('learn.progress.lessons', { count: total, completed })}</span>
+        </span>
+        <DownOutlined className="learn-level__chevron" aria-hidden />
+      </button>
+      {open ? (
+        <ul className="learn-level__items learn-unit__items" id={listId}>
+          {children}
         </ul>
       ) : null}
     </section>

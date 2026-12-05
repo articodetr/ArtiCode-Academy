@@ -5,6 +5,7 @@
 // with an own active or completed enrollment (D-R132), and is the only
 // authority on progress (D-R133): nothing here is computed or stored locally.
 import { apiRequest } from './client'
+import type { ExerciseAttemptOutcome, ExerciseResponse, LearnerBlock } from './lessonBlocks'
 import type { LearningItemBook } from './library'
 import type { SchoolScope } from './school'
 import type { LocalizedLabel } from './users'
@@ -154,6 +155,19 @@ export interface WorkspaceItem {
   resources?: LessonResource[]
   /** J-F67: the scheduled or published exams of the learner's class linked to a session of this lesson, soonest first. */
   exams?: WorkspaceItemExam[]
+  /** TSK-091: the unit of its level the lesson sits in; null or absent = directly in the level. */
+  unitId?: string | null
+}
+
+/** TSK-091: a unit of a level as the learner sees it — its lessons are the level's `items` naming it. */
+export interface WorkspaceUnit {
+  id: string
+  /** 1-based in its level as shown: «الوحدة الأولى» = 1. */
+  number: number
+  title: LocalizedLabel
+  description: LocalizedLabel | null
+  /** The unit's own counts, by the course progress rules (the server's). */
+  progress: ProgressCounts
 }
 
 /** An exam of the learner's class linked to a lesson (API-230 since J-F67) — what «my exams» already shows them. */
@@ -181,6 +195,8 @@ export interface WorkspaceSection {
   isOpen: boolean
   /** `YYYY-MM-DD` (the academy's zone) of a level that opens on a date; null for a level that is always open. */
   opensOn: string | null
+  /** TSK-091: the level's units that hold a shown lesson, in order; absent or [] = a level without units. */
+  units?: WorkspaceUnit[]
 }
 
 /** One class session of the workspace (D-R143): a MOD-06 lesson of the learner's class, with their own attendance only. */
@@ -263,6 +279,10 @@ export interface LearningItem {
   resources: LessonResource[]
   /** MOD-22 (D-R185): the published library books the lesson is taught from and shows to learners; absent from an older server and from the preview. */
   books?: LearningItemBook[]
+  /** TSK-089: the lesson's elements after its content — text, pictures, media and interactive exercises, keys hidden by the exercise's rule. */
+  blocks?: LearnerBlock[]
+  /** TSK-089: the required exercises not done yet — the lesson completes only once they are (API-234 answers 409 exercises_pending). */
+  pendingExercises?: string[]
   isRequired: boolean
   estimatedMinutes: number | null
   durationSeconds: number | null
@@ -290,11 +310,29 @@ export interface PlaybackResult {
   capped: boolean
   /** The certificate this save earned, else null. */
   certificate: LearningCertificate | null
+  /** TSK-089: the required exercises a played lesson still waits for. */
+  pendingExercises?: string[]
+}
+
+/** TSK-089 — API-383: the graded answer, the exercise as the learner sees it now, and the lesson's state. */
+export interface ExerciseAttemptResult {
+  attempt: ExerciseAttemptOutcome
+  block: LearnerBlock
+  pendingExercises: string[]
+  progress: ItemProgress
+  section: ProgressCounts
+  unit: ProgressCounts | null
+  course: ProgressCounts
+  /** True when this answer completed the lesson (a played medium waiting for its last required exercise). */
+  completedNow: boolean
+  certificate: LearningCertificate | null
 }
 
 export interface CompletionResult {
   progress: ItemProgress
   section: ProgressCounts
+  /** TSK-091: the counts of the lesson's unit; null for a lesson outside every unit. */
+  unit?: ProgressCounts | null
   course: ProgressCounts
   completedNow: boolean
   /** The certificate this completion earned, else null. */
@@ -336,6 +374,11 @@ export function savePlayback(itemId: string, input: PlaybackInput, options: { ke
     body: input,
     keepalive: options.keepalive,
   })
+}
+
+/** TSK-089 — API-383: one answer to a lesson exercise; 400 exercise_response_invalid, 409 exercise_done | exercise_attempts_exhausted. */
+export function attemptExercise(itemId: string, blockId: string, response: ExerciseResponse): Promise<ExerciseAttemptResult> {
+  return apiRequest<ExerciseAttemptResult>(`/api/me/learning/items/${encodeURIComponent(itemId)}/blocks/${encodeURIComponent(blockId)}/attempts`, { method: 'POST', body: { response } })
 }
 
 /** API-234 — «mark as complete» for a manual lesson; idempotent. */

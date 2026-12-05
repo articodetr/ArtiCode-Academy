@@ -12,12 +12,15 @@
 // each with its join link, video, exam and attachments beside each other (`MyLessonRow` — the exams are the class's,
 // read once here for «اختبارات الدورة» too), narrowed by the same pills; the curriculum (MOD-20)
 // follows under «منهج الدورة», and «لا توجد دروس» shows only when both are empty.
-import { LockOutlined, PlayCircleFilled } from '@ant-design/icons'
+// TSK-091: a level with units lists its own lessons, then each unit as an accordion (`HubUnit`) with its
+// own counts as the server gives them; the unit of the opened lesson — else of the lesson to resume — starts open.
+import { DownOutlined, LockOutlined, PlayCircleFilled } from '@ant-design/icons'
 import { Alert, Button, Skeleton } from 'antd'
 import { useCallback, useEffect, useState } from 'react'
+import type React from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
-import type { MyLearningCourse, ProgressCounts } from '../../api/learning'
+import type { MyLearningCourse, ProgressCounts, WorkspaceUnit } from '../../api/learning'
 import type { MyLessonItem } from '../../api/myLessons'
 import { useLoad } from '../../dashboard/useLoad'
 import { useLocalized } from '../../i18n/useLocalized'
@@ -25,7 +28,7 @@ import { MyLessonRow } from '../../lessons/MyLessonRow'
 import { myLessonKey } from '../../lessons/myLessons.view'
 import { localizedLabel } from '../../users/users.format'
 import { accessFailureOf } from '../learn.errors'
-import { levelName } from '../learn.format'
+import { levelName, unitName } from '../learn.format'
 import { isItemAvailable, isSectionOpen, openingItemOf, placeOf } from '../learn.state'
 import { LearnAccessNotice } from '../LearnAccessNotice'
 import { useLearningWorkspace } from '../useLearningWorkspace'
@@ -35,7 +38,7 @@ import { HubRow } from './HubRow'
 import { readClassExams } from './classExams'
 import { lessonExamsOf, matchesLessonFilter } from './classLessons.view'
 import { COURSE_PARAM, HUB_FILTERS, LESSON_PARAM, hubGroupsOf } from './hub.view'
-import type { HubFilter } from './hub.view'
+import type { HubFilter, HubRow as HubRowEntry } from './hub.view'
 
 export interface HubLessonsProps {
   course: MyLearningCourse
@@ -245,25 +248,75 @@ export function HubLessons({ course, onProgress, examsFocus = 0, onExamClosed, c
             </div>
           )
         ) : (
-          groups.map(({ section, rows }) => (
-            <div key={section.id ?? 'loose'} className="hub-level">
-              {workspace.sections.length > 1 || section.title ? (
-                <h3 className="hub-level__title">
-                  {!isSectionOpen(section) ? <LockOutlined aria-hidden /> : null} {levelName(section, t, language)}
-                </h3>
-              ) : null}
+          groups.map(({ section, direct, units }) => {
+            const rowsOf = (entries: readonly HubRowEntry[]) => (
               <ol className="hub-list">
-                {rows.map(({ item, number }) => (
+                {entries.map(({ item, number }) => (
                   <HubRow key={item.id} item={item} number={number} current={item.id === lessonId} opensOn={section.opensOn} onOpen={openLesson} onExamClosed={examClosed} />
                 ))}
               </ol>
-            </div>
-          ))
+            )
+            const focusId = lessonId ?? resumeId
+            return (
+              <div key={section.id ?? 'loose'} className="hub-level">
+                {workspace.sections.length > 1 || section.title ? (
+                  <h3 className="hub-level__title">
+                    {!isSectionOpen(section) ? <LockOutlined aria-hidden /> : null} {levelName(section, t, language)}
+                  </h3>
+                ) : null}
+                {direct.length > 0 ? rowsOf(direct) : null}
+                {units.map(({ unit, rows: unitRows }) => (
+                  <HubUnit key={unit.id} unit={unit} startsOpen={unitRows.some((row) => row.item.id === focusId)}>
+                    {rowsOf(unitRows)}
+                  </HubUnit>
+                ))}
+              </div>
+            )
+          })
         )}
         {workspace !== null && !access ? (
           <CourseExams classId={classId} studentId={studentId} own={course.relation === 'self'} refresh={examsRefresh} focus={examsFocus} onClosed={examClosed} source={classExams} schoolSubject={schoolSubject} />
         ) : null}
       </div>
     </section>
+  )
+}
+
+/**
+ * TSK-091: one unit of a level in the lessons panel — a button that opens or closes its lessons, with the unit's
+ * «n/m» and percent as the server counts them (D-R133). It starts open when it holds the opened or resumed lesson.
+ */
+function HubUnit({ unit, startsOpen, children }: { unit: WorkspaceUnit; startsOpen: boolean; children: React.ReactNode }) {
+  const { t } = useTranslation()
+  const { language } = useLocalized()
+  const [open, setOpen] = useState(startsOpen)
+  // A lesson of the unit opened from elsewhere (the resume button, a neighbour) opens the unit too.
+  const [wasStartsOpen, setWasStartsOpen] = useState(startsOpen)
+  if (startsOpen !== wasStartsOpen) {
+    setWasStartsOpen(startsOpen)
+    if (startsOpen) setOpen(true)
+  }
+  const listId = `hub-unit-${unit.id}`
+  const { total, completed, percent, isComplete } = unit.progress
+  return (
+    <div className={`hub-unit${isComplete ? ' is-complete' : ''}`} data-testid="hub-unit">
+      <button type="button" className="hub-unit__toggle" aria-expanded={open} aria-controls={listId} onClick={() => setOpen((value) => !value)}>
+        <span className="hub-unit__name">{unitName(unit, t, language)}</span>
+        <span className="hub-unit__count">
+          <bdi dir="ltr" aria-hidden>
+            {completed}/{total}
+          </bdi>
+          <span className="learn-sr-only">{t('learn.progress.lessons', { count: total, completed })}</span>
+        </span>
+        {percent !== null ? (
+          <span className="hub-unit__bar" aria-hidden>
+            <span style={{ inlineSize: `${Math.max(0, Math.min(100, percent))}%` }} />
+          </span>
+        ) : null}
+        <DownOutlined className="hub-unit__chevron" aria-hidden />
+      </button>
+      {unit.description ? <p className="hub-unit__description">{localizedLabel(unit.description, language)}</p> : null}
+      {open ? <div id={listId}>{children}</div> : null}
+    </div>
   )
 }

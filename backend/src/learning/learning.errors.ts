@@ -28,6 +28,8 @@
 //   level_not_open              403  — the lesson's level opens later for the caller's class (D-R145):
 //                                      its lessons are listed but cannot be opened, visited, played or
 //                                      completed before `opensOn` (`YYYY-MM-DD`, academy zone) ({ itemId, opensOn })
+//   exercises_pending           409  — TSK-089: a required exercise of the lesson is not done yet; the lesson
+//                                      completes after it ({ itemId, blockIds })
 import { HttpException, HttpStatus } from '@nestjs/common';
 import { STATUS_CODES } from 'node:http';
 
@@ -43,6 +45,8 @@ export const LEARNING_ERROR_CODES = [
   'playback_not_tracked',
   'catalog_not_public',
   'level_not_open',
+  // TSK-089: a required exercise of the lesson is not done yet.
+  'exercises_pending',
 ] as const;
 
 export type LearningErrorCode = (typeof LEARNING_ERROR_CODES)[number];
@@ -62,11 +66,14 @@ export interface CurriculumIdProblems {
   duplicateSections: string[];
   unknownItems: string[];
   duplicateItems: string[];
+  /** TSK-091: unknown or repeated unit ids; always present (empty when none). */
+  unknownUnits: string[];
+  duplicateUnits: string[];
 }
 
 export const learningError = {
   curriculumInvalid: (problems: CurriculumIdProblems) =>
-    new LearningHttpException(HttpStatus.BAD_REQUEST, 'curriculum_invalid', 'Unknown or repeated level or lesson ids in the curriculum', { ...problems }),
+    new LearningHttpException(HttpStatus.BAD_REQUEST, 'curriculum_invalid', 'Unknown or repeated level, unit or lesson ids in the curriculum', { ...problems }),
   contentInvalid: (problems: readonly string[]) =>
     new LearningHttpException(HttpStatus.BAD_REQUEST, 'content_invalid', 'The content does not fit the lesson kind', { problems: [...problems] }),
   lessonHasProgress: (itemIds: readonly string[]) =>
@@ -87,4 +94,6 @@ export const learningError = {
   catalogNotPublic: () => new LearningHttpException(HttpStatus.NOT_FOUND, 'catalog_not_public', 'This academy does not offer its catalog to visitors'),
   levelNotOpen: (itemId: string, opensOn: string) =>
     new LearningHttpException(HttpStatus.FORBIDDEN, 'level_not_open', 'This lesson’s level is not open yet', { itemId, opensOn }),
+  exercisesPending: (itemId: string, blockIds: readonly string[]) =>
+    new LearningHttpException(HttpStatus.CONFLICT, 'exercises_pending', 'Answer the required exercises of this lesson first', { itemId, blockIds: [...blockIds] }),
 };

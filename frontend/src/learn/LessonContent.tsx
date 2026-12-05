@@ -37,7 +37,7 @@ function isLocalized(value: unknown): value is LocalizedLabel {
   return isRecord(value) && typeof value.ar === 'string'
 }
 
-function Unavailable() {
+export function Unavailable() {
   const { t } = useTranslation()
   return <Alert type="info" showIcon title={t('learn.lesson.unavailable')} />
 }
@@ -162,7 +162,7 @@ function VideoView({
   )
 }
 
-function PdfView({ content }: { content: PdfContent }) {
+export function PdfView({ content }: { content: PdfContent }) {
   const { t } = useTranslation()
   if (!isContentUrl(content.url)) return <Unavailable />
   return (
@@ -180,7 +180,7 @@ function PdfView({ content }: { content: PdfContent }) {
   )
 }
 
-function ImageView({ content, title }: { content: ImageContent; title: string }) {
+export function ImageView({ content, title }: { content: ImageContent; title: string }) {
   const { t } = useTranslation()
   const { language } = useLocalized()
   const [failed, setFailed] = useState(false)

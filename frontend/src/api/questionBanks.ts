@@ -16,8 +16,13 @@
 import { apiRequest } from './client'
 import type { LocalizedLabel } from './users'
 
-/** In the order of the Prisma enum `question_type` (D-R163): the two auto-graded types of the first version. */
-export const QUESTION_TYPES = ['single_choice', 'true_false'] as const
+/**
+ * In the order of the Prisma enum `question_type` (D-R163): the two auto-graded types of the first version, then the
+ * three of TSK-089 — `fill_blank` (the options = the accepted answers), `ordering` (the options in their correct
+ * order) and `matching` (each option pairs `text` with `matchText`), graded by the one engine the exams and the lesson
+ * exercises share.
+ */
+export const QUESTION_TYPES = ['single_choice', 'true_false', 'fill_blank', 'ordering', 'matching'] as const
 export type QuestionType = (typeof QUESTION_TYPES)[number]
 
 /** In the order of the Prisma enum `question_status` (D-R164). */
@@ -33,6 +38,8 @@ export type QuestionDifficulty = (typeof QUESTION_DIFFICULTIES)[number]
 
 /** Mirrors of the limits (backend/src/questions/questions.rules.ts and questions.dto.ts — keep in sync). */
 export const QUESTION_TEXT_MAX_LENGTH = 2000
+/** TSK-089: the longest image address (an https link, never an upload). */
+export const IMAGE_URL_MAX_LENGTH = 2048
 export const OPTION_TEXT_MAX_LENGTH = 500
 export const QUESTION_OPTIONS_MIN = 2
 export const QUESTION_OPTIONS_MAX = 10
@@ -56,6 +63,12 @@ export const QUESTION_PROBLEMS = [
   'options_too_few',
   'correct_option_required',
   'correct_answer_required',
+  // TSK-089
+  'answer_required',
+  'match_text_required',
+  'match_text_not_allowed',
+  'option_image_not_allowed',
+  'duplicate_matches',
 ] as const
 export type QuestionProblem = (typeof QUESTION_PROBLEMS)[number]
 
@@ -117,11 +130,18 @@ export interface UpdateQuestionBankInput {
   courseId?: string | null
 }
 
-/** `QuestionOptionDto`: an option of a `single_choice` question, with its key. */
+/**
+ * `QuestionOptionDto`: an option with its key — a choice (`isCorrect`), an accepted answer of a `fill_blank` question
+ * (all correct), an item of an `ordering` question (the list order is the key) or a `matching` pair (`matchText`).
+ */
 export interface QuestionOption {
   id: string
   text: LocalizedLabel
   isCorrect: boolean
+  /** TSK-089: the other side of a `matching` pair; null otherwise. */
+  matchText: LocalizedLabel | null
+  /** TSK-089: an https picture of a `single_choice` option; null otherwise. */
+  imageUrl: string | null
 }
 
 /** `QuestionDto` (API-265..API-268). */
@@ -137,6 +157,8 @@ export interface Question {
   points: number
   difficulty: QuestionDifficulty | null
   tags: string[]
+  /** TSK-089: an https picture shown with the prompt; null = none. */
+  imageUrl: string | null
   /** In display order; empty for a `true_false` question. */
   options: QuestionOption[]
   /** The key of a `true_false` question; null for `single_choice` and for a draft without one. */
@@ -145,6 +167,8 @@ export interface Question {
   missing: QuestionProblem[]
   /** Exams that link the question. */
   examCount: number
+  /** TSK-089: lesson exercises that serve the question (archived, not deleted, like an exam's). */
+  lessonCount: number
   createdBy: QuestionAuthor | null
   createdAt: string
   updatedAt: string
@@ -171,8 +195,12 @@ export interface ListQuestionsParams {
 
 export interface QuestionOptionInput {
   text: LocalizedLabel
-  /** A JSON boolean. */
+  /** A JSON boolean; read for `single_choice` only (the server sets it for the other types). */
   isCorrect: boolean
+  /** TSK-089: a `matching` pair's other side. */
+  matchText?: LocalizedLabel | null
+  /** TSK-089: a `single_choice` option's https picture. */
+  imageUrl?: string | null
 }
 
 /** Body of API-266. `options` only for `single_choice` (2–10, exactly one correct once `ready`), `correctAnswer` only for `true_false`. */
@@ -187,6 +215,8 @@ export interface CreateQuestionInput {
   status?: QuestionCreateStatus
   options?: QuestionOptionInput[]
   correctAnswer?: boolean | null
+  /** TSK-089: an https picture of the prompt. */
+  imageUrl?: string | null
 }
 
 /**
@@ -203,6 +233,8 @@ export interface UpdateQuestionInput {
   status?: QuestionStatus
   options?: QuestionOptionInput[]
   correctAnswer?: boolean | null
+  /** TSK-089: null removes the picture. */
+  imageUrl?: string | null
 }
 
 export const QUESTION_BANKS_PATH = '/api/question-banks'
@@ -283,7 +315,7 @@ export function updateQuestion(id: string, input: UpdateQuestionInput): Promise<
   return apiRequest<Question>(questionPath(id), { method: 'PATCH', body: input })
 }
 
-/** API-269: 409 `question_in_use { examCount }` for a question an exam links — archive it instead; resolves on 204. */
+/** API-269: 409 `question_in_use { examCount, lessonCount }` for a question an exam or a lesson exercise uses — archive it instead; resolves on 204. */
 export function deleteQuestion(id: string): Promise<void> {
   return apiRequest<void>(questionPath(id), { method: 'DELETE' })
 }

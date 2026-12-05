@@ -25,6 +25,8 @@ import { formatZonedDateTime } from '../assignments/assignments.format'
 import { differsFromDevice } from '../assignments/assignments.zone'
 import { scoreText } from '../assignments/myAssignments.view'
 import { useLocalized } from '../i18n/useLocalized'
+import { AnswerKeyView } from '../questions/answer/AnswerKeyView'
+import { draftOfShown } from '../questions/answer/answer.model'
 import { localizedLabel } from '../users/users.format'
 import type { EndedBy } from './attemptSession'
 import { AttemptsList } from './AttemptsList'
@@ -44,6 +46,8 @@ function FinishedQuestion({ question, number }: FinishedQuestionProps) {
   const chosen = radioValueOf(question.answer)
   // The server's word, or null: nothing is marked as correct before it says so.
   const correct = correctValueOf(question)
+  // TSK-089: the three new types show the learner's answer beside the key the review carries, through the shared view.
+  const newType = question.type === 'fill_blank' || question.type === 'ordering' || question.type === 'matching'
 
   return (
     <li className="take-answer" data-testid="finished-question">
@@ -58,7 +62,26 @@ function FinishedQuestion({ question, number }: FinishedQuestionProps) {
       <div className="take-prompt" dir="auto">
         {localizedLabel(question.prompt, language)}
       </div>
-      <ul className="take-answer__options">
+      {newType ? (
+        <AnswerKeyView
+          question={{ type: question.type, options: [], items: question.items ?? [], matches: question.matches ?? [] }}
+          answer={draftOfShown(question.answer)}
+          answerKey={
+            review
+              ? {
+                  correctOptionId: null,
+                  correctAnswer: null,
+                  acceptedAnswers: review.acceptedAnswers ?? null,
+                  correctOrder: review.correctOrder ?? null,
+                  correctPairs: review.correctPairs ?? null,
+                  explanation: null,
+                }
+              : null
+          }
+          withExplanation={false}
+        />
+      ) : null}
+      <ul className="take-answer__options" hidden={newType}>
         {choices.map((choice) => {
           const isChosen = choice.value === chosen
           const isCorrect = correct !== null && choice.value === correct
