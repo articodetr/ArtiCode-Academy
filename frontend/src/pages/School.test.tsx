@@ -477,8 +477,8 @@ describe('«موادي الدراسية» of a teacher (TEST-363)', () => {
     const tabs = s.workspace.tabs
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([tabs.lessons, tabs.exams, 'الطلاب (1)', tabs.progress, tabs.grades, tabs.sessions])
     // The teacher writes the lessons of their own subject.
-    // UX-08: an empty curriculum offers «إضافة مستوى» in its empty state too.
-    expect((await screen.findAllByText(ar.curriculum.level.add)).length).toBeGreaterThan(0)
+    // UX-08: an empty curriculum offers «إضافة وحدة» in its empty state too — a school subject has units (D-R212).
+    expect((await screen.findAllByText(ar.curriculum.level.add_unit)).length).toBeGreaterThan(0)
   })
 })
 

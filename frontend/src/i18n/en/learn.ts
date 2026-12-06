@@ -23,17 +23,24 @@ export const learn: typeof arLearn = {
   level: {
     name: 'Level {{ordinal}}',
     named: 'Level {{ordinal}} — {{title}}',
+    // D-R212 (CH-0447): a school subject's units.
+    name_unit: 'Unit {{ordinal}}',
+    named_unit: 'Unit {{ordinal}} — {{title}}',
     complete: 'Level complete',
+    complete_unit: 'Unit complete',
     incomplete: 'Level not complete',
+    incomplete_unit: 'Unit not complete',
     opensOn: 'Opens on {{date}}',
     notOpenYet: 'Not open yet',
     locked: 'Locked until its opening day',
+    locked_unit: 'Locked until its opening day',
   },
   sidebar: {
     title: 'Course content',
     optional: 'Optional',
     empty: 'This course has no published lessons yet.',
     locked: 'Locked until its level opens',
+    locked_unit: 'Locked until its unit opens',
   },
   kinds: {
     text: 'Reading',
@@ -56,7 +63,9 @@ export const learn: typeof arLearn = {
     replaced: 'The lesson you stopped at is no longer available, so we moved you to the next one',
     lessonUnavailable: 'This lesson is not available right now, so we moved you to an available one',
     levelNotOpen: 'This lesson belongs to a level that opens on {{date}}, so we moved you to an available one',
+    levelNotOpen_unit: 'This lesson belongs to a unit that opens on {{date}}, so we moved you to an available one',
     levelNotOpenNoDate: 'This lesson belongs to a level that is not open yet, so we moved you to an available one',
+    levelNotOpenNoDate_unit: 'This lesson belongs to a unit that is not open yet, so we moved you to an available one',
   },
   access: {
     pendingTitle: 'Your enrollment is awaiting payment or approval',
@@ -69,7 +78,9 @@ export const learn: typeof arLearn = {
     notFoundText: 'It may have been removed, or its link has changed.',
     noLessons: 'This course has no published lessons yet.',
     allLocked: 'No level of this course is open yet: its first lessons open on {{date}}.',
+    allLocked_unit: 'No unit of this subject is open yet: its first lessons open on {{date}}.',
     allLockedNoDate: 'No level of this course is open yet.',
+    allLockedNoDate_unit: 'No unit of this subject is open yet.',
   },
   load: {
     courseError: 'The course could not be loaded.',
@@ -227,6 +238,7 @@ export const learn: typeof arLearn = {
     rate_limited: 'Too many requests in a short time. Wait a moment and try again.',
     network: 'The server could not be reached. Check the connection and try again.',
     level_not_open: 'This lesson belongs to a level that is not open yet.',
+    level_not_open_unit: 'This lesson belongs to a unit that is not open yet.',
     unavailable: 'This lesson is no longer available to you.',
   },
 }

@@ -26,3 +26,24 @@ export function arabicOrdinal(value: number): string {
 export function levelOrdinalWord(number: number, language: Language): string {
   return language === 'ar' ? arabicOrdinal(number) : String(number)
 }
+
+// D-R212 (CH-0447): a school subject's curriculum is divided into units, «الوحدة الأولى» … — «الوحدة» is feminine.
+const UNITS_F = ['', 'الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة', 'السابعة', 'الثامنة', 'التاسعة'] as const
+
+/** The Arabic ordinal word of 1..99 (feminine): الأولى، الحادية عشرة، الثانية والعشرون …; the digits of any other value. */
+export function arabicOrdinalFeminine(value: number): string {
+  if (!Number.isInteger(value) || value < 1 || value > 99) return String(value)
+  const tens = Math.floor(value / 10)
+  const units = value % 10
+  if (tens === 0) return UNITS_F[units]!
+  if (tens === 1 && units === 0) return 'العاشرة'
+  if (units === 0) return TENS[tens]!
+  const unit = units === 1 ? 'الحادية' : UNITS_F[units]!
+  if (tens === 1) return `${unit} عشرة`
+  return `${unit} و${TENS[tens]!}`
+}
+
+/** The feminine ordinal part of a unit's name in the UI language: the Arabic word, or the number in English. */
+export function levelOrdinalFeminineWord(number: number, language: Language): string {
+  return language === 'ar' ? arabicOrdinalFeminine(number) : String(number)
+}

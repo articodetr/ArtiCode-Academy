@@ -3,7 +3,7 @@
 // «Level 1», «Level 2 — Basics» in English.
 import type { LocalizedLabel } from '../api/users'
 import type { Language } from '../i18n/language'
-import { arabicOrdinal, levelOrdinalWord } from '../common/levelOrdinal'
+import { arabicOrdinal, levelOrdinalFeminineWord, levelOrdinalWord } from '../common/levelOrdinal'
 import { localizedLabel } from '../users/users.format'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
@@ -12,7 +12,8 @@ export { arabicOrdinal }
 
 /** «المستوى الثالث» / «Level 3». */
 export function levelNumberName(t: Translate, language: Language, number: number): string {
-  return t('curriculum.level.name', { ordinal: levelOrdinalWord(number, language) })
+  // `ordinalFeminine` serves the `_unit` wording of a school subject («الوحدة الأولى» — curriculumTerms.tsx).
+  return t('curriculum.level.name', { ordinal: levelOrdinalWord(number, language), ordinalFeminine: levelOrdinalFeminineWord(number, language) })
 }
 
 /** «المستوى الثالث — الحلقات» when the level has a title, else «المستوى الثالث». */

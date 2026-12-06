@@ -11,7 +11,7 @@
 import { CloseOutlined, LeftOutlined, LockOutlined, RightOutlined } from '@ant-design/icons'
 import { Alert, Button, Modal, Skeleton, Tag } from 'antd'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { useCurriculumT } from '../../curriculum/curriculumTerms'
 import { useAcademy } from '../../academy/useAcademy'
 import { completeLearningItem } from '../../api/learning'
 import type { ItemProgress, LearningCertificate, LearningNeighbor, LearningWorkspace, MyLearningCourse, PlaybackResult } from '../../api/learning'
@@ -44,7 +44,7 @@ interface HubPlayerProps {
 }
 
 export function HubPlayer({ course, lessonId, workspace, updateWorkspace, reloadWorkspace, onOpen, onClose, onNotice, onExamClosed }: HubPlayerProps) {
-  const { t } = useTranslation()
+  const { t } = useCurriculumT()
   const { language } = useLocalized()
   const { academy } = useAcademy()
   const [courseDone, setCourseDone] = useState(false)
@@ -186,7 +186,7 @@ export function HubPlayer({ course, lessonId, workspace, updateWorkspace, reload
  * None where there is no lesson; disabled toward a lesson whose level is not open yet (D-R145); inert while a lesson loads.
  */
 function StepButton({ side, neighbor, busy, onOpen }: { side: 'previous' | 'next'; neighbor: LearningNeighbor | null; busy: boolean; onOpen: (id: string) => void }) {
-  const { t } = useTranslation()
+  const { t } = useCurriculumT()
   const { language } = useLocalized()
   if (!neighbor) return null
   const reachable = isReachable(neighbor)

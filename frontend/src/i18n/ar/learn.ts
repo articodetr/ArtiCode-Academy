@@ -25,19 +25,26 @@ export const learn = {
   level: {
     name: 'المستوى {{ordinal}}',
     named: 'المستوى {{ordinal}} — {{title}}',
+    // D-R212 (CH-0447): a school subject's units.
+    name_unit: 'الوحدة {{ordinalFeminine}}',
+    named_unit: 'الوحدة {{ordinalFeminine}} — {{title}}',
     // «المستوى الأول» … «المستوى العاشر», then «المستوى 11» (learn.format.ts).
     complete: 'المستوى مكتمل',
+    complete_unit: 'الوحدة مكتملة',
     incomplete: 'المستوى غير مكتمل',
+    incomplete_unit: 'الوحدة غير مكتملة',
     // D-R145: a level that opens on a date (the class's start + its releaseAfterDays, the academy's zone).
     opensOn: 'يُفتح في {{date}}',
     notOpenYet: 'لم يُفتح بعد',
     locked: 'مستوى مقفل حتى موعد فتحه',
+    locked_unit: 'وحدة مقفلة حتى موعد فتحها',
   },
   sidebar: {
     title: 'محتوى الدورة',
     optional: 'اختياري',
     empty: 'لا توجد دروس منشورة في هذه الدورة بعد.',
     locked: 'مقفل حتى يُفتح مستواه',
+    locked_unit: 'مقفل حتى تُفتح وحدته',
   },
   kinds: {
     text: 'قراءة',
@@ -60,7 +67,9 @@ export const learn = {
     replaced: 'الدرس الذي توقفت عنده لم يعد متاحاً، فانتقلنا إلى التالي',
     lessonUnavailable: 'هذا الدرس غير متاح حالياً، فانتقلنا إلى درس متاح',
     levelNotOpen: 'هذا الدرس في مستوى يُفتح في {{date}}، فانتقلنا إلى درس متاح',
+    levelNotOpen_unit: 'هذا الدرس في وحدة تُفتح في {{date}}، فانتقلنا إلى درس متاح',
     levelNotOpenNoDate: 'هذا الدرس في مستوى لم يُفتح بعد، فانتقلنا إلى درس متاح',
+    levelNotOpenNoDate_unit: 'هذا الدرس في وحدة لم تُفتح بعد، فانتقلنا إلى درس متاح',
   },
   access: {
     pendingTitle: 'اشتراكك بانتظار الدفع أو الموافقة',
@@ -73,7 +82,9 @@ export const learn = {
     notFoundText: 'ربما أُزيلت الدورة أو تغيّر رابطها.',
     noLessons: 'لا توجد دروس منشورة في هذه الدورة بعد.',
     allLocked: 'لم يُفتح أي مستوى من هذه الدورة بعد: تُفتح أولى دروسها في {{date}}.',
+    allLocked_unit: 'لم تُفتح أي وحدة من هذه المادة بعد: تُفتح أولى دروسها في {{date}}.',
     allLockedNoDate: 'لم يُفتح أي مستوى من هذه الدورة بعد.',
+    allLockedNoDate_unit: 'لم تُفتح أي وحدة من هذه المادة بعد.',
   },
   load: {
     courseError: 'تعذّر تحميل الدورة.',
@@ -238,6 +249,7 @@ export const learn = {
     rate_limited: 'طلبات كثيرة في وقت قصير. انتظر قليلاً ثم حاول مرة أخرى.',
     network: 'تعذّر الاتصال بالخادم. تحقّق من الاتصال ثم حاول مرة أخرى.',
     level_not_open: 'هذا الدرس في مستوى لم يُفتح بعد.',
+    level_not_open_unit: 'هذا الدرس في وحدة لم تُفتح بعد.',
     unavailable: 'لم يعد هذا الدرس متاحاً لك.',
   },
 }

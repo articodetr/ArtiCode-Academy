@@ -12,7 +12,7 @@
 // shown is the server's.
 import { DownOutlined, LockOutlined } from '@ant-design/icons'
 import { Tag } from 'antd'
-import { useTranslation } from 'react-i18next'
+import { useCurriculumT } from '../curriculum/curriculumTerms'
 import { Link } from 'react-router'
 import type { LearningWorkspace, WorkspaceItem, WorkspaceSection } from '../api/learning'
 import { useLocalized } from '../i18n/useLocalized'
@@ -48,7 +48,7 @@ export interface CurriculumNavProps {
 }
 
 export function CurriculumNav({ workspace, currentItemId, toggles, onPick, headingId, headingHidden = false, itemPath, annotations }: CurriculumNavProps) {
-  const { t } = useTranslation()
+  const { t } = useCurriculumT()
   const pathOf = itemPath ?? learnerItemPath(workspace.course.id)
   const sessions = Array.isArray(workspace.sessions) ? workspace.sessions : []
   const lessons = new Map<string, SessionLesson>(
@@ -90,7 +90,7 @@ interface LevelBlockProps {
 }
 
 function LevelBlock({ section, currentItemId, open, onToggle, onPick, itemPath, annotations }: LevelBlockProps) {
-  const { t } = useTranslation()
+  const { t } = useCurriculumT()
   const { language } = useLocalized()
   const key = sectionKeyOf(section)
   const listId = `learn-level-${key}`
@@ -147,7 +147,7 @@ function LevelBlock({ section, currentItemId, open, onToggle, onPick, itemPath, 
 }
 
 function LessonMeta({ item, draft }: { item: WorkspaceItem; draft: boolean }) {
-  const { t } = useTranslation()
+  const { t } = useCurriculumT()
   const duration = itemDurationLabel(item, t)
   return (
     <span className="learn-item__meta">
@@ -168,7 +168,7 @@ function LessonMeta({ item, draft }: { item: WorkspaceItem; draft: boolean }) {
 }
 
 function LessonLink({ item, to, current, draft, onPick }: { item: WorkspaceItem; to: string; current: boolean; draft: boolean; onPick?: () => void }) {
-  const { t } = useTranslation()
+  const { t } = useCurriculumT()
   const { language } = useLocalized()
   return (
     <Link to={to} className="learn-item" aria-current={current ? 'page' : undefined} data-item-id={item.id} onClick={onPick}>
@@ -184,7 +184,7 @@ function LessonLink({ item, to, current, draft, onPick }: { item: WorkspaceItem;
 
 /** A lesson of a level that is not open yet (D-R145): listed, not a link — it cannot be opened before its day. */
 function LockedLesson({ item }: { item: WorkspaceItem }) {
-  const { t } = useTranslation()
+  const { t } = useCurriculumT()
   const { language } = useLocalized()
   return (
     <span className="learn-item learn-item--locked" aria-disabled="true" data-item-id={item.id}>

@@ -12,7 +12,7 @@
 import { ArrowLeftOutlined, ArrowRightOutlined, LockOutlined, UnorderedListOutlined } from '@ant-design/icons'
 import { Button, Tag } from 'antd'
 import { useEffect, useRef } from 'react'
-import { useTranslation } from 'react-i18next'
+import { useCurriculumT } from '../curriculum/curriculumTerms'
 import type { LearningItem, LearningNeighbor, PlaybackResult } from '../api/learning'
 import { useLocalized } from '../i18n/useLocalized'
 import { localizedLabel } from '../users/users.format'
@@ -44,7 +44,7 @@ function reachable(neighbor: LearningNeighbor | null): neighbor is LearningNeigh
 }
 
 export function LessonView({ item, onComplete, onPlayback, onNavigate, onBackToContents, shouldFocus, examZone, preview = false, draft = false }: LessonViewProps) {
-  const { t } = useTranslation()
+  const { t } = useCurriculumT()
   const { language } = useLocalized()
   const headingRef = useRef<HTMLHeadingElement>(null)
   const shouldFocusRef = useRef(shouldFocus)
@@ -123,7 +123,7 @@ export function LessonView({ item, onComplete, onPlayback, onNavigate, onBackToC
 
 /** The neighbour's title; one whose level is not open yet carries a lock and says so (D-R145). */
 function NeighborTitle({ neighbor }: { neighbor: LearningNeighbor }) {
-  const { t } = useTranslation()
+  const { t } = useCurriculumT()
   const { language } = useLocalized()
   const locked = neighbor.available === false
   return (
