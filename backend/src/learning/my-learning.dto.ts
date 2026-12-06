@@ -336,6 +336,9 @@ export class WorkspaceItemDto {
   @ApiProperty({ description: 'A required lesson counts in the progress; an optional one never blocks it' })
   isRequired: boolean;
 
+  @ApiProperty({ type: Boolean, description: 'TSK-094: the lesson takes a recorded recitation' })
+  acceptsRecitation: boolean;
+
   @ApiProperty({ type: 'integer', nullable: true })
   estimatedMinutes: number | null;
 
@@ -653,6 +656,9 @@ export class LearningItemDto {
 
   @ApiProperty()
   isRequired: boolean;
+
+  @ApiProperty({ type: Boolean, description: 'TSK-094: the learner may record their recitation and send it to the teacher (API-372/373)' })
+  acceptsRecitation: boolean;
 
   @ApiProperty({ type: 'integer', nullable: true })
   estimatedMinutes: number | null;

@@ -67,6 +67,7 @@ function requestedItem(item: CurriculumItemInputDto): RequestedItem {
     estimatedMinutes: item.estimatedMinutes ?? null,
     isRequired: item.isRequired,
     isPublished: item.isPublished,
+    ...(item.acceptsRecitation !== undefined ? { acceptsRecitation: item.acceptsRecitation } : {}),
   };
 }
 
@@ -83,6 +84,7 @@ function toItemDto(row: ItemRow, progressCount: number, sessionCount: number, bo
     resources: readLessonResources(row.resources),
     isRequired: row.isRequired,
     isPublished: row.isPublished,
+    acceptsRecitation: row.acceptsRecitation,
     completionMode: completionModeOf(row.kind, content),
     durationSeconds: displayDurationSecondsOf(row.kind, content, row.estimatedMinutes),
     progressCount,
@@ -112,6 +114,7 @@ function existingItemOf(row: ItemRow): ExistingItem {
     estimatedMinutes: row.estimatedMinutes,
     isRequired: row.isRequired,
     isPublished: row.isPublished,
+    acceptsRecitation: row.acceptsRecitation,
   };
 }
 
@@ -248,6 +251,7 @@ export class CurriculumService {
         if (change.estimatedMinutes !== undefined) data.estimatedMinutes = change.estimatedMinutes;
         if (change.isRequired !== undefined) data.isRequired = change.isRequired;
         if (change.isPublished !== undefined) data.isPublished = change.isPublished;
+        if (change.acceptsRecitation !== undefined) data.acceptsRecitation = change.acceptsRecitation;
         await tx.courseSyllabusItem.update({ where: { id: change.id }, data, select: { id: true } });
       }
       if (plan.items.create.length > 0) {
@@ -261,6 +265,7 @@ export class CurriculumService {
             estimatedMinutes: item.estimatedMinutes,
             isRequired: item.isRequired,
             isPublished: item.isPublished,
+            acceptsRecitation: item.acceptsRecitation,
           })),
         });
       }

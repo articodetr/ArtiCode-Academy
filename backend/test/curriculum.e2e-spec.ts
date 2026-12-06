@@ -32,6 +32,7 @@ const USER_AGENT = 'TEST-260 supertest';
 const NIL_ID = '00000000-0000-0000-0000-000000000000';
 const YOUTUBE_ID = 'dQw4w9WgXcQ';
 const ITEM_KEYS = [
+  'acceptsRecitation',
   'books',
   'completionMode',
   'content',

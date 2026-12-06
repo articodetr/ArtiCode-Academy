@@ -240,6 +240,9 @@ model User {
   libraryBooksCreated     LibraryBook[]            @relation("LibraryBookCreatedBy")
   libraryBooksPublished   LibraryBook[]            @relation("LibraryBookPublishedBy")
   uploadedMediaFiles      MediaFile[]              @relation("MediaFileUploader")
+  /// TSK-094: the recitations this user recorded, and those they reviewed.
+  lessonRecitations       LessonRecitation[]       @relation("LessonRecitationStudent")
+  reviewedRecitations     LessonRecitation[]       @relation("LessonRecitationReviewer")
 
   @@index([phone])
   @@index([status])
@@ -531,37 +534,41 @@ model Course {
 /// One ordered item of a course syllabus — the lesson template MOD-06 builds on.
 /// `(course_id, sort_order)` is unique but DEFERRABLE (SQL) for reordering.
 model CourseSyllabusItem {
-  id               String           @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  courseId         String           @map("course_id") @db.Uuid
-  sortOrder        Int              @map("sort_order") @db.SmallInt
+  id                String           @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  courseId          String           @map("course_id") @db.Uuid
+  sortOrder         Int              @map("sort_order") @db.SmallInt
   /// Localized text `{ ar, en?, tr? }` (D1); `ar` is required (CHECK in SQL).
-  title            Json
-  description      Json?
-  estimatedMinutes Int?             @map("estimated_minutes") @db.SmallInt
+  title             Json
+  description       Json?
+  estimatedMinutes  Int?             @map("estimated_minutes") @db.SmallInt
   /// MOD-20 (D-R130): the curriculum level («المستوى») of the course the lesson sits in; null = not placed in one.
-  sectionId        String?          @map("section_id") @db.Uuid
+  sectionId         String?          @map("section_id") @db.Uuid
   /// MOD-20 (D-R131): what the lesson holds; its `content` follows this kind (validated in code).
-  kind             LearningItemKind @default(text)
+  kind              LearningItemKind @default(text)
   /// MOD-20 (D-R131): the lesson's content by kind — an object (CHECK in SQL); null = no content yet.
-  content          Json?
+  content           Json?
   /// MOD-20: downloadable resources `[{ title, url }]` — an array of at most 20 (CHECK in SQL).
-  resources        Json             @default("[]")
+  resources         Json             @default("[]")
   /// MOD-20 (D-R135): a required lesson counts in the course progress; an optional one never blocks it.
-  isRequired       Boolean          @default(true) @map("is_required")
+  isRequired        Boolean          @default(true) @map("is_required")
   /// MOD-20 (D-R135): an unpublished lesson is hidden from learners and left out of their progress.
-  isPublished      Boolean          @default(true) @map("is_published")
-  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt        DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  isPublished       Boolean          @default(true) @map("is_published")
+  /// TSK-094: the learners may record their recitation of this lesson and send it to the teacher.
+  acceptsRecitation Boolean          @default(false) @map("accepts_recitation")
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  course   Course             @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  course      Course             @relation(fields: [courseId], references: [id], onDelete: Cascade)
   /// MOD-20: the level the lesson sits in (the link is cleared when the level goes).
-  section  CourseSection?     @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  section     CourseSection?     @relation(fields: [sectionId], references: [id], onDelete: SetNull)
   /// MOD-06: lessons that cover this item (the link is cleared when the item goes).
-  lessons  Lesson[]
+  lessons     Lesson[]
   /// MOD-20: the learners' progress on this lesson (Restrict — a lesson someone studied is unpublished, never deleted).
-  progress LearningProgress[]
+  progress    LearningProgress[]
   /// MOD-22: the library books the lesson is taught from (deleted with the lesson).
-  books    LearningItemBook[]
+  books       LearningItemBook[]
+  /// TSK-094: the learners' recorded recitations of this lesson (deleted with the lesson).
+  recitations LessonRecitation[]
 
   @@unique([courseId, sortOrder], map: "uq_course_syllabus_items_course_order")
   /// MOD-20: the target of the composite FK that keeps `learning_progress.course_id` equal to the lesson's course.
@@ -640,8 +647,8 @@ model Class {
   createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  course          Course           @relation(fields: [courseId], references: [id], onDelete: Restrict)
-  createdBy       User?            @relation("ClassCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  course          Course             @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  createdBy       User?              @relation("ClassCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   teachers        ClassTeacher[]
   enrollments     Enrollment[]
   /// MOD-07: the weekly slots of this class (deleted with it).
@@ -658,6 +665,8 @@ model Class {
   announcements   Announcement[]
   /// MOD-21: the subject of a school section this class teaches (at most one — section_subjects.class_id is unique).
   sectionSubjects SectionSubject[]
+  /// TSK-094: the recitations its learners sent to its teachers.
+  recitations     LessonRecitation[]
 
   /// MOD-21: the target of the composite FK that keeps section_subjects.course_id equal to its class's course.
   @@unique([id, courseId], map: "uq_classes_id_course")
@@ -2319,4 +2328,73 @@ model MediaFile {
   @@index([courseId], map: "ix_media_files_course")
   @@index([uploadedBy], map: "ix_media_files_uploaded_by")
   @@map("media_files")
+}
+
+// ---------------------------------------------------------------------------
+// TSK-094 — the learner's recorded recitation (D-R200..D-R204). A learner
+// records their recitation of a lesson that accepts one (course_syllabus_items
+// .accepts_recitation) and sends it to the teacher of their class, who rates
+// it and comments, or returns it to be recorded again. The rating is
+// feedback, never a grade: nothing in MOD-09 reads this table. The audio bytes
+// live in this row, never in `media_files` (whose files are public — API-371):
+// API-380 serves them only to the learner, their guardian, the class's
+// teachers and `classes.manage`. One recitation waits for review at a time per
+// learner and lesson (a partial unique index); only the newest three are kept.
+// The hand-written SQL of the migration holds the CHECKs.
+// ---------------------------------------------------------------------------
+
+enum RecitationStatus {
+  submitted
+  reviewed
+  returned
+
+  @@map("recitation_status")
+}
+
+enum RecitationRating {
+  excellent
+  very_good
+  good
+  needs_redo
+
+  @@map("recitation_rating")
+}
+
+/// One recorded recitation of a lesson by a learner, with the teacher's review.
+model LessonRecitation {
+  id              String            @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  syllabusItemId  String            @map("syllabus_item_id") @db.Uuid
+  /// The lesson's course (kept equal to it by the composite FK).
+  courseId        String            @map("course_id") @db.Uuid
+  /// The class the learner studies the course in: its teachers review the recitation.
+  classId         String            @map("class_id") @db.Uuid
+  studentUserId   String            @map("student_user_id") @db.Uuid
+  status          RecitationStatus
+  contentType     String            @map("content_type")
+  /// The length of `data` (CHECK in SQL: > 0 and = octet_length(data)).
+  bytes           Int
+  data            Bytes
+  /// The length of the recording in whole seconds as the recorder measured it (CHECK in SQL: 1..300).
+  durationSeconds Int               @map("duration_seconds") @db.SmallInt
+  submittedAt     DateTime          @default(now()) @map("submitted_at") @db.Timestamptz(6)
+  /// Exactly for `reviewed` (CHECK in SQL).
+  rating          RecitationRating?
+  /// The teacher's words: optional with a rating, required to return (CHECK in SQL: trimmed, 1..1000).
+  comment         String?           @db.VarChar(1000)
+  reviewedBy      String?           @map("reviewed_by") @db.Uuid
+  /// Exactly for `reviewed` and `returned` (CHECK in SQL).
+  reviewedAt      DateTime?         @map("reviewed_at") @db.Timestamptz(6)
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  syllabusItem CourseSyllabusItem @relation(fields: [syllabusItemId, courseId], references: [id, courseId], onDelete: Cascade)
+  class        Class              @relation(fields: [classId], references: [id], onDelete: Cascade)
+  student      User               @relation("LessonRecitationStudent", fields: [studentUserId], references: [id], onDelete: Restrict)
+  reviewer     User?              @relation("LessonRecitationReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
+
+  @@index([syllabusItemId, courseId])
+  @@index([classId, status, submittedAt])
+  @@index([studentUserId, syllabusItemId, submittedAt(sort: Desc)])
+  @@index([reviewedBy])
+  @@map("lesson_recitations")
 }
