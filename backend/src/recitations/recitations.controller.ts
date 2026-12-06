@@ -38,7 +38,7 @@ const LEARNER_ACCESS =
   'not_enrolled — no active or completed enrollment of the caller’s own in an open class of the course; level_not_open { itemId, opensOn } — the lesson’s level opens later (the MOD-20 rule of API-231)';
 
 /**
- * TSK-094 — the learner's recorded recitation (D-R191..D-R195). No permission
+ * TSK-094 — the learner's recorded recitation (D-R200..D-R204). No permission
  * key: the learner by their own enrollment, a guardian by the link to their
  * child (with the `guardian` role), a teacher by the class they teach (or
  * `classes.manage`) — anyone else 404.

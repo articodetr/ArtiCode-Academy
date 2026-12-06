@@ -1,4 +1,4 @@
-// TSK-094 — the learner's recorded recitation (D-R191..D-R195).
+// TSK-094 — the learner's recorded recitation (D-R200..D-R204).
 //
 // Who sees what:
 // - the learner: their own recitations, of the lessons of a course they study
@@ -222,7 +222,7 @@ export class RecitationsService {
           },
           select: RECITATION_SELECT,
         });
-        // D-R192: the newest three are kept; the others go with their audio.
+        // D-R201: the newest three are kept; the others go with their audio.
         const ids = await tx.lessonRecitation.findMany({
           where: { studentUserId: caller.id, syllabusItemId: item.id },
           orderBy: [{ submittedAt: 'desc' }, { id: 'desc' }],

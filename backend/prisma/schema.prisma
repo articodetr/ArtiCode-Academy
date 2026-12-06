@@ -2331,7 +2331,7 @@ model MediaFile {
 }
 
 // ---------------------------------------------------------------------------
-// TSK-094 — the learner's recorded recitation (D-R191..D-R195). A learner
+// TSK-094 — the learner's recorded recitation (D-R200..D-R204). A learner
 // records their recitation of a lesson that accepts one (course_syllabus_items
 // .accepts_recitation) and sends it to the teacher of their class, who rates
 // it and comments, or returns it to be recorded again. The rating is

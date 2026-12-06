@@ -84,5 +84,5 @@ ALTER TABLE "lesson_recitations" ADD CONSTRAINT "ck_lesson_recitations_comment_s
 ALTER TABLE "lesson_recitations" ADD CONSTRAINT "ck_lesson_recitations_comment"
     CHECK ("comment" IS NULL OR ("comment" = btrim("comment") AND char_length("comment") BETWEEN 1 AND 1000));
 
--- One recitation waits for review at a time per learner and lesson (D-R192).
+-- One recitation waits for review at a time per learner and lesson (D-R201).
 CREATE UNIQUE INDEX "uq_lesson_recitations_pending" ON "lesson_recitations" ("student_user_id", "syllabus_item_id") WHERE "status" = 'submitted';

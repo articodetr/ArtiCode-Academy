@@ -2,7 +2,7 @@
 // no database — the service, the controller, configureApp() (the route-scoped
 // raw body parser) and the unit tests read these.
 //
-// Decisions of 2026-12-05 (D-R191..D-R195, roadmap §4t.6 item 5):
+// Decisions of 2026-12-05 (D-R200..D-R204, roadmap §4t.6 item 5):
 // - the teacher rates (ممتاز / جيد جداً / جيد / يحتاج إعادة) and comments; the
 //   rating is feedback and never enters a grade;
 // - one recitation waits for review at a time; a new one is sent only after
@@ -17,13 +17,13 @@ import { bytesMatchType } from '../media/media.rules.js';
 export const RECITATION_CONTENT_TYPES = ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg', 'audio/wav'] as const;
 export type RecitationContentType = (typeof RECITATION_CONTENT_TYPES)[number];
 
-/** A recording lasts at most five minutes (D-R193). */
+/** A recording lasts at most five minutes (D-R202). */
 export const RECITATION_MAX_SECONDS = 300;
 
 /** Five minutes of speech: about 2 MB in WebM/Opus or MP3, about 25 MB in raw WAV — WAV is refused above this. */
 export const RECITATION_MAX_BYTES = 10 * 1024 * 1024;
 
-/** The newest recitations kept per learner and lesson (D-R192); older ones are deleted with their audio. */
+/** The newest recitations kept per learner and lesson (D-R201); older ones are deleted with their audio. */
 export const RECITATIONS_KEPT = 3;
 
 export const RECITATION_RATINGS = ['excellent', 'very_good', 'good', 'needs_redo'] as const satisfies readonly RecitationRating[];
