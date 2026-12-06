@@ -112,6 +112,8 @@ export const nav = {
   // The headings of the grouped side menu (navigation.ts NAV_GROUPS).
   groups: {
     academy: 'إدارة الأكاديمية',
+    school: 'المدرسة',
+    courses: 'الدورات',
     mine: 'صفحاتي',
     academics: 'الشؤون التعليمية',
     assessment: 'التقييم',

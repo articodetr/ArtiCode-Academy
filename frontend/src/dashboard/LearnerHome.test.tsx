@@ -50,6 +50,10 @@ describe('DashboardPage — the learner home (redesign)', () => {
     expect(screen.queryByText(ar.dashboard.learner.materials)).toBeNull()
     expect(urls.some((url) => url.startsWith('/api/me/learning'))).toBe(false)
 
+    // CH-0446: the «دوراتي» card reads the training courses alone; the children's switch keeps the full list.
+    await waitFor(() => expect(urls.some((url) => url.startsWith('/api/me/classes') && url.includes('school=exclude'))).toBe(true))
+    expect(urls.some((url) => url === '/api/me/classes' || (url.startsWith('/api/me/classes?') && !url.includes('school=')))).toBe(true)
+
     fireEvent.click(screen.getByText(CHILD_TWO.fullName))
     await waitFor(() => expect(urls.some((url) => url.startsWith('/api/me/lessons') && url.includes(`studentId=${CHILD_TWO.id}`))).toBe(true))
     expect(urls.some((url) => url.startsWith('/api/me/invoices') && url.includes(`studentId=${CHILD_TWO.id}`))).toBe(true)

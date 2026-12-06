@@ -548,10 +548,12 @@ describe('AppLayout — the grouped side menu (Admin Dashboard Modern Redesign, 
     expect(menu.firstElementChild).toHaveAttribute('role', 'menuitem')
     expect(menu.firstElementChild).toHaveTextContent(ar.nav.dashboard)
     expect(sections(menu)).toEqual([
-      [ar.nav.groups.academy, [ar.nav.users, ar.nav.enrollmentRequests]],
+      [ar.nav.groups.academy, [ar.nav.users]],
+      // CH-0446: the training courses are a group of their own («الدورات»), apart from the school.
       // No «classes» entry although the viewer holds classes.read: classes are an internal mechanism (2026-11-26).
-      [ar.nav.groups.academics, [ar.nav.courses, ar.nav.lessons, ar.nav.schedule]],
-      [ar.nav.groups.assessment, [ar.nav.assignments, ar.nav.exams, ar.nav.certificates]],
+      [ar.nav.groups.courses, [ar.nav.courses, ar.nav.enrollmentRequests, ar.nav.certificates]],
+      [ar.nav.groups.academics, [ar.nav.lessons, ar.nav.schedule]],
+      [ar.nav.groups.assessment, [ar.nav.assignments, ar.nav.exams]],
       [ar.nav.groups.finance, [ar.nav.payments]],
       [ar.nav.groups.followUp, [ar.nav.reports, ar.nav.notifications]],
       [ar.nav.groups.system, [ar.nav.settings, ar.nav.homepageImages, ar.nav.gradeSchemes, ar.nav.roles, ar.nav.audit]],
@@ -565,16 +567,19 @@ describe('AppLayout — the grouped side menu (Admin Dashboard Modern Redesign, 
   it('shows a teacher who is also a guardian their own pages under «my pages», before the teaching sections, and no users page (J-F70)', () => {
     renderShell(makeUser({ role: 'teacher', roles: ['teacher', 'guardian'], permissions: ['users.read', 'classes.read', 'lessons.read', 'schedule.read'] }))
     const menu = siderMenu()
-    expect(headings(menu)).toEqual([ar.nav.groups.mine, ar.nav.groups.academics, ar.nav.groups.followUp])
+    // CH-0446: «المدرسة» and «الدورات» first, then their own pages, then the teaching sections.
+    expect(headings(menu)).toEqual([ar.nav.groups.school, ar.nav.groups.courses, ar.nav.groups.mine, ar.nav.groups.academics, ar.nav.groups.followUp])
     expect(labelsIn(menu)).not.toContain(ar.nav.users)
     // J-F72: «الفصول والمجموعات» reads «فصولي» for a teacher (J-F72, CH-0375).
     const academics = sections(menu).find(([heading]) => heading === ar.nav.groups.academics)!
     // CH-0374: the lessons are inside each class's page, so no «الدروس» entry.
     // MOD-21: a teacher’s school subjects come first.
-    expect(academics[1]).toEqual([ar.nav.mySubjects, ar.nav.classesForTeacher, ar.nav.myStudents, ar.nav.schedule])
-    const mine = sections(menu).find(([heading]) => heading === ar.nav.groups.mine)!
-    // CH-0442: a guardian follows their children's «مدرستي» too.
-    expect(mine[1]).toEqual([ar.nav.mySchool, ar.nav.myClasses, ar.nav.catalog, ar.nav.myLessons, ar.nav.myAssignments, ar.nav.myExams, ar.nav.myGrades, ar.nav.myCertificates])
+    expect(academics[1]).toEqual([ar.nav.myStudents, ar.nav.schedule, ar.nav.myLessons])
+    const sectionOf = (heading: string) => sections(menu).find(([title]) => title === heading)![1]
+    // CH-0442: a guardian follows their children's «مدرستي» too — under «المدرسة» beside the subjects they teach.
+    expect(sectionOf(ar.nav.groups.school)).toEqual([ar.nav.mySubjects, ar.nav.mySchool])
+    expect(sectionOf(ar.nav.groups.courses)).toEqual([ar.nav.classesForTeacher, ar.nav.myClasses, ar.nav.catalog, ar.nav.myCertificates])
+    expect(sectionOf(ar.nav.groups.mine)).toEqual([ar.nav.myAssignments, ar.nav.myExams, ar.nav.myGrades])
   })
 
   it('leaves «assignments» out of a teacher’s «evaluation» section — exams and question banks follow each other — and keeps it for a teacher who is also an admin (2026-11-26)', () => {
@@ -584,7 +589,10 @@ describe('AppLayout — the grouped side menu (Admin Dashboard Modern Redesign, 
     expect(labelsIn(menu)).not.toContain(ar.nav.assignments)
     expect(sections(menu)).toEqual([
       // CH-0374: the lessons and exams are inside each class's page; CH-0370: «طلابي».
-      [ar.nav.groups.academics, [ar.nav.mySubjects, ar.nav.classesForTeacher, ar.nav.myStudents, ar.nav.schedule]],
+      // CH-0446: the school subjects under «المدرسة», the course classes under «الدورات».
+      [ar.nav.groups.school, [ar.nav.mySubjects]],
+      [ar.nav.groups.courses, [ar.nav.classesForTeacher]],
+      [ar.nav.groups.academics, [ar.nav.myStudents, ar.nav.schedule]],
       [ar.nav.groups.assessment, [ar.nav.questionBanks]],
       [ar.nav.groups.followUp, [ar.nav.notifications]],
     ])
@@ -600,7 +608,8 @@ describe('AppLayout — the grouped side menu (Admin Dashboard Modern Redesign, 
     renderShell(student, { route: '/schedule' })
     // J-F67: «واجباتي», «اختباراتي» and «درجاتي» are off the learner's menu (their pages stay).
     // MOD-21: «مدرستي» comes before «دوراتي». CH-0402: no «دروسي» — a guardian's page only.
-    const flat = [ar.nav.dashboard, ar.nav.mySchool, ar.nav.myClasses, ar.nav.schedule, ar.nav.myCertificates, ar.nav.notifications]
+    // CH-0446: in the order of the groups — «مدرستي», then the courses («دوراتي», «شهاداتي»), then the rest.
+    const flat = [ar.nav.dashboard, ar.nav.mySchool, ar.nav.myClasses, ar.nav.myCertificates, ar.nav.schedule, ar.nav.notifications]
 
     expect(document.querySelector('.app-sider')).toBeNull()
     expect(document.querySelector('.ant-layout-sider')).toBeNull()
@@ -618,7 +627,8 @@ describe('AppLayout — the grouped side menu (Admin Dashboard Modern Redesign, 
     expect(labelsIn(menu)).toEqual(flat)
     expect(labelsIn(menu)).not.toContain(ar.nav.catalog)
     expect(menu.querySelector('.ant-menu-item-group')).toBeNull()
-    expect(menu.querySelector('.ant-menu-item-divider')).toBeNull()
+    // CH-0446: no headings, but a divider between groups — dashboard | school | courses | timetable | notifications.
+    expect(menu.querySelectorAll('.ant-menu-item-divider')).toHaveLength(4)
 
     const selected = menu.querySelectorAll('.ant-menu-item-selected')
     expect(selected).toHaveLength(1)
@@ -705,9 +715,9 @@ describe('AppLayout — the grouped side menu (Admin Dashboard Modern Redesign, 
     await waitFor(() => expect(sider()).toHaveClass('ant-layout-sider-collapsed'))
     const menu = siderMenu()
     expect(menu.querySelector('.ant-menu-item-group-title')).toBeNull()
-    // The same entries in the same order, a divider between two sections (seven sections, six dividers).
+    // The same entries in the same order, a divider between two sections (eight sections, seven dividers).
     expect(labelsIn(menu)).toEqual(expanded)
-    expect(menu.querySelectorAll('.ant-menu-item-divider')).toHaveLength(6)
+    expect(menu.querySelectorAll('.ant-menu-item-divider')).toHaveLength(7)
     expect(menu.firstElementChild).toHaveTextContent(ar.nav.dashboard)
     expect(menu.children[1]).toHaveClass('ant-menu-item-divider')
     const rail = within(sider()).getByRole('button', { name: ar.nav.expandMenu })

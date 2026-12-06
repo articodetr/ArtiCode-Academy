@@ -72,6 +72,10 @@ export function LearnerHome({ day, greeting, dateLine }: { day: DayContext; gree
   const classesScope = user?.roles.includes('student') && !user.roles.includes('guardian') ? 'exclude' : undefined
   const classes = useLoad<MyClassItem[]>(`learner:classes:${classesScope ?? 'all'}`, true, (signal) => listMyClasses({ school: classesScope }, signal).then((answer) => answer.items))
   const learners = learnersOf(classes.data ?? [])
+  // CH-0446: the «دوراتي» card holds the training courses only — a guardian's full list above (it names the children,
+  // also those only in school subjects) is read with the school, so the card reads its own list without it.
+  const courses = useLoad<MyClassItem[]>('learner:classes:exclude', classesScope === undefined, (signal) => listMyClasses({ school: 'exclude' }, signal).then((answer) => answer.items))
+  const courseClasses = classesScope === undefined ? courses : classes
   const asked = params.get('student')
   const studentId = asked && learners.some((learner) => learner.id === asked) ? asked : undefined
   const many = learners.length > 1
@@ -166,7 +170,7 @@ export function LearnerHome({ day, greeting, dateLine }: { day: DayContext; gree
         </Panel>
 
         <Panel title={t('dashboard.learner.classes')} extra={<Link to="/my-classes">{t('dashboard.learner.allClasses')}</Link>}>
-          <Loading loaded={classes}>
+          <Loading loaded={courseClasses}>
             {(items) => {
               const shown = items.filter((item) => item.enrollmentStatus === 'active' && (!studentId || item.student.id === studentId))
               if (!shown.length) return <p className="db-muted">{t('dashboard.learner.classesEmpty')}</p>
