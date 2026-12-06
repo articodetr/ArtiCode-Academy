@@ -343,7 +343,8 @@ describe('one section (TEST-363)', () => {
     fireEvent.click(button(popup, s.students.remove))
     expect(await screen.findByText(s.students.removed)).toBeInTheDocument()
     expect(writes()[1]).toEqual({ method: 'DELETE', path: `${SECTION}/students/student-1`, body: undefined })
-    expect(await screen.findByText(s.students.empty)).toBeInTheDocument()
+    // UX-08: the manager sees the next step.
+    expect(await screen.findByText(s.students.emptyNext)).toBeInTheDocument()
   })
 
   it('deactivates a subject after a confirmation, activates it again, and offers to remove only an empty one', async () => {
@@ -476,7 +477,8 @@ describe('«موادي الدراسية» of a teacher (TEST-363)', () => {
     const tabs = s.workspace.tabs
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([tabs.lessons, tabs.exams, 'الطلاب (1)', tabs.progress, tabs.grades, tabs.sessions])
     // The teacher writes the lessons of their own subject.
-    expect(await screen.findByText(ar.curriculum.level.add)).toBeInTheDocument()
+    // UX-08: an empty curriculum offers «إضافة مستوى» in its empty state too.
+    expect((await screen.findAllByText(ar.curriculum.level.add)).length).toBeGreaterThan(0)
   })
 })
 

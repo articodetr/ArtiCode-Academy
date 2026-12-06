@@ -119,7 +119,7 @@ describe('ClassLessonsTab — the buttons of a lesson card (J-F75)', () => {
     renderTab()
     await screen.findByText('مقدمة في البرمجة')
     fireEvent.click(cardButton('l-scheduled', ar.classPage.lessons.delete)!)
-    const titles = await screen.findAllByText('حذف الدرس «مقدمة في البرمجة»؟')
+    const titles = await screen.findAllByText('حذف الحصة «مقدمة في البرمجة»؟')
     const dialog = titles[0]!.closest('[role="dialog"]') as HTMLElement
     expect(within(dialog).getByText(ar.classPage.lessons.deleteConfirmContent)).toBeInTheDocument()
     expect(calls.some((call) => call.method === 'DELETE')).toBe(false)
@@ -166,6 +166,8 @@ describe('ClassLessonsTab — the buttons of a lesson card (J-F75)', () => {
     fireEvent.mouseDown(within(dialog).getByLabelText(ar.exams.fields.type))
     fireEvent.click(await screen.findByText(ar.exams.types.quiz, { selector: '.ant-select-item-option-content' }))
     await userEvent.type(within(dialog).getByLabelText(ar.exams.fields.titleAr), 'اختبار الدرس')
+    // UX-06: the maximum starts at 100.
+    await userEvent.clear(within(dialog).getByLabelText(ar.exams.fields.maxScore))
     await userEvent.type(within(dialog).getByLabelText(ar.exams.fields.maxScore), '10')
     fireEvent.click(within(dialog).getByText(ar.exams.create.submit).closest('button')!)
 

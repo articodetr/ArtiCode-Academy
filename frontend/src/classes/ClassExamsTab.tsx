@@ -1,5 +1,6 @@
 // «الاختبارات» of a class's page (CH-0374): the class's exams (API-113 with `classId`), by date, each opening the
 // exam drawer (details, edit, status, questions, attempts, results); «إضافة اختبار» adds one to this class.
+import { NextStepEmpty } from '../common/NextStepEmpty'
 import { PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import { Alert, App, Button, Card, Empty, Flex, Skeleton, Tag, Typography } from 'antd'
 import { useEffect, useState } from 'react'
@@ -66,7 +67,11 @@ export function ClassExamsTab({ cls }: { cls: AcademyClass }) {
       {loading && state.key === -1 ? (
         <Skeleton active paragraph={{ rows: 3 }} />
       ) : state.items.length === 0 && !state.error ? (
-        <Empty description={canAdd ? t('classPage.exams.emptyManage') : t('classPage.exams.empty')} />
+        canAdd ? (
+          <NextStepEmpty description={t('classPage.exams.emptyManage')} actions={[{ label: t('classPage.exams.addFirst'), icon: <PlusOutlined />, onClick: () => setCreating(true) }]} />
+        ) : (
+          <Empty description={t('classPage.exams.empty')} />
+        )
       ) : (
         state.items.map((exam) => (
           <Card key={exam.id} hoverable size="small" onClick={() => setOpenId(exam.id)} data-testid={`class-exam-${exam.id}`}>

@@ -22,9 +22,9 @@
 // somebody has started, the opening and the time limit are read-only, the
 // closing only moves later and the attempts only rise. Those last rules are
 // asked of the mirror itself, fed with the PATCH the form would send.
-import { Alert, Col, Form, Input, InputNumber, Radio, Row, Select, Switch, Typography } from 'antd'
+import { Alert, Col, Collapse, Form, Input, InputNumber, Radio, Row, Select, Switch, Typography } from 'antd'
 import type { FormInstance } from 'antd'
-import { useId } from 'react'
+import { useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EXAM_ATTEMPTS_MAX, EXAM_DELIVERIES, EXAM_DESCRIPTION_MAX_LENGTH, EXAM_DURATION_MAX, EXAM_RESULTS_RELEASES, EXAM_TITLE_MAX_LENGTH, EXAM_TYPES } from '../api/exams'
 import type { AssignmentLesson } from '../api/assignments'
@@ -34,7 +34,8 @@ import { AssignmentLessonSelect } from '../assignments/AssignmentPickers'
 import { differsFromDevice } from '../assignments/assignments.zone'
 import { useAuth } from '../auth/auth-context'
 import { ExamClassPicker } from './ExamPickers'
-import { closesAtOf, scheduledAtOf } from './exams.form'
+import { closesAtOf, halfOf, scheduledAtOf } from './exams.form'
+import { ExamScoreExample } from './ExamScoreExample'
 import type { ExamFormValues } from './exams.form'
 import { planExamPatch } from './exams.patch'
 import { NO_ONLINE_LOCKS, lockedOnlineFieldsOf, onlineExamLocks } from './exams.status'
@@ -61,6 +62,8 @@ interface ExamFormFieldsProps {
 }
 
 export function ExamFormFields({ form, mode, hasClass, context, current, maxScoreLocked = false, onClassChange, fixedPlace, presetLesson }: ExamFormFieldsProps) {
+  /** UX-06: the teacher typed their own pass mark — it stops following half the full mark. */
+  const passTyped = useRef(false)
   const { t } = useTranslation()
   // GET /api/classes needs classes.read at the controller: without it the class list stays unknown.
   const canReadClasses = useAuth().hasPermission('classes.read')
@@ -324,17 +327,24 @@ export function ExamFormFields({ form, mode, hasClass, context, current, maxScor
         <Alert type="info" showIcon title={t('exams.hints.maxScoreLocked')} style={{ marginBottom: 16 }} />
       ) : null}
       <Row gutter={12}>
-        <Col xs={24} md={8}>
+        <Col xs={24} md={12}>
           <Form.Item
             name="maxScore"
             label={t('exams.fields.maxScore')}
             extra={t('exams.hints.maxScore')}
             rules={[{ required: true, message: t('exams.validation.maxScoreRequired') }, rule((value) => value === null || value === undefined || isExamMaxScoreValid(value), 'exams.validation.maxScore')]}
           >
-            <InputNumber style={{ width: '100%' }} disabled={maxScoreFrozen} />
+            <InputNumber
+              style={{ width: '100%' }}
+              disabled={maxScoreFrozen}
+              // UX-06: on a new exam the pass mark follows half the full mark until the teacher types their own.
+              onChange={(value) => {
+                if (mode === 'create' && !passTyped.current) form.setFieldValue('passScore', halfOf(value))
+              }}
+            />
           </Form.Item>
         </Col>
-        <Col xs={24} md={8}>
+        <Col xs={24} md={12}>
           <Form.Item
             name="passScore"
             label={t('exams.fields.passScore')}
@@ -350,15 +360,29 @@ export function ExamFormFields({ form, mode, hasClass, context, current, maxScor
               },
             ]}
           >
-            <InputNumber style={{ width: '100%' }} />
-          </Form.Item>
-        </Col>
-        <Col xs={24} md={8}>
-          <Form.Item name="weight" label={t('exams.fields.weight')} extra={t('exams.hints.weight')} rules={[rule(isExamWeightValid, 'exams.validation.weight')]}>
-            <InputNumber style={{ width: '100%' }} />
+            <InputNumber style={{ width: '100%' }} onChange={() => (passTyped.current = true)} />
           </Form.Item>
         </Col>
       </Row>
+      {/* UX-06: what the numbers mean, from the values as they are typed. */}
+      <ExamScoreExample form={form} />
+      {/* UX-06: the weight is an advanced setting — a new exam already counts with weight 1. Rendered while closed, so its value is always sent. */}
+      <Collapse
+        size="small"
+        style={{ marginBottom: 16 }}
+        items={[
+          {
+            key: 'advanced',
+            label: t('exams.advanced.title'),
+            forceRender: true,
+            children: (
+              <Form.Item name="weight" label={t('exams.fields.weight')} extra={t('exams.hints.weight')} rules={[rule(isExamWeightValid, 'exams.validation.weight')]} style={{ marginBottom: 0 }}>
+                <InputNumber style={{ width: '100%' }} />
+              </Form.Item>
+            ),
+          },
+        ]}
+      />
     </>
   )
 }

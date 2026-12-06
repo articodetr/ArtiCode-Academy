@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { EXAM_LESSON, EXAM_TIME_ZONE, makeExam, makeOnlineExam } from '../test/exams'
-import { NEW_EXAM_FORM_VALUES, buildCreateExamInput, closesAtOf, examFormValuesOf, scheduledAtOf } from './exams.form'
+import { NEW_EXAM_FORM_VALUES, buildCreateExamInput, closesAtOf, examFormValuesOf, halfOf, scheduledAtOf } from './exams.form'
 import type { ExamFormValues } from './exams.form'
 
 const base: ExamFormValues = { classId: 'c-1', titleAr: ' اختبار قصير ', type: 'quiz', maxScore: 20 }
@@ -98,12 +98,13 @@ describe('exams.form — the online settings (MOD-09 phase 2)', () => {
   })
 
   it('starts a new exam as a manual one, with the server’s defaults of the online settings ready', () => {
-    expect(NEW_EXAM_FORM_VALUES).toEqual({ delivery: 'manual', attemptsAllowed: 1, resultsRelease: 'on_publish', revealAnswers: false })
+    // UX-06: and with the usual numbers — out of 100, pass at 50, weight 1.
+    expect(NEW_EXAM_FORM_VALUES).toEqual({ delivery: 'manual', attemptsAllowed: 1, resultsRelease: 'on_publish', revealAnswers: false, maxScore: 100, passScore: 50, weight: 1 })
   })
 
   it('builds a manual exam’s body exactly as before: no delivery and no online setting, whatever the hidden fields hold', () => {
     const manual = buildCreateExamInput({ ...base, ...NEW_EXAM_FORM_VALUES }, EXAM_TIME_ZONE)
-    expect(manual).toEqual({ title: { ar: 'اختبار قصير' }, type: 'quiz', maxScore: 20 })
+    expect(manual).toEqual({ title: { ar: 'اختبار قصير' }, type: 'quiz', maxScore: 100, passScore: 50, weight: 1 })
     // Values left behind by a switch to online and back.
     const switchedBack = buildCreateExamInput({ ...base, delivery: 'manual', closesDate: '2026-11-20', closesTime: '12:00', attemptsAllowed: 3, resultsRelease: 'on_submit', revealAnswers: true }, EXAM_TIME_ZONE)
     expect(switchedBack).toEqual({ title: { ar: 'اختبار قصير' }, type: 'quiz', maxScore: 20 })
@@ -118,7 +119,9 @@ describe('exams.form — the online settings (MOD-09 phase 2)', () => {
     expect(body).toEqual({
       title: { ar: 'اختبار قصير' },
       type: 'quiz',
-      maxScore: 20,
+      maxScore: 100,
+      passScore: 50,
+      weight: 1,
       scheduledAt: '2026-11-20T07:00:00.000Z',
       durationMinutes: 30,
       delivery: 'online',
@@ -135,11 +138,25 @@ describe('exams.form — the online settings (MOD-09 phase 2)', () => {
     expect(buildCreateExamInput({ ...base, ...NEW_EXAM_FORM_VALUES, delivery: 'online', closesDate: '', closesTime: '' }, EXAM_TIME_ZONE)).toEqual({
       title: { ar: 'اختبار قصير' },
       type: 'quiz',
-      maxScore: 20,
+      maxScore: 100,
+      passScore: 50,
+      weight: 1,
       delivery: 'online',
       attemptsAllowed: 1,
       resultsRelease: 'on_publish',
       revealAnswers: false,
     })
+  })
+})
+
+describe('halfOf (UX-06)', () => {
+  it('is half of a positive full mark at two decimals, else null', () => {
+    expect(halfOf(100)).toBe(50)
+    expect(halfOf(20)).toBe(10)
+    expect(halfOf(15)).toBe(7.5)
+    expect(halfOf(0.03)).toBe(0.02)
+    expect(halfOf(0)).toBeNull()
+    expect(halfOf(null)).toBeNull()
+    expect(halfOf('20')).toBeNull()
   })
 })

@@ -2,6 +2,7 @@
 // order, manage, delete an empty one) and, beside them, the subjects list every section draws from. A grade opens its
 // sections, a section its subjects, students, teachers and grades. `classes.manage`; the subjects need
 // `courses.manage` too (the key every write of /api/subjects requires).
+import { NextStepEmpty } from '../common/NextStepEmpty'
 import { AppstoreOutlined, ApartmentOutlined, ArrowDownOutlined, ArrowUpOutlined, BookOutlined, BarsOutlined, DeleteOutlined, EditOutlined, PlusOutlined, SearchOutlined, SettingOutlined, TeamOutlined, UserOutlined } from '@ant-design/icons'
 import { App, Button, Card, Empty, Input, Popconfirm, Select, Skeleton, Statistic, Table, Tabs, Tooltip, Typography } from 'antd'
 import { useState } from 'react'
@@ -188,7 +189,7 @@ function GradesTab({ onChanged }: { onChanged: () => void }) {
       ) : grades.loading && !moved ? (
         <Skeleton active paragraph={{ rows: 5 }} />
       ) : items.length === 0 ? (
-        <Empty description={t('school.grades.empty')} />
+        <NextStepEmpty title={t('school.grades.emptyTitle')} description={t('school.grades.empty')} actions={[{ label: t('school.grades.add'), icon: <PlusOutlined />, onClick: () => setEditing('new') }]} />
       ) : visible.length === 0 ? (
         <Empty description={t('school.ui.noMatches')} />
       ) : view === 'list' ? (

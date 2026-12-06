@@ -55,6 +55,12 @@ function submit(dialog: HTMLElement) {
   fireEvent.click(within(dialog).getByText(ar.exams.create.submit).closest('button')!)
 }
 
+/** UX-06: the score fields start filled (100 / 50 / 1), so a test clears one before typing its own value. */
+async function retype(input: HTMLElement, value: string) {
+  await userEvent.clear(input)
+  await userEvent.type(input, value)
+}
+
 describe('CreateExamModal', () => {
   it('offers a completed class disabled and the seven types of the contract', async () => {
     mockCreateApi()
@@ -70,6 +76,8 @@ describe('CreateExamModal', () => {
   it('refuses locally, in Arabic and before any request: no class, no type, no title, no maximum, a pass score above it, a whole duration, a date without its time', async () => {
     const { posts } = mockCreateApi()
     const { dialog } = await renderOpen()
+    // UX-06: the maximum starts at 100 — emptied, it is refused like any missing field.
+    await userEvent.clear(within(dialog).getByLabelText(ar.exams.fields.maxScore))
     submit(dialog)
     expect(await within(dialog).findByText(ar.exams.validation.classRequired)).toBeInTheDocument()
     expect(await within(dialog).findByText(ar.exams.validation.typeRequired)).toBeInTheDocument()
@@ -79,8 +87,8 @@ describe('CreateExamModal', () => {
     await chooseClass(dialog)
     await chooseType(dialog, ar.exams.types.quiz)
     await userEvent.type(within(dialog).getByLabelText(ar.exams.fields.titleAr), 'اختبار قصير')
-    await userEvent.type(within(dialog).getByLabelText(ar.exams.fields.maxScore), '20')
-    await userEvent.type(within(dialog).getByLabelText(ar.exams.fields.passScore), '25')
+    await retype(within(dialog).getByLabelText(ar.exams.fields.maxScore), '20')
+    await retype(within(dialog).getByLabelText(ar.exams.fields.passScore), '25')
     await userEvent.type(within(dialog).getByLabelText(ar.exams.fields.durationMinutes), '45.5')
     fireEvent.change(within(dialog).getByLabelText(ar.exams.fields.scheduledDate), { target: { value: '2026-11-20' } })
     submit(dialog)
@@ -90,15 +98,15 @@ describe('CreateExamModal', () => {
     expect(posts).toEqual([])
   })
 
-  it('sends the smallest body — title, type and maximum score — and hands the created exam back', async () => {
+  it('sends the default body — title, type, the maximum, the pass mark that follows half of it and weight 1 (UX-06) — and hands the created exam back', async () => {
     const { posts } = mockCreateApi()
     const { dialog, onCreated } = await renderOpen()
     await chooseClass(dialog)
     await chooseType(dialog, ar.exams.types.midterm)
     await userEvent.type(within(dialog).getByLabelText(ar.exams.fields.titleAr), ' اختبار منتصف الفصل ')
-    await userEvent.type(within(dialog).getByLabelText(ar.exams.fields.maxScore), '50')
+    await retype(within(dialog).getByLabelText(ar.exams.fields.maxScore), '50')
     submit(dialog)
-    await waitFor(() => expect(posts).toEqual([{ title: { ar: 'اختبار منتصف الفصل' }, type: 'midterm', maxScore: 50 }]))
+    await waitFor(() => expect(posts).toEqual([{ title: { ar: 'اختبار منتصف الفصل' }, type: 'midterm', maxScore: 50, passScore: 25, weight: 1 }]))
     await waitFor(() => expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ id: 'new-1' })))
   })
 
@@ -118,9 +126,9 @@ describe('CreateExamModal', () => {
     await userEvent.type(within(dialog).getByLabelText(ar.exams.fields.titleAr), 'اختبار شفهي')
     await userEvent.type(within(dialog).getByLabelText(ar.exams.fields.titleEn), 'Oral exam')
     await userEvent.type(within(dialog).getByLabelText(ar.exams.fields.descriptionAr), 'أسئلة الوحدة الأولى')
-    await userEvent.type(within(dialog).getByLabelText(ar.exams.fields.maxScore), '20')
-    await userEvent.type(within(dialog).getByLabelText(ar.exams.fields.passScore), '10')
-    await userEvent.type(within(dialog).getByLabelText(ar.exams.fields.weight), '15.5')
+    await retype(within(dialog).getByLabelText(ar.exams.fields.maxScore), '20')
+    await retype(within(dialog).getByLabelText(ar.exams.fields.passScore), '10')
+    await retype(within(dialog).getByLabelText(ar.exams.fields.weight), '15.5')
     await userEvent.type(within(dialog).getByLabelText(ar.exams.fields.durationMinutes), '30')
     fireEvent.change(within(dialog).getByLabelText(ar.exams.fields.scheduledDate), { target: { value: '2026-11-20' } })
     fireEvent.change(within(dialog).getByLabelText(ar.exams.fields.scheduledTime), { target: { value: '10:00' } })
@@ -150,7 +158,7 @@ describe('CreateExamModal', () => {
     await chooseClass(dialog)
     await chooseType(dialog, ar.exams.types.quiz)
     await userEvent.type(within(dialog).getByLabelText(ar.exams.fields.titleAr), 'اختبار')
-    await userEvent.type(within(dialog).getByLabelText(ar.exams.fields.maxScore), '20')
+    await retype(within(dialog).getByLabelText(ar.exams.fields.maxScore), '20')
     submit(dialog)
     const classItem = within(dialog).getByLabelText(ar.exams.fields.class).closest('.ant-form-item') as HTMLElement
     expect(await within(classItem).findByText(ar.exams.errors.class_closed)).toBeInTheDocument()
@@ -163,6 +171,31 @@ describe('CreateExamModal', () => {
   })
 })
 
+describe('CreateExamModal — the usual numbers (UX-06)', () => {
+  it('starts at 100 / 50 with weight 1, explains them, lets the pass mark follow half the maximum until it is typed, and keeps the weight under the advanced settings', async () => {
+    mockCreateApi()
+    const { dialog } = await renderOpen()
+    const max = within(dialog).getByLabelText(ar.exams.fields.maxScore)
+    const pass = within(dialog).getByLabelText(ar.exams.fields.passScore)
+    expect(max).toHaveValue('100')
+    expect(pass).toHaveValue('50')
+    expect(within(dialog).getByLabelText(ar.exams.fields.weight)).toHaveValue('1')
+    expect(within(dialog).getByText(ar.exams.advanced.title)).toBeInTheDocument()
+    const example = within(dialog).getByTestId('exam-score-example')
+    expect(example).toHaveTextContent('طالب حصل على 70 من 100: نسبته 70٪.')
+    expect(example).toHaveTextContent('بوزن 1')
+
+    await retype(max, '20')
+    await waitFor(() => expect(pass).toHaveValue('10'))
+    expect(within(dialog).getByTestId('exam-score-example')).toHaveTextContent('طالب حصل على 14 من 20')
+
+    await retype(pass, '30')
+    await retype(max, '40')
+    expect(pass).toHaveValue('30')
+    expect(within(dialog).getByTestId('exam-score-example')).toHaveTextContent('دون درجة النجاح (30)')
+  })
+})
+
 // --- MOD-09 phase 2: «طريقة الأداء» ---------------------------------------------
 
 const online = ar.examOnline
@@ -172,7 +205,7 @@ async function fillBasics(dialog: HTMLElement) {
   await chooseClass(dialog)
   await chooseType(dialog, ar.exams.types.quiz)
   await userEvent.type(within(dialog).getByLabelText(ar.exams.fields.titleAr), 'اختبار قصير إلكتروني')
-  await userEvent.type(within(dialog).getByLabelText(ar.exams.fields.maxScore), '10')
+  await retype(within(dialog).getByLabelText(ar.exams.fields.maxScore), '10')
 }
 
 /** Switches the form to an online exam and waits for its fields. */
@@ -235,6 +268,8 @@ describe('CreateExamModal — an online exam (MOD-09 phase 2)', () => {
       title: { ar: 'اختبار قصير إلكتروني' },
       type: 'quiz',
       maxScore: 10,
+      passScore: 5,
+      weight: 1,
       scheduledAt: instantIn('2026-11-20', '10:00', 'Pacific/Kiritimati'),
       durationMinutes: 30,
       delivery: 'online',
@@ -256,7 +291,7 @@ describe('CreateExamModal — an online exam (MOD-09 phase 2)', () => {
     await fillBasics(dialog)
     await chooseOnline(dialog)
     submit(dialog)
-    await waitFor(() => expect(posts).toEqual([{ title: { ar: 'اختبار قصير إلكتروني' }, type: 'quiz', maxScore: 10, delivery: 'online', attemptsAllowed: 1, resultsRelease: 'on_publish', revealAnswers: false }]))
+    await waitFor(() => expect(posts).toEqual([{ title: { ar: 'اختبار قصير إلكتروني' }, type: 'quiz', maxScore: 10, passScore: 5, weight: 1, delivery: 'online', attemptsAllowed: 1, resultsRelease: 'on_publish', revealAnswers: false }]))
   })
 
   it('sends a manual exam’s body exactly as before after a switch to online and back — no delivery, no online setting', async () => {
@@ -271,7 +306,7 @@ describe('CreateExamModal — an online exam (MOD-09 phase 2)', () => {
     await waitFor(() => expect(within(dialog).queryByLabelText(online.fields.closesDate)).not.toBeInTheDocument())
     expect(within(dialog).getByLabelText(ar.exams.fields.scheduledDate)).toBeInTheDocument()
     submit(dialog)
-    await waitFor(() => expect(posts).toEqual([{ title: { ar: 'اختبار قصير إلكتروني' }, type: 'quiz', maxScore: 10 }]))
+    await waitFor(() => expect(posts).toEqual([{ title: { ar: 'اختبار قصير إلكتروني' }, type: 'quiz', maxScore: 10, passScore: 5, weight: 1 }]))
   })
 
   it('refuses locally, in Arabic and before any request: a window that closes before it opens, half a closing, attempts out of range or emptied', async () => {
