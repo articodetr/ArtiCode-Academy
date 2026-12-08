@@ -993,4 +993,41 @@ describe.skipIf(!available)('MOD-21 — the school: grades, sections, subjects, 
     expect(courses).toEqual([free.courseId]);
     expect((await call('s1', 'get', '/api/me/school').expect(200)).body.subjects).toHaveLength(3);
   });
+
+  it('UX-07 (D-R216): the overview tells the setup wizard what each step still lacks, step by step', async () => {
+    type Gap = { count: number; first: { id: string } | null };
+    type Setup = { gradesWithoutSections: Gap; sectionsWithoutSubjects: Gap; subjectsWithoutTeacher: Gap; sectionsWithoutStudents: Gap; sectionSubjects: number };
+    const setup = async () => (await call('registrar', 'get', '/api/school/overview').expect(200)).body.setup as Setup;
+    const counts = (value: Setup) => [value.gradesWithoutSections.count, value.sectionsWithoutSubjects.count, value.subjectsWithoutTeacher.count, value.sectionsWithoutStudents.count, value.sectionSubjects];
+
+    const before = counts(await setup());
+    const grade = (await call('admin', 'post', '/api/school/grades', { name: { ar: `${PREFIX} UX07` } }).expect(201)).body.id as string;
+    let now = await setup();
+    expect(counts(now)).toEqual([before[0]! + 1, before[1], before[2], before[3], before[4]]);
+
+    const sec = (await call('admin', 'post', '/api/school/sections', { gradeId: grade, name: { ar: 'الشعبة أ' } }).expect(201)).body.id as string;
+    now = await setup();
+    expect(counts(now)).toEqual([before[0], before[1]! + 1, before[2], before[3]! + 1, before[4]]);
+
+    const link = (await call('admin', 'post', `/api/school/sections/${sec}/subjects`, { subjectId: ids['quran'] }).expect(201)).body.id as string;
+    now = await setup();
+    expect(counts(now)).toEqual([before[0], before[1], before[2]! + 1, before[3]! + 1, before[4]! + 1]);
+
+    await call('admin', 'put', `/api/school/section-subjects/${link}/teacher`, { teacherUserId: id('teacherQ') }).expect(200);
+    await call('admin', 'post', `/api/school/sections/${sec}/students`, { studentIds: [id('race1')] }).expect(200);
+    now = await setup();
+    expect(counts(now)).toEqual([before[0], before[1], before[2], before[3], before[4]! + 1]);
+
+    // Deactivating the grade takes its section out of every count, and nothing of it is named first.
+    await call('admin', 'delete', `/api/school/sections/${sec}/students/${id('race1')}`).expect(200);
+    await call('admin', 'patch', `/api/school/grades/${grade}`, { isActive: false }).expect(200);
+    now = await setup();
+    expect(counts(now)).toEqual(before);
+    for (const gap of [now.gradesWithoutSections, now.sectionsWithoutSubjects, now.subjectsWithoutTeacher, now.sectionsWithoutStudents]) expect(gap.first?.id).not.toBe(sec);
+    expect(now.gradesWithoutSections.first?.id).not.toBe(grade);
+
+    // Students and teachers never read it.
+    await call('s1', 'get', '/api/school/overview').expect(403);
+    await call('teacherQ', 'get', '/api/school/overview').expect(403);
+  });
 });

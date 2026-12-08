@@ -15,13 +15,14 @@ import type {
   SchoolGradeDto,
   SchoolGradeListDto,
   SchoolOverviewDto,
+  SchoolSetupDto,
   SchoolSectionDetailDto,
   UpdateSchoolGradeDto,
   UpdateSchoolSectionDto,
 } from './school.dto.js';
 import { violates } from './school.db.js';
 import { schoolError } from './school.errors.js';
-import { compareSections, CURRENT_MEMBER, optionalText, readSectionDetail, SECTION_SELECT, SUBJECT_REF_SELECT, text, toSectionDto, toSubjectRef } from './school.read.js';
+import { compareSections, CURRENT_MEMBER, optionalText, readSectionDetail, SECTION_REF_SELECT, SECTION_SELECT, SUBJECT_REF_SELECT, text, toSectionDto, toSectionRef, toSubjectRef } from './school.read.js';
 import { distinct } from './school.policy.js';
 import { SCHOOL_AUDIT_ACTIONS, SCHOOL_ENTITY_TYPES } from './school.audit.js';
 import { SchoolSubjectsService } from './school-subjects.service.js';
@@ -83,7 +84,38 @@ export class SchoolStructureService {
       db.user.count({ where: { classTeacherships: { some: { class: { sectionSubjects: { some: taught } } } } } }),
       db.subject.count({ where: { isActive: true } }),
     ]);
-    return { grades, activeGrades, sections, activeSections, students, teachers, subjects };
+    return { grades, activeGrades, sections, activeSections, students, teachers, subjects, setup: await this.setup() };
+  }
+
+  /** UX-07 (D-R216): the gaps of the active structure, each with its count and its first unit in school order. */
+  private async setup(): Promise<SchoolSetupDto> {
+    const db = this.prisma.db;
+    const activeSection = { isActive: true, grade: { isActive: true } } satisfies Prisma.SchoolSectionWhereInput;
+    const activeLink = { isActive: true, section: activeSection } satisfies Prisma.SectionSubjectWhereInput;
+    const noTeacher = { ...activeLink, class: { teachers: { none: {} } } } satisfies Prisma.SectionSubjectWhereInput;
+    const [emptyGrades, noSubjects, untaught, noStudents, sectionSubjects] = await Promise.all([
+      db.schoolGrade.findMany({
+        where: { isActive: true, sections: { none: { isActive: true } } },
+        orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+        select: { id: true, name: true, isActive: true },
+      }),
+      db.schoolSection.findMany({ where: { ...activeSection, subjects: { none: { isActive: true } } }, select: SECTION_REF_SELECT }),
+      db.sectionSubject.findMany({ where: noTeacher, select: { section: { select: SECTION_REF_SELECT } } }),
+      db.schoolSection.findMany({ where: { ...activeSection, members: { none: CURRENT_MEMBER } }, select: SECTION_REF_SELECT }),
+      db.sectionSubject.count({ where: activeLink }),
+    ]);
+    const firstOf = (rows: Parameters<typeof toSectionRef>[0][]) => {
+      const [first] = [...rows].sort(compareSections);
+      return first ? toSectionRef(first) : null;
+    };
+    const firstGrade = emptyGrades[0];
+    return {
+      gradesWithoutSections: { count: emptyGrades.length, first: firstGrade ? { id: firstGrade.id, name: text(firstGrade.name), isActive: firstGrade.isActive } : null },
+      sectionsWithoutSubjects: { count: noSubjects.length, first: firstOf(noSubjects) },
+      subjectsWithoutTeacher: { count: untaught.length, first: firstOf(untaught.map((row) => row.section)) },
+      sectionsWithoutStudents: { count: noStudents.length, first: firstOf(noStudents) },
+      sectionSubjects,
+    };
   }
 
   // -------------------------------------------------------------------------

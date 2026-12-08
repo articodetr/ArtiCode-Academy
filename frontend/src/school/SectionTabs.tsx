@@ -2,7 +2,7 @@
 // is the server's answer; a write hands its answer back to the page (`onChanged`) or asks it to read the section again
 // (`onReload`). The server is the boundary — a missing key only hides a button or words why a tab is empty.
 import { NextStepEmpty } from '../common/NextStepEmpty'
-import { CheckCircleOutlined, DeleteOutlined, FolderOpenOutlined, PauseCircleOutlined, PlusOutlined, SwapOutlined, TeamOutlined, UserAddOutlined, UserSwitchOutlined } from '@ant-design/icons'
+import { CheckCircleOutlined, DeleteOutlined, FileExcelOutlined, FolderOpenOutlined, PauseCircleOutlined, PlusOutlined, SwapOutlined, TeamOutlined, UserAddOutlined, UserSwitchOutlined } from '@ant-design/icons'
 import { Alert, App, Button, Card, Descriptions, Flex, Popconfirm, Skeleton, Space, Table, Tag, Typography } from 'antd'
 import type { TableProps } from 'antd'
 import { useState } from 'react'
@@ -17,6 +17,7 @@ import { useLoad } from '../dashboard/useLoad'
 import { useLocalized } from '../i18n/useLocalized'
 import { displayNameOf, formatDateTime, localizedLabel } from '../users/users.format'
 import { AddStudentsModal, AddSubjectModal, TeacherModal, TransferModal } from './SchoolPeopleModals'
+import { ImportStudentsModal } from './ImportStudentsModal'
 import { Count, LoadFailure } from './SchoolParts'
 import { markText, schoolFailureKey, subjectPagePath, teachersOf, withoutTeacher } from './school.view'
 
@@ -83,6 +84,9 @@ export function SectionStudentsTab({ section, open, onChanged }: TabProps) {
   const canManage = hasPermission('enrollments.manage')
   const [selected, setSelected] = useState<string[]>([])
   const [adding, setAdding] = useState(false)
+  // UX-07 (D-R217): new student accounts from an Excel or CSV file, placed here at once.
+  const mayImport = canManage && hasPermission('users.create')
+  const [importing, setImporting] = useState(false)
   const [moving, setMoving] = useState<string[] | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const contact = section.students.some((member) => member.student.email !== null)
@@ -155,6 +159,11 @@ export function SectionStudentsTab({ section, open, onChanged }: TabProps) {
                 </Button>
               </>
             ) : null}
+            {mayImport ? (
+              <Button icon={<FileExcelOutlined />} disabled={!open} onClick={() => setImporting(true)}>
+                {t('school.import.open')}
+              </Button>
+            ) : null}
             <Button type="primary" icon={<UserAddOutlined />} disabled={!open} onClick={() => setAdding(true)}>
               {t('school.students.add')}
             </Button>
@@ -178,6 +187,15 @@ export function SectionStudentsTab({ section, open, onChanged }: TabProps) {
         }}
       />
       {adding ? <AddStudentsModal section={section} onClose={() => setAdding(false)} onSaved={changed} /> : null}
+      {importing ? (
+        <ImportStudentsModal
+          section={section}
+          onClose={() => setImporting(false)}
+          onImported={(next) => {
+            if (next) onChanged(next)
+          }}
+        />
+      ) : null}
       {moving ? <TransferModal section={section} studentIds={moving} onClose={() => setMoving(null)} onSaved={changed} /> : null}
     </Flex>
   )

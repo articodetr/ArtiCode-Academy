@@ -27,6 +27,23 @@ export interface SchoolOverview {
   students: number
   teachers: number
   subjects: number
+  /** UX-07 (D-R216): what the setup wizard still lacks — over the active structure only. */
+  setup: SchoolSetup
+}
+
+/** One unfinished step: how many units lack it, and the first of them in school order. */
+export interface SchoolSetupGap<T> {
+  count: number
+  first: T | null
+}
+
+export interface SchoolSetup {
+  gradesWithoutSections: SchoolSetupGap<SchoolGradeRef>
+  sectionsWithoutSubjects: SchoolSetupGap<SchoolSectionRef>
+  /** `count` = subject links without a teacher; `first` = the section of the first of them. */
+  subjectsWithoutTeacher: SchoolSetupGap<SchoolSectionRef>
+  sectionsWithoutStudents: SchoolSetupGap<SchoolSectionRef>
+  sectionSubjects: number
 }
 
 export interface SchoolGradeRef {

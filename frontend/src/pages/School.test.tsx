@@ -60,7 +60,18 @@ function mockApi(answers: Answers) {
 
 const refusal = (status: number, code: string) => jsonResponse(status, { statusCode: status, code, message: code })
 const admin = (permissions = SCHOOL_ADMIN_PERMISSIONS) => makeAuth({ user: makeUser({ permissions }) })
-const OVERVIEW = { grades: 1, activeGrades: 1, sections: 2, activeSections: 2, students: 3, teachers: 4, subjects: 5 }
+// UX-07: a school that is set up — the setup panel folds into its «دليل إعداد المدرسة» button.
+const DONE = { count: 0, first: null }
+const OVERVIEW = {
+  grades: 1,
+  activeGrades: 1,
+  sections: 2,
+  activeSections: 2,
+  students: 3,
+  teachers: 4,
+  subjects: 5,
+  setup: { gradesWithoutSections: DONE, sectionsWithoutSubjects: DONE, subjectsWithoutTeacher: DONE, sectionsWithoutStudents: DONE, sectionSubjects: 4 },
+}
 const dialogOf = async (title: string) => (await screen.findByText(title)).closest('[role="dialog"]') as HTMLElement
 const button = (within_: HTMLElement, text: string) => within(within_).getByText(text).closest('button')!
 
