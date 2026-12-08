@@ -6,7 +6,7 @@ import type { LocalizedText } from '../authorization/localized-text.js';
 export const YEAR_NAME_MAX = 40;
 
 export function normalizeYearName(value: string): string {
-  return value.trim().replace(/\s+/g, ' ');
+  return value.trim().replace(/\s*\/\s*/g, '/').replace(/\s+/g, ' ');
 }
 
 /** One subject of the section as the year record sees it. */

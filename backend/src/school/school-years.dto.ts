@@ -7,7 +7,7 @@ import { EnrollmentStudentDto } from '../enrollments/enrollments.dto.js';
 import { LocalizedTextDto } from '../roles/roles.dto.js';
 import { SchoolGradeRefDto, SchoolSectionRefDto, SchoolSubjectRefDto } from './school.dto.js';
 import { SCHOOL_STUDENTS_BATCH_MAX } from './school.policy.js';
-import { YEAR_NAME_MAX } from './school-years.policy.js';
+import { normalizeYearName, YEAR_NAME_MAX } from './school-years.policy.js';
 
 /** Every member of a section at most once; the same bound as placing students. */
 const PROMOTE_MAX = 1000;
@@ -18,7 +18,7 @@ const PROMOTE_MAX = 1000;
 
 export class CloseSchoolYearDto {
   @ApiProperty({ description: `The year's name as the office types it («2026/2027»): 1..${YEAR_NAME_MAX} characters, unique in the section` })
-  @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value))
+  @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? normalizeYearName(value) : value))
   @IsString()
   @Length(1, YEAR_NAME_MAX)
   name: string;

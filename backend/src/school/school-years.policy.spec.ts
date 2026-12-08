@@ -67,7 +67,8 @@ describe('the school year (TSK-097, TEST-399)', () => {
     expect(suggestedYearName('2026-12-08')).toBe('2026/2027');
     expect(suggestedYearName('2027-06-30')).toBe('2026/2027');
     expect(suggestedYearName('2027-07-01')).toBe('2027/2028');
-    expect(normalizeYearName('  2026 /  2027 ')).toBe('2026 / 2027');
+    expect(normalizeYearName('  2026 /  2027 ')).toBe('2026/2027');
+    expect(normalizeYearName(' العام   الدراسي 2026 ')).toBe('العام الدراسي 2026');
   });
 
   it('reads an invoice for an activation: a cancelled one is waived, an issued one counts its balance', () => {
