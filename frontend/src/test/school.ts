@@ -32,6 +32,7 @@ export function makeGrade(overrides: Partial<SchoolGrade> = {}): SchoolGrade {
     id: GRADE_ID,
     name: { ar: 'الصف الأول' },
     description: null,
+    feePlanId: null,
     sortOrder: 0,
     isActive: true,
     counts: { sections: 2, students: 3, subjects: 1 },
@@ -100,7 +101,7 @@ export function makeMySchool(overrides: Partial<MySchool> = {}): MySchool {
   return {
     students: [MY_SCHOOL_SELF],
     student: MY_SCHOOL_SELF,
-    section: { id: SECTION_ID, name: { ar: 'الشعبة أ' }, gradeName: { ar: 'الصف الأول' }, isActive: true, joinedAt: AT },
+    section: { id: SECTION_ID, name: { ar: 'الشعبة أ' }, gradeName: { ar: 'الصف الأول' }, isActive: true, joinedAt: AT, status: 'active', payment: null },
     subjects: [
       {
         id: LINK_ID,

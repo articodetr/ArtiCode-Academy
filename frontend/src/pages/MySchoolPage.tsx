@@ -18,7 +18,7 @@
 // (`students`); with more than one, or a child, a picker names them (`?student=<id>`). A child's cards show the child's
 // progress, and a chosen subject opens ChildSubjectPanel (its class sessions and the child's grades) instead of the
 // lessons, which open for the student alone.
-import { FileTextOutlined, PlayCircleOutlined, ReadOutlined, UserOutlined } from '@ant-design/icons'
+import { ClockCircleOutlined, FileSearchOutlined, FileTextOutlined, PlayCircleOutlined, ReadOutlined, UserOutlined } from '@ant-design/icons'
 import { Alert, Button, ConfigProvider, Segmented, Skeleton } from 'antd'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -40,11 +40,14 @@ import type { LearnerClassLessons } from '../lessons/useLearnerClassLessons'
 import { SECTION_PARAM } from '../mySchool/mySchool.view'
 import { ChildSubjectPanel } from '../school/ChildSubjectPanel'
 import { MySchoolSubjectPanel } from '../school/MySchoolSubjectPanel'
-import { STUDENT_PARAM, SUBJECT_PARAM, chosenSubjectOf, mySchoolRedirectPath, schoolFailureKey } from '../school/school.view'
+import { PaymentTag } from '../school/SchoolYear'
+import { money } from '../school/schoolYear.view'
+import { STUDENT_PARAM, SUBJECT_PARAM, chosenSubjectOf, mySchoolRedirectPath, schoolFailureKey, transcriptPath } from '../school/school.view'
 import { displayNameOf, localizedLabel } from '../users/users.format'
 import '../publicCatalog/publicFonts.css'
 import '../learn/learn.css'
 import '../learn/hub/hub.css'
+import '../school/mySchoolWaiting.css'
 
 type Section = NonNullable<MySchool['section']>
 
@@ -169,7 +172,10 @@ interface SectionContentProps {
 function SectionContent({ section, subjects, student, childView }: SectionContentProps) {
   const { t } = useTranslation()
   const { language } = useLocalized()
+  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
+  // TSK-097 (D-R223): promoted and not activated yet — the new grade shows nothing until the office activates them.
+  const waiting = section.status === 'waiting'
   // The class lessons of the shown student's enrollments (API-101 lists a guardian's children's too).
   const lessons = useLearnerClassLessons()
   const classLessonsOf = (subject: MySchoolSubject) => (lessons.settled ? enrollmentLessonCount(lessons.items, subject.classId, student.id) : 0)
@@ -234,6 +240,9 @@ function SectionContent({ section, subjects, student, childView }: SectionConten
           <p className="hub-header__text" data-testid="my-school-section">
             <bdi>{`${childView ? `${displayNameOf(student)} — ` : ''}${localizedLabel(section.gradeName, language)} — ${localizedLabel(section.name, language)}`}</bdi>
           </p>
+          <Button className="my-school-transcript" icon={<FileSearchOutlined />} onClick={() => void navigate(transcriptPath(student.id))}>
+            {t('school.transcript.open')}
+          </Button>
         </div>
         <div className="hub-stats">
           <Stat value={subjects.length} label={t('school.stats.subjects')} />
@@ -241,7 +250,9 @@ function SectionContent({ section, subjects, student, childView }: SectionConten
           <Stat value={total((subject) => subject.exams)} label={t('school.workspace.tabs.exams')} />
         </div>
       </header>
-      {!section.isActive ? (
+      {waiting ? (
+        <WaitingNotice section={section} student={student} childView={childView} />
+      ) : !section.isActive ? (
         <div className="hub-empty">
           <p>{t('school.mySchool.inactive')}</p>
         </div>
@@ -282,6 +293,52 @@ function SectionContent({ section, subjects, student, childView }: SectionConten
         ) : null}
       </div>
     </>
+  )
+}
+
+/** TSK-097: the waiting notice — where the student was promoted, what is due, and the way to the transcript. */
+function WaitingNotice({ section, student, childView }: { section: Section; student: MySchoolStudent; childView: boolean }) {
+  const { t } = useTranslation()
+  const { language } = useLocalized()
+  const navigate = useNavigate()
+  const where = `${localizedLabel(section.gradeName, language)} — ${localizedLabel(section.name, language)}`
+  const payment = section.payment
+  const owing = payment !== null && (payment.paymentState === 'unpaid' || payment.paymentState === 'partial')
+  return (
+    <div className="hub-empty my-school-waiting" data-testid="my-school-waiting">
+      <ClockCircleOutlined className="my-school-waiting__icon" aria-hidden />
+      <h2>{t(childView ? 'school.mySchool.waiting.titleChild' : 'school.mySchool.waiting.title', { name: displayNameOf(student), where })}</h2>
+      <p>{t(owing ? 'school.mySchool.waiting.payFirst' : 'school.mySchool.waiting.soon')}</p>
+      {payment ? (
+        <div className="my-school-waiting__payment" data-testid="my-school-waiting-payment">
+          <p>
+            <PaymentTag state={payment.paymentState} />
+            {payment.number ? (
+              <>
+                {' '}
+                {t('school.mySchool.waiting.invoice')} <bdi dir="ltr">{payment.number}</bdi>
+              </>
+            ) : null}
+          </p>
+          <p>
+            {t('school.mySchool.waiting.total')}: <bdi dir="ltr">{money(payment.total, payment.currency, language)}</bdi>
+            {' · '}
+            {t('school.mySchool.waiting.paid')}: <bdi dir="ltr">{money(payment.paid, payment.currency, language)}</bdi>
+          </p>
+          {owing ? (
+            <p className="my-school-waiting__due">
+              {t('school.mySchool.waiting.due')}: <bdi dir="ltr">{money(payment.balance, payment.currency, language)}</bdi>
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+      <div className="my-school-waiting__actions">
+        <Button type="primary" icon={<FileSearchOutlined />} onClick={() => void navigate(transcriptPath(student.id))}>
+          {t('school.transcript.open')}
+        </Button>
+        {owing ? <Button onClick={() => void navigate('/payments')}>{t('school.mySchool.waiting.invoices')}</Button> : null}
+      </div>
+    </div>
   )
 }
 

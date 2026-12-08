@@ -1,0 +1,48 @@
+/* TSK-097 — «مدرستي» of a promoted student waiting for activation, and its way to the transcript. */
+.my-school-transcript {
+  margin-top: 12px;
+}
+
+.my-school-waiting {
+  border-style: solid;
+  border-color: #ffe58f;
+  background: #fffdf3;
+}
+
+.my-school-waiting__icon {
+  font-size: 36px;
+  color: #d48806;
+  margin-bottom: 8px;
+}
+
+.my-school-waiting h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.my-school-waiting__payment {
+  display: inline-block;
+  margin: 8px 0 4px;
+  padding: 12px 20px;
+  background: #fff;
+  border: 1px solid #f0f0f0;
+  border-radius: 12px;
+}
+
+.my-school-waiting__payment p {
+  margin: 4px 0;
+}
+
+.my-school-waiting__due {
+  font-weight: 700;
+  color: #a8071a;
+}
+
+.my-school-waiting__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}

@@ -19,6 +19,7 @@ import { PublicCatalogPage } from '../pages/PublicCatalogPage'
 import { PublicHomePage } from '../pages/PublicHomePage'
 import { PublicCoursePage } from '../pages/PublicCoursePage'
 import { CertificatePrintPage } from '../pages/CertificatePrintPage'
+import { TranscriptPage } from '../pages/TranscriptPage'
 import { CertificatesPage } from '../pages/CertificatesPage'
 import { ClassPage } from '../pages/ClassPage'
 import { ClassesPage } from '../pages/ClassesPage'
@@ -123,6 +124,9 @@ const router = createBrowserRouter([
   // menu; API-131 for `certificates.read_all`/`certificates.issue`, API-135 for a student's or a guardian's own.
   { path: '/certificates/:id/print', element: <RequireAuth>{guarded('certificates', <CertificatePrintPage source="academy" />)}</RequireAuth> },
   { path: '/my-certificates/:id/print', element: <RequireAuth>{guarded('myCertificates', <CertificatePrintPage source="own" />)}</RequireAuth> },
+  // TSK-097: a student's transcript — outside the layout so the paper carries the sheet alone; API-383 decides who reads it
+  // (the student, a linked guardian, the office and the student's current teachers — anyone else sees «not found»).
+  { path: '/transcript/:studentId', element: <RequireAuth><TranscriptPage /></RequireAuth> },
   {
     path: '/',
     element: (

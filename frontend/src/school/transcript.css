@@ -1,0 +1,178 @@
+/* TSK-097 — a student's transcript (pages/TranscriptPage.tsx). On screen the sheet sits on a grey page under a toolbar;
+   in print only the sheet remains, A4 in portrait, a year never split across two pages when it fits on one. */
+
+.transcript-page {
+  min-height: 100vh;
+  padding: 24px;
+  box-sizing: border-box;
+  background: #f0f2f5;
+}
+
+.transcript-toolbar,
+.transcript-notice {
+  max-width: 860px;
+  margin: 0 auto 16px;
+}
+
+.transcript-sheet {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 40px 48px;
+  box-sizing: border-box;
+  color: #1f1f1f;
+  background: #fff;
+  border: 1px solid #d9d9d9;
+  border-radius: 8px;
+  font-family: 'Segoe UI', Tahoma, 'Noto Sans Arabic', 'Noto Naskh Arabic', 'Noto Sans', system-ui, sans-serif;
+}
+
+.transcript-head {
+  text-align: center;
+  padding-bottom: 16px;
+  margin-bottom: 24px;
+  border-bottom: 2px solid #0f6cbd;
+}
+
+.transcript-academy {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #0b3d6e;
+}
+
+.transcript-title {
+  margin: 0 0 8px;
+  font-size: 26px;
+}
+
+.transcript-student {
+  margin: 0;
+  font-size: 16px;
+}
+
+.transcript-year {
+  margin-bottom: 28px;
+  break-inside: avoid;
+}
+
+.transcript-year__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.transcript-year__head h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.transcript-result {
+  padding: 2px 10px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid #d9d9d9;
+}
+
+.transcript-result.is-pass {
+  color: #135200;
+  background: #f6ffed;
+  border-color: #b7eb8f;
+}
+
+.transcript-result.is-fail {
+  color: #a8071a;
+  background: #fff1f0;
+  border-color: #ffa39e;
+}
+
+.transcript-result.is-wait {
+  color: #874d00;
+  background: #fffbe6;
+  border-color: #ffe58f;
+}
+
+.transcript-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.transcript-table th,
+.transcript-table td {
+  padding: 8px 10px;
+  border: 1px solid #e8e8e8;
+  text-align: start;
+}
+
+.transcript-table th {
+  background: #fafafa;
+  font-weight: 600;
+}
+
+.transcript-table td.is-pass {
+  color: #135200;
+}
+
+.transcript-table td.is-fail {
+  color: #a8071a;
+}
+
+.transcript-average {
+  margin: 10px 0 0;
+  font-weight: 600;
+}
+
+.transcript-muted {
+  color: #8c8c8c;
+  font-weight: 400;
+}
+
+.transcript-foot {
+  margin-top: 24px;
+  font-size: 12px;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .transcript-page {
+    padding: 12px;
+  }
+
+  .transcript-sheet {
+    padding: 20px 16px;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm;
+  }
+
+  .transcript-page {
+    padding: 0;
+    background: #fff;
+  }
+
+  .transcript-toolbar,
+  .transcript-notice {
+    display: none !important;
+  }
+
+  .transcript-sheet {
+    max-width: none;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .transcript-result,
+  .transcript-table th {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

@@ -4,7 +4,8 @@
 // search box, two plain filters, big cards with the name, the phone and the
 // attendance, and on the student's page short sections with large numbers.
 // Every number is the server's; the marks are the class gradebook's own row.
-import { ArrowLeftOutlined, ArrowRightOutlined, MailOutlined, PhoneOutlined, ReloadOutlined, UserOutlined } from '@ant-design/icons'
+import { ArrowLeftOutlined, ArrowRightOutlined, MailOutlined, PhoneOutlined, ReloadOutlined, UserOutlined, FileSearchOutlined } from '@ant-design/icons'
+import { transcriptPath } from '../school/school.view'
 import { Alert, Avatar, Button, Card, Col, Empty, Flex, Input, List, Row, Segmented, Select, Skeleton, Space, Statistic, Table, Tag, Typography } from 'antd'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -345,9 +346,15 @@ export function MyStudentPage() {
 
   const notFound = useMemo(() => state.error instanceof ApiError && (state.error.status === 404 || state.error.status === 400), [state.error])
   const back = (
-    <Button size="large" icon={<BackIcon />} onClick={() => navigate('/my-students')} style={{ marginBottom: 16 }}>
-      {t('myStudents.student.back')}
-    </Button>
+    <Space wrap style={{ marginBottom: 16 }}>
+      <Button size="large" icon={<BackIcon />} onClick={() => navigate('/my-students')}>
+        {t('myStudents.student.back')}
+      </Button>
+      {/* TSK-097: the school transcript of a student the teacher teaches in the school (API-383 decides). */}
+      <Button size="large" icon={<FileSearchOutlined />} onClick={() => navigate(transcriptPath(studentId))}>
+        {t('school.transcript.open')}
+      </Button>
+    </Space>
   )
 
   if (loading) {

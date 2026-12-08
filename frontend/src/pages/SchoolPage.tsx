@@ -20,11 +20,12 @@ import { Count, LoadFailure, SchoolHeading } from '../school/SchoolParts'
 import { LibraryManager } from '../library/LibraryManager'
 import { GradeModal } from '../school/SchoolUnitModals'
 import { SchoolSetupPanel } from '../school/SchoolSetupPanel'
+import { WaitingList } from '../school/SchoolYear'
 import { TAB_PARAM, gradePagePath, schoolFailureKey, tabOf } from '../school/school.view'
 import { localizedLabel } from '../users/users.format'
 import '../school/school.css'
 
-const TABS = ['grades', 'subjects', 'library'] as const
+const TABS = ['grades', 'subjects', 'waiting', 'library'] as const
 
 export function SchoolPage() {
   const { t } = useTranslation()
@@ -54,6 +55,8 @@ export function SchoolPage() {
         items={[
           { key: 'grades', label: t('school.tabs.grades'), children: <GradesTab refresh={version} onChanged={changed} /> },
           ...(managesSubjects ? [{ key: 'subjects', label: t('school.tabs.subjects'), children: <SubjectsTab onChanged={changed} /> }] : []),
+          // TSK-097: every promoted student waiting for activation, across the school.
+          ...(hasPermission('enrollments.manage') ? [{ key: 'waiting', label: t('school.year.waiting.tab'), children: <WaitingList onActivated={changed} /> }] : []),
           { key: 'library', label: t('library.tab'), children: <LibraryManager /> },
         ]}
       />

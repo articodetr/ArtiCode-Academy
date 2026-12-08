@@ -1,10 +1,11 @@
 // One section of a grade (MOD-21) in five tabs — overview, students, subjects, teachers, grades. The open tab lives in
 // the address (`?tab=`), so a reload keeps it. The section is read once; a write answers with it or has it read again.
-import { EditOutlined } from '@ant-design/icons'
-import { Alert, Button, Card, Skeleton, Statistic, Tabs } from 'antd'
+import { EditOutlined, LockOutlined } from '@ant-design/icons'
+import { Alert, Button, Card, Skeleton, Space, Statistic, Tabs } from 'antd'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams, useSearchParams } from 'react-router'
+import { useAuth } from '../auth/auth-context'
 import { getSection } from '../api/school'
 import type { SchoolSectionDetail } from '../api/school'
 import { StatusTag } from '../components/StatusTag'
@@ -12,6 +13,8 @@ import { useLoad } from '../dashboard/useLoad'
 import { useLocalized } from '../i18n/useLocalized'
 import { LoadFailure, SchoolHeading } from '../school/SchoolParts'
 import { EditSectionModal } from '../school/SchoolUnitModals'
+import { CloseYearModal, WaitingList } from '../school/SchoolYear'
+import { mayCloseYear } from '../school/schoolYear.view'
 import { SectionOverviewTab, SectionResultsTab, SectionStudentsTab, SectionSubjectsTab, SectionTeachersTab } from '../school/SectionTabs'
 import { SCHOOL_PAGE_PATH, SECTION_TABS, TAB_PARAM, gradePagePath, tabOf } from '../school/school.view'
 import { localizedLabel } from '../users/users.format'
@@ -53,6 +56,9 @@ function SectionContent({ section, onChanged, onReload }: SectionContentProps) {
   const { language } = useLocalized()
   const [params, setParams] = useSearchParams()
   const [editing, setEditing] = useState(false)
+  // TSK-097: «إغلاق العام» for whoever may close it (API-379's keys).
+  const { hasPermission } = useAuth()
+  const [closingYear, setClosingYear] = useState(false)
   const tab = tabOf(params.get(TAB_PARAM), SECTION_TABS)
   const name = localizedLabel(section.name, language)
   const gradeName = localizedLabel(section.grade.name, language)
@@ -66,9 +72,16 @@ function SectionContent({ section, onChanged, onReload }: SectionContentProps) {
         crumbs={[{ title: t('school.title'), to: SCHOOL_PAGE_PATH }, { title: gradeName, to: gradePagePath(section.grade.id) }, { title: name }]}
         tags={<StatusTag value={open ? 'active' : 'inactive'} />}
         extra={
-          <Button icon={<EditOutlined />} onClick={() => setEditing(true)}>
-            {t('common.edit')}
-          </Button>
+          <Space wrap>
+            {mayCloseYear(hasPermission) ? (
+              <Button icon={<LockOutlined />} onClick={() => setClosingYear(true)}>
+                {t('school.year.closeButton')}
+              </Button>
+            ) : null}
+            <Button icon={<EditOutlined />} onClick={() => setEditing(true)}>
+              {t('common.edit')}
+            </Button>
+          </Space>
         }
       />
       {section.grade.isActive ? null : <Alert type="warning" showIcon title={t('school.grade.inactive')} style={{ marginBottom: 16 }} />}
@@ -85,12 +98,23 @@ function SectionContent({ section, onChanged, onReload }: SectionContentProps) {
           items={[
             { key: 'overview', label: t('school.sections.tabs.overview'), children: <SectionOverviewTab section={section} /> },
             { key: 'students', label: `${t('school.sections.tabs.students')} (${section.counts.students})`, children: <SectionStudentsTab {...shared} /> },
+            { key: 'waiting', label: t('school.year.waiting.tab'), children: <WaitingList sectionId={section.id} onActivated={onReload} /> },
             { key: 'subjects', label: `${t('school.sections.tabs.subjects')} (${section.counts.subjects})`, children: <SectionSubjectsTab {...shared} /> },
             { key: 'teachers', label: `${t('school.sections.tabs.teachers')} (${section.counts.teachers})`, children: <SectionTeachersTab {...shared} /> },
             { key: 'results', label: t('school.sections.tabs.results'), children: <SectionResultsTab section={section} /> },
           ]}
         />
       </Card>
+      {closingYear ? (
+        <CloseYearModal
+          section={section}
+          onClose={() => setClosingYear(false)}
+          onClosed={() => {
+            setClosingYear(false)
+            onReload()
+          }}
+        />
+      ) : null}
       {editing ? (
         <EditSectionModal
           section={section}
