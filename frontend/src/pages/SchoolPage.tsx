@@ -19,6 +19,7 @@ import { useLocalized } from '../i18n/useLocalized'
 import { Count, LoadFailure, SchoolHeading } from '../school/SchoolParts'
 import { LibraryManager } from '../library/LibraryManager'
 import { GradeModal } from '../school/SchoolUnitModals'
+import { SchoolSetupPanel } from '../school/SchoolSetupPanel'
 import { TAB_PARAM, gradePagePath, schoolFailureKey, tabOf } from '../school/school.view'
 import { localizedLabel } from '../users/users.format'
 import '../school/school.css'
@@ -42,12 +43,16 @@ export function SchoolPage() {
     <div className="school-admin">
       <SchoolHeading title={t('school.title')} subtitle={t('school.subtitle')} crumbs={[{ title: t('school.title') }]} />
       <OverviewStats overview={overview.data} loading={overview.loading} />
+      {/* UX-07 (D-R216): «أنشئ مدرستك» — shown once the overview is read, folded when every step is done. */}
+      {overview.data ? (
+        <SchoolSetupPanel overview={overview.data} onOpenSubjects={managesSubjects ? () => setParams({ [TAB_PARAM]: 'subjects' }, { replace: true }) : null} onChanged={changed} />
+      ) : null}
       <Tabs
         className="school-admin-tabs"
         activeKey={tab}
         onChange={(key) => setParams(key === 'grades' ? {} : { [TAB_PARAM]: key }, { replace: true })}
         items={[
-          { key: 'grades', label: t('school.tabs.grades'), children: <GradesTab onChanged={changed} /> },
+          { key: 'grades', label: t('school.tabs.grades'), children: <GradesTab refresh={version} onChanged={changed} /> },
           ...(managesSubjects ? [{ key: 'subjects', label: t('school.tabs.subjects'), children: <SubjectsTab onChanged={changed} /> }] : []),
           { key: 'library', label: t('library.tab'), children: <LibraryManager /> },
         ]}
@@ -83,12 +88,13 @@ function SubjectsTab({ onChanged }: { onChanged: () => void }) {
   return <SubjectsManager state={state} onChanged={onChanged} />
 }
 
-function GradesTab({ onChanged }: { onChanged: () => void }) {
+function GradesTab({ refresh, onChanged }: { refresh: number; onChanged: () => void }) {
   const { t } = useTranslation()
   const { language } = useLocalized()
   const { message } = App.useApp()
   const navigate = useNavigate()
-  const grades = useLoad('school:grades', true, (signal) => listGrades(signal).then((list) => list.items))
+  // `refresh` follows every write of the page (the setup panel's new grade included), so the cards follow too.
+  const grades = useLoad(`school:grades:${refresh}`, true, (signal) => listGrades(signal).then((list) => list.items))
   // The list a move answered, until the next read.
   const [moved, setMoved] = useState<SchoolGrade[] | null>(null)
   const [editing, setEditing] = useState<SchoolGrade | 'new' | null>(null)
@@ -104,7 +110,7 @@ function GradesTab({ onChanged }: { onChanged: () => void }) {
 
   const reload = () => {
     setMoved(null)
-    grades.retry()
+    // The page's next `refresh` reads the grades again.
     onChanged()
   }
 

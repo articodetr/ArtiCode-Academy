@@ -217,6 +217,45 @@ export class ListSchoolStudentsQueryDto {
 // Responses
 // ---------------------------------------------------------------------------
 
+/** One setup step that is not finished everywhere: how many units still lack it and the first of them, in school order. */
+export class SchoolSetupGapDto {
+  @ApiProperty({ type: 'integer' })
+  count: number;
+
+  @ApiProperty({ type: () => SchoolSectionRefDto, nullable: true, description: 'The first section (grade order, then name) that still lacks it' })
+  first: SchoolSectionRefDto | null;
+}
+
+export class SchoolSetupGradeGapDto {
+  @ApiProperty({ type: 'integer' })
+  count: number;
+
+  @ApiProperty({ type: () => SchoolGradeRefDto, nullable: true, description: 'The first active grade (school order) without an active section' })
+  first: SchoolGradeRefDto | null;
+}
+
+/**
+ * UX-07 (D-R216). Counted over the ACTIVE structure only (an active section of an active grade, an active subject
+ * link): a grade without sections, a section without subjects, a subject link without a teacher, a section without
+ * students. Read only, and computed on every read.
+ */
+export class SchoolSetupDto {
+  @ApiProperty({ type: () => SchoolSetupGradeGapDto })
+  gradesWithoutSections: SchoolSetupGradeGapDto;
+
+  @ApiProperty({ type: () => SchoolSetupGapDto })
+  sectionsWithoutSubjects: SchoolSetupGapDto;
+
+  @ApiProperty({ type: () => SchoolSetupGapDto, description: 'count = subject links without a teacher; first = the section of the first of them' })
+  subjectsWithoutTeacher: SchoolSetupGapDto;
+
+  @ApiProperty({ type: () => SchoolSetupGapDto })
+  sectionsWithoutStudents: SchoolSetupGapDto;
+
+  @ApiProperty({ type: 'integer', description: 'Active subject links of active sections' })
+  sectionSubjects: number;
+}
+
 export class SchoolOverviewDto {
   @ApiProperty({ type: 'integer' })
   grades: number;
@@ -238,6 +277,9 @@ export class SchoolOverviewDto {
 
   @ApiProperty({ type: 'integer', description: 'Active subjects of the subjects list' })
   subjects: number;
+
+  @ApiProperty({ type: () => SchoolSetupDto, description: 'UX-07 (D-R216): what the «أنشئ مدرستك» wizard still has to do' })
+  setup: SchoolSetupDto;
 }
 
 export class SchoolGradeRefDto {
