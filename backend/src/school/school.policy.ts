@@ -115,10 +115,10 @@ export function totalResults(results: ReadonlyArray<{ status: 'scored' | 'absent
 
 /** Courses that are not the hidden curriculum of a section subject. */
 export const NOT_SCHOOL_COURSE = { sectionSubject: { is: null } } as const satisfies Prisma.CourseWhereInput;
-/** Classes that do not teach a section subject. */
-export const NOT_SCHOOL_CLASS = { sectionSubjects: { none: {} } } as const satisfies Prisma.ClassWhereInput;
-/** Classes that teach a section subject. */
-export const SCHOOL_CLASS = { sectionSubjects: { some: {} } } as const satisfies Prisma.ClassWhereInput;
+/** Classes that do not teach a section subject, now or in a closed school year (TSK-097, D-R223). */
+export const NOT_SCHOOL_CLASS = { sectionSubjects: { none: {} }, schoolYears: { none: {} } } as const satisfies Prisma.ClassWhereInput;
+/** Classes that teach a section subject, now or in a closed school year. */
+export const SCHOOL_CLASS = { OR: [{ sectionSubjects: { some: {} } }, { schoolYears: { some: {} } }] } as const satisfies Prisma.ClassWhereInput;
 
 /** A subject of a section that is taught now (isTaught() as a filter). */
 export const TAUGHT_SUBJECT = { isActive: true, section: { isActive: true, grade: { isActive: true } } } as const satisfies Prisma.SectionSubjectWhereInput;

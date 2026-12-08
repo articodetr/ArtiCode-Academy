@@ -29,7 +29,7 @@ export function optionalText(value: Prisma.JsonValue | null): LocalizedText | nu
 }
 
 /** A membership that counts: the student is in the section now and the account was not soft-deleted. */
-export const CURRENT_MEMBER = { leftAt: null, student: { deletedAt: null } } as const satisfies Prisma.SectionStudentWhereInput;
+export const CURRENT_MEMBER = { leftAt: null, status: 'active', student: { deletedAt: null } } as const satisfies Prisma.SectionStudentWhereInput;
 
 const GRADE_REF_SELECT = { id: true, name: true, isActive: true, sortOrder: true } satisfies Prisma.SchoolGradeSelect;
 

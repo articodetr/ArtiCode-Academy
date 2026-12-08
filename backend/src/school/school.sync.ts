@@ -34,6 +34,8 @@ const ENROLLMENT_CHUNK = 1000;
 export const SCHOOL_WITHDRAWAL_REASONS = {
   transferred: 'نُقل الطالب إلى شعبة أخرى',
   removed: 'أُخرج الطالب من الشعبة',
+  /** TSK-097: moved up to the next grade (by hand — a closing completes the classes instead). */
+  promoted: 'رُفِّع الطالب إلى الصف التالي',
 } as const;
 
 /** Stored on a future session cancelled because its subject stopped being taught. */
@@ -247,7 +249,14 @@ export async function syncTeaching(tx: Tx, links: readonly SyncLink[], sections:
   return { stopped, resumed };
 }
 
-async function stopClasses(tx: Tx, classIds: readonly string[]): Promise<number> {
+/** Stored on a future session of a class whose school year closed (TSK-097). */
+export const YEAR_CLOSED_LESSON_REASON = 'أُغلق العام الدراسي قبل موعد هذه الحصة';
+
+/**
+ * Completes classes as MOD-05's `complete` does: active enrollments completed, open weekly slots end today, sessions
+ * still to come cancelled with `reason`. Returns how many classes it completed (those not already closed).
+ */
+export async function stopClasses(tx: Tx, classIds: readonly string[], reason: string = STOPPED_LESSON_REASON): Promise<number> {
   if (classIds.length === 0) return 0;
   const now = new Date();
   const stopped = await tx.class.updateMany({
@@ -264,7 +273,7 @@ async function stopClasses(tx: Tx, classIds: readonly string[]): Promise<number>
       AND (effective_to IS NULL OR effective_to > GREATEST(${today}::date, effective_from))`;
   await tx.lesson.updateMany({
     where: { classId: { in: [...classIds] }, status: 'scheduled', startsAt: { gt: now } },
-    data: { status: 'cancelled', cancellationReason: STOPPED_LESSON_REASON },
+    data: { status: 'cancelled', cancellationReason: reason },
   });
   return stopped.count;
 }
@@ -282,10 +291,10 @@ async function resumeClasses(tx: Tx, links: readonly SyncLink[], actorId: string
   return resumed.count;
 }
 
-/** The current students of each section (soft-deleted accounts left out). */
+/** The current students of each section (soft-deleted accounts and memberships waiting for activation left out). */
 export async function currentMembers(tx: Tx, sectionIds: readonly string[]): Promise<Map<string, string[]>> {
   const rows = await tx.sectionStudent.findMany({
-    where: { sectionId: { in: [...sectionIds] }, leftAt: null, student: { deletedAt: null } },
+    where: { sectionId: { in: [...sectionIds] }, leftAt: null, status: 'active', student: { deletedAt: null } },
     select: { sectionId: true, studentUserId: true },
   });
   const out = new Map<string, string[]>();

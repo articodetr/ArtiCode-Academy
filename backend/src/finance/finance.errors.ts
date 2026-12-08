@@ -98,12 +98,16 @@ export const financeError = {
   feePlanNotFound: (feePlanId: string) => new FinanceHttpException(HttpStatus.NOT_FOUND, 'fee_plan_not_found', 'No fee plan with this id', { feePlanId }),
   feePlanInvalid: (problems: readonly FeePlanProblem[]) =>
     new FinanceHttpException(HttpStatus.BAD_REQUEST, 'fee_plan_invalid', 'The fee plan breaks its rules', { problems: [...problems] }),
-  feePlanInUse: (invoiceCount: number, courseCount = 0) =>
+  feePlanInUse: (invoiceCount: number, courseCount = 0, gradeCount = 0) =>
     new FinanceHttpException(
       HttpStatus.CONFLICT,
       'fee_plan_in_use',
-      courseCount > 0 ? 'A course prices its enrollment requests with this fee plan; deactivate it instead' : 'Invoices were created from this fee plan; deactivate it instead',
-      courseCount > 0 ? { invoiceCount, courseCount } : { invoiceCount },
+      courseCount > 0
+        ? 'A course prices its enrollment requests with this fee plan; deactivate it instead'
+        : gradeCount > 0
+          ? 'A school grade prices its promotions with this fee plan; deactivate it instead'
+          : 'Invoices were created from this fee plan; deactivate it instead',
+      { invoiceCount, ...(courseCount > 0 ? { courseCount } : {}), ...(gradeCount > 0 ? { gradeCount } : {}) },
     ),
   feePlanInactive: (feePlanId: string) => new FinanceHttpException(HttpStatus.CONFLICT, 'fee_plan_inactive', 'An inactive fee plan creates no invoice', { feePlanId }),
   courseNotFound: (courseId: string) => new FinanceHttpException(HttpStatus.NOT_FOUND, 'course_not_found', 'No course with this id', { courseId }),

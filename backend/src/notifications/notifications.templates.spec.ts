@@ -76,6 +76,9 @@ const SAMPLES: { [K in NotificationEventKey]: NotificationEventParams[K] } = {
   'recitation.submitted': { recitationId: OTHER_ID, classId: CLASS_ID, studentName: 'Lina Haddad', lessonTitle: lesson.lessonTitle, className: lesson.className },
   'recitation.reviewed': { recitationId: OTHER_ID, classId: CLASS_ID, lessonTitle: lesson.lessonTitle },
   'recitation.returned': { recitationId: OTHER_ID, classId: CLASS_ID, lessonTitle: lesson.lessonTitle },
+  // TSK-097: the amount due rides in the in-app body only.
+  'school.promoted': { gradeName: { ar: 'الصف الثاني', en: 'Grade two', tr: 'İkinci sınıf' }, sectionName: { ar: 'أ', en: 'A', tr: 'A' }, total: TOTAL, currency: 'SAR' },
+  'school.activated': { gradeName: { ar: 'الصف الثاني', en: 'Grade two', tr: 'İkinci sınıf' }, sectionName: { ar: 'أ', en: 'A', tr: 'A' } },
 };
 
 const ARABIC_LETTER = /[؀-ۿ]/;
@@ -85,7 +88,7 @@ const LEAK = /undefined|null|\[object |NaN|\$\{/;
 const render = <K extends NotificationEventKey>(key: K, locale: TemplateLocale) => renderNotification(key, SAMPLES[key], locale);
 
 describe('notification events (D-R80, TEST-175)', () => {
-  it('lists the twenty-four automatic events in six categories, each with a scope and a link of this app', () => {
+  it('lists the twenty-six automatic events in six categories, each with a scope and a link of this app', () => {
     expect(NOTIFICATION_EVENT_KEYS).toEqual([
       'lesson.cancelled',
       'lesson.rescheduled',
@@ -111,6 +114,8 @@ describe('notification events (D-R80, TEST-175)', () => {
       'recitation.submitted',
       'recitation.reviewed',
       'recitation.returned',
+      'school.promoted',
+      'school.activated',
     ]);
     const perCategory = (category: string) => NOTIFICATION_EVENT_KEYS.filter((key) => NOTIFICATION_EVENTS[key].category === category).length;
     expect(NOTIFICATION_CATEGORIES.map((category) => [category, perCategory(category)])).toEqual([
@@ -124,7 +129,8 @@ describe('notification events (D-R80, TEST-175)', () => {
       // Announcements are manual (T05): no template.
       ['announcements', 0],
       // MOD-19 (D-R128): the seventh e-mail switch.
-      ['enrollments', 4],
+      // TSK-097: the promotion and the activation of a school student.
+      ['enrollments', 6],
     ]);
     // A class event reaches the class once per recipient; every other event is about one student.
     expect(NOTIFICATION_EVENT_KEYS.filter((key) => NOTIFICATION_EVENTS[key].scope === 'class')).toEqual([

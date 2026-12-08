@@ -90,6 +90,16 @@ export class UpdateSchoolGradeDto {
   @Transform(rawBoolean)
   @IsBoolean()
   isActive?: boolean;
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description: 'TSK-097 (D-R221): the active fee plan a promotion into this grade invoices; null = free. Needs `fee_plans.manage` too.',
+  })
+  @ValidateIf((dto: UpdateSchoolGradeDto) => dto.feePlanId !== undefined && dto.feePlanId !== null)
+  @IsUUID()
+  feePlanId?: string | null;
 }
 
 export class MoveSchoolGradeDto {
@@ -348,6 +358,9 @@ export class SchoolGradeDto {
   @ApiProperty()
   isActive: boolean;
 
+  @ApiProperty({ type: String, format: 'uuid', nullable: true, description: 'TSK-097: the fee plan a promotion into this grade invoices; null = free' })
+  feePlanId: string | null;
+
   @ApiProperty({ type: () => SchoolGradeCountsDto })
   counts: SchoolGradeCountsDto;
 
@@ -497,6 +510,9 @@ export class SchoolStudentDto {
 
   @ApiProperty({ type: String, nullable: true, description: 'ISO 8601' })
   joinedAt: string | null;
+
+  @ApiProperty({ description: 'TSK-097: the membership waits for activation after a promotion' })
+  waiting: boolean;
 }
 
 export class SchoolStudentListDto {
@@ -575,6 +591,27 @@ export class SectionResultsDto {
 
 // --- «مدرستي» and «موادي الدراسية» -------------------------------------------
 
+/** TSK-097 (D-R225): what a waiting student owes before the office activates them. */
+export class MySchoolPaymentDto {
+  @ApiProperty({ type: String, nullable: true })
+  number: string | null;
+
+  @ApiProperty({ enum: ['unpaid', 'partial', 'paid', 'not_required'] })
+  paymentState: string;
+
+  @ApiProperty()
+  total: string;
+
+  @ApiProperty()
+  paid: string;
+
+  @ApiProperty()
+  balance: string;
+
+  @ApiProperty()
+  currency: string;
+}
+
 export class MySchoolSectionDto {
   @ApiProperty({ format: 'uuid' })
   id: string;
@@ -590,6 +627,12 @@ export class MySchoolSectionDto {
 
   @ApiProperty({ description: 'ISO 8601' })
   joinedAt: string;
+
+  @ApiProperty({ enum: ['active', 'waiting'], description: 'TSK-097: `waiting` after a promotion until the office activates the student — no subject is listed' })
+  status: 'active' | 'waiting';
+
+  @ApiProperty({ type: () => MySchoolPaymentDto, nullable: true, description: 'TSK-097: the promotion invoice of a waiting student; null when free or active' })
+  payment: MySchoolPaymentDto | null;
 }
 
 export class MySchoolTeacherDto {

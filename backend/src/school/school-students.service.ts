@@ -82,7 +82,7 @@ export class SchoolStudentsService {
       take: limit + 1,
       select: {
         ...ROSTER_STUDENT_SELECT,
-        sectionMemberships: { where: { leftAt: null }, take: 1, select: { joinedAt: true, section: { select: SECTION_REF_SELECT } } },
+        sectionMemberships: { where: { leftAt: null }, take: 1, select: { joinedAt: true, status: true, section: { select: SECTION_REF_SELECT } } },
       },
     });
     const page = rows.slice(0, limit);
@@ -94,6 +94,7 @@ export class SchoolStudentsService {
           student: toRosterStudentDto(row, view),
           section: membership ? toSectionRef(membership.section) : null,
           joinedAt: membership ? membership.joinedAt.toISOString() : null,
+          waiting: membership?.status === 'waiting',
         };
       }),
       nextCursor: rows.length > limit && last ? encodeKeysetCursor({ sort: STUDENTS_SORT, order: STUDENTS_ORDER, key: null, id: last.id }) : null,
@@ -140,7 +141,8 @@ export class SchoolStudentsService {
         if (!locked.has(sectionId)) throw schoolError.sectionNotFound(sectionId);
         if (!target) throw schoolError.sectionNotFound(toId);
         assertActive(target);
-        const memberships = await tx.sectionStudent.findMany({ where: { sectionId, studentUserId: { in: studentIds }, leftAt: null }, select: { id: true, studentUserId: true } });
+        // A membership waiting for activation (TSK-097) moves through activation, not a transfer.
+        const memberships = await tx.sectionStudent.findMany({ where: { sectionId, studentUserId: { in: studentIds }, leftAt: null, status: 'active' }, select: { id: true, studentUserId: true } });
         const members = new Set(memberships.map((row) => row.studentUserId));
         const missing = studentIds.filter((id) => !members.has(id));
         if (missing.length > 0) throw schoolError.studentNotInSection(missing);

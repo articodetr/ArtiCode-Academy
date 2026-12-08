@@ -17,6 +17,10 @@ export const SCHOOL_AUDIT_ACTIONS = {
   studentsPlaced: 'school.students.placed',
   studentsTransferred: 'school.students.transferred',
   studentRemoved: 'school.students.removed',
+  // TSK-097 (roadmap §4w): counts and ids only.
+  yearClosed: 'school.year.closed',
+  studentsPromoted: 'school.students.promoted',
+  studentActivated: 'school.students.activated',
 } as const;
 
 export const SCHOOL_ENTITY_TYPES = {

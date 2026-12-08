@@ -14,9 +14,10 @@ export async function isSchoolCourse(db: Db, courseId: string): Promise<boolean>
   return (await db.sectionSubject.findUnique({ where: { courseId }, select: { id: true } })) !== null;
 }
 
-/** True when the class teaches a subject of a school section. */
+/** True when the class teaches a subject of a school section, now or in a closed school year (TSK-097). */
 export async function isSchoolClass(db: Db, classId: string): Promise<boolean> {
-  return (await db.sectionSubject.findUnique({ where: { classId }, select: { id: true } })) !== null;
+  if ((await db.sectionSubject.findUnique({ where: { classId }, select: { id: true } })) !== null) return true;
+  return (await db.schoolYearClass.findUnique({ where: { classId }, select: { classId: true } })) !== null;
 }
 
 /** 409 managed_by_school when the course belongs to the school (its name, state, price and deletion are the school's). */

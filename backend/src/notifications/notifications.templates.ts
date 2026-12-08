@@ -347,6 +347,40 @@ const RENDERERS: { [K in NotificationEventKey]: Renderer<K> } = {
       tr: { title: `Tilavet yeniden kayıt için geri gönderildi: ${lesson}`, body: `Öğretmen “${lesson}” dersinin tilavetinin yeniden kaydedilmesini istedi; notu “Tilavetlerim” sayfasında.` },
     });
   },
+  'school.promoted': (p, w) => {
+    const grade = w.text(p.gradeName);
+    const section = w.text(p.sectionName);
+    const due = p.total === null ? null : `${p.total} ${p.currency ?? ''}`.trim();
+    return w.pick({
+      ar: {
+        title: `رُفِّعت إلى ${grade}`,
+        body: due
+          ? `انتهى العام ورُفِّعت إلى «${grade}» — «${section}». يُفعَّل حسابك في الصف الجديد بعد سداد الرسوم (${due}) وتأكيد الإدارة.`
+          : `انتهى العام ورُفِّعت إلى «${grade}» — «${section}». يُفعَّل حسابك في الصف الجديد بعد تأكيد الإدارة.`,
+      },
+      en: {
+        title: `Promoted to ${grade}`,
+        body: due
+          ? `The year has closed and you were promoted to “${grade}” — “${section}”. You will be activated in the new grade once the fees (${due}) are paid and the office confirms.`
+          : `The year has closed and you were promoted to “${grade}” — “${section}”. You will be activated in the new grade once the office confirms.`,
+      },
+      tr: {
+        title: `${grade} sınıfına geçtiniz`,
+        body: due
+          ? `Yıl kapandı ve “${grade}” — “${section}” şubesine geçtiniz. Ücret (${due}) ödenip yönetim onayladığında yeni sınıfta etkinleştirileceksiniz.`
+          : `Yıl kapandı ve “${grade}” — “${section}” şubesine geçtiniz. Yönetim onayladığında yeni sınıfta etkinleştirileceksiniz.`,
+      },
+    });
+  },
+  'school.activated': (p, w) => {
+    const grade = w.text(p.gradeName);
+    const section = w.text(p.sectionName);
+    return w.pick({
+      ar: { title: `فُعِّلت في ${grade}`, body: `فعّلت الإدارة حسابك في «${grade}» — «${section}»؛ مواد الصف الجديد ودروسه في «مدرستي».` },
+      en: { title: `Activated in ${grade}`, body: `The office activated you in “${grade}” — “${section}”; the new grade’s subjects and lessons are in “My School”.` },
+      tr: { title: `${grade} sınıfında etkinleştirildiniz`, body: `Yönetim sizi “${grade}” — “${section}” şubesinde etkinleştirdi; yeni sınıfın dersleri “Okulum” sayfasında.` },
+    });
+  },
 
 };
 

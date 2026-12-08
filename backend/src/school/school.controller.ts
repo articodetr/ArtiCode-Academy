@@ -54,6 +54,11 @@ import { SchoolSubjectsService } from './school-subjects.service.js';
 
 const UNAUTHORIZED = { type: AuthErrorDto, description: 'unauthenticated | token_expired | token_invalid | session_invalid' };
 
+/** TSK-097: pricing a grade (its fee plan) needs the fee plans' key besides `classes.manage` — as pricing a course. */
+function assertMayPriceGrade(body: UpdateSchoolGradeDto, caller: AuthPrincipal): void {
+  if (body.feePlanId !== undefined && !caller.permissions.includes('fee_plans.manage')) throw authError.permissionDenied(['fee_plans.manage']);
+}
+
 /** Naming a teacher while adding a subject needs the teachers' key besides `classes.manage`. */
 function assertMayNameTeacher(body: AddSubjectDto, caller: AuthPrincipal): void {
   if (body.teacherUserId !== undefined && !caller.permissions.includes(ASSIGN_SCHOOL_TEACHERS_PERMISSION)) {
@@ -110,14 +115,15 @@ export class SchoolGradesController {
   @ApiOperation({
     summary: 'Update a grade',
     description:
-      'PATCH of `name`, `description` (null clears it) and `isActive`. A new name also renames the hidden courses and classes under the grade. `isActive: false` stops every subject of the grade from being taught ' +
+      'PATCH of `name`, `description` (null clears it), `isActive` and — with `fee_plans.manage` too — `feePlanId` (TSK-097; null = free). A new name also renames the hidden courses and classes under the grade. `isActive: false` stops every subject of the grade from being taught ' +
       'and keeps every record; `true` teaches the active ones again with their current students. One `school.grades.updated` event; no difference = no write.',
   })
   @ApiOkResponse({ type: SchoolGradeDto })
   @ApiBadRequestResponse({ description: 'nothing_to_update; validation' })
   @ApiNotFoundResponse({ description: 'grade_not_found' })
-  @ApiConflictResponse({ description: 'grade_name_taken' })
+  @ApiConflictResponse({ description: 'grade_name_taken | fee_plan_inactive (TSK-097)' })
   update(@Param('id', ParseUUIDPipe) id: string, @Body() body: UpdateSchoolGradeDto, @CurrentUser() caller: AuthPrincipal, @Req() req: Request): Promise<SchoolGradeDto> {
+    assertMayPriceGrade(body, caller);
     return this.structure.updateGrade(id, body, caller, requestContext(req));
   }
 
