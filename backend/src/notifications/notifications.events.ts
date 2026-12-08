@@ -33,6 +33,8 @@ export const NOTIFICATION_LINKS = {
   /** TSK-094: the learner's (and a guardian's) recitations, and the teacher's recitations to review. */
   myRecitations: '/my-recitations',
   recitations: '/recitations',
+  /** TSK-098: the learner's (and a guardian's) diplomas. */
+  myDiplomas: '/my-diplomas',
 } as const;
 
 /** The key and category of a manual announcement (T05). */
@@ -125,6 +127,12 @@ export interface NotificationEventParams {
   'school.promoted': { gradeName: LocalizedText; sectionName: LocalizedText; total: string | null; currency: string | null };
   /** TSK-097: the office activated the waiting student — the new grade's subjects now show in «My School». */
   'school.activated': { gradeName: LocalizedText; sectionName: LocalizedText };
+  /** TSK-098 (D-R231): a request for a paid diploma — the invoice that prices it; active after payment and approval. */
+  'diploma.requested': { diplomaEnrollmentId: string; diplomaName: LocalizedText; total: string; currency: string };
+  /** TSK-098: the diploma enrollment is active — its courses show in «My diplomas». */
+  'diploma.activated': { diplomaEnrollmentId: string; diplomaName: LocalizedText };
+  /** TSK-098: a declined request — never the reason (it is on the learner's page). */
+  'diploma.rejected': { diplomaEnrollmentId: string; diplomaName: LocalizedText };
 }
 
 export type NotificationEventKey = keyof NotificationEventParams;
@@ -174,6 +182,9 @@ export const NOTIFICATION_EVENTS = {
   'recitation.returned': { category: 'lessons', scope: 'student', link: NOTIFICATION_LINKS.myRecitations },
   'school.promoted': { category: 'enrollments', scope: 'student', link: NOTIFICATION_LINKS.mySchool },
   'school.activated': { category: 'enrollments', scope: 'student', link: NOTIFICATION_LINKS.mySchool },
+  'diploma.requested': { category: 'enrollments', scope: 'student', link: NOTIFICATION_LINKS.myDiplomas },
+  'diploma.activated': { category: 'enrollments', scope: 'student', link: NOTIFICATION_LINKS.myDiplomas },
+  'diploma.rejected': { category: 'enrollments', scope: 'student', link: NOTIFICATION_LINKS.myDiplomas },
 } as const satisfies Record<NotificationEventKey, EventDefinition>;
 
 export const NOTIFICATION_EVENT_KEYS = Object.keys(NOTIFICATION_EVENTS) as NotificationEventKey[];

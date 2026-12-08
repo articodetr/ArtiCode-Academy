@@ -79,6 +79,10 @@ const SAMPLES: { [K in NotificationEventKey]: NotificationEventParams[K] } = {
   // TSK-097: the amount due rides in the in-app body only.
   'school.promoted': { gradeName: { ar: 'الصف الثاني', en: 'Grade two', tr: 'İkinci sınıf' }, sectionName: { ar: 'أ', en: 'A', tr: 'A' }, total: TOTAL, currency: 'SAR' },
   'school.activated': { gradeName: { ar: 'الصف الثاني', en: 'Grade two', tr: 'İkinci sınıf' }, sectionName: { ar: 'أ', en: 'A', tr: 'A' } },
+  // TSK-098.
+  'diploma.requested': { diplomaEnrollmentId: OTHER_ID, diplomaName: { ar: 'دبلوم البرمجة', en: 'Programming diploma', tr: 'Programlama diploması' }, total: TOTAL, currency: 'SAR' },
+  'diploma.activated': { diplomaEnrollmentId: OTHER_ID, diplomaName: { ar: 'دبلوم البرمجة', en: 'Programming diploma', tr: 'Programlama diploması' } },
+  'diploma.rejected': { diplomaEnrollmentId: OTHER_ID, diplomaName: { ar: 'دبلوم البرمجة', en: 'Programming diploma', tr: 'Programlama diploması' } },
 };
 
 const ARABIC_LETTER = /[؀-ۿ]/;
@@ -116,6 +120,9 @@ describe('notification events (D-R80, TEST-175)', () => {
       'recitation.returned',
       'school.promoted',
       'school.activated',
+      'diploma.requested',
+      'diploma.activated',
+      'diploma.rejected',
     ]);
     const perCategory = (category: string) => NOTIFICATION_EVENT_KEYS.filter((key) => NOTIFICATION_EVENTS[key].category === category).length;
     expect(NOTIFICATION_CATEGORIES.map((category) => [category, perCategory(category)])).toEqual([
@@ -130,7 +137,8 @@ describe('notification events (D-R80, TEST-175)', () => {
       ['announcements', 0],
       // MOD-19 (D-R128): the seventh e-mail switch.
       // TSK-097: the promotion and the activation of a school student.
-      ['enrollments', 6],
+      // TSK-098: the diploma request, activation and rejection.
+      ['enrollments', 9],
     ]);
     // A class event reaches the class once per recipient; every other event is about one student.
     expect(NOTIFICATION_EVENT_KEYS.filter((key) => NOTIFICATION_EVENTS[key].scope === 'class')).toEqual([

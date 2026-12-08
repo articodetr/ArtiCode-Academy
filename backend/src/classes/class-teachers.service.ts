@@ -3,7 +3,7 @@ import { AuditService } from '../audit/audit.service.js';
 import type { AuthPrincipal, RequestContext } from '../auth/principal.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { assertNotSchoolClass } from '../school/school.access.js';
+import { assertNotDiplomaClass, assertNotSchoolClass } from '../school/school.access.js';
 import { isEmptyTeacherPlan, planTeacherReplacement, teacherListProblems, writtenTeacherIds } from './class-teachers.changes.js';
 import type { TeacherAssignment, TeacherReplacementPlan } from './class-teachers.changes.js';
 import type { ReplaceClassTeachersDto } from './class-teachers.dto.js';
@@ -48,6 +48,7 @@ export class ClassTeachersService {
       if (!klass) throw classesError.classNotFound(classId);
       // MOD-21: the one teacher of a school subject is set from its section (PUT /api/school/section-subjects/:id/teacher).
       await assertNotSchoolClass(tx, classId);
+      await assertNotDiplomaClass(tx, classId);
 
       const current = await tx.classTeacher.findMany({
         where: { classId },

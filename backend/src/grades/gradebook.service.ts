@@ -4,6 +4,7 @@ import type { AuthPrincipal, RequestContext } from '../auth/principal.js';
 import { readLocalizedText, sameLocalizedText } from '../authorization/localized-text.js';
 import type { LocalizedText } from '../authorization/localized-text.js';
 import { canManageClasses } from '../classes/classes.policy.js';
+import { DiplomaProgressService } from '../diplomas/diploma-progress.service.js';
 import { ROSTER_STUDENT_SELECT, rosterProjectionOf, toRosterStudentDto } from '../enrollments/roster-student.js';
 import { Prisma } from '../generated/prisma/client.js';
 import type { ClassStatus } from '../generated/prisma/client.js';
@@ -177,12 +178,16 @@ function finalizedNotice(klass: Loaded['klass'], studentId: string, grade: { per
  * (D-R80/D-R81); the unchanged and the skipped students are told nothing, and
  * neither is anybody by a withdrawal. The e-mail copies go out after the commit.
  */
+/** A diploma class may enroll the next course and issue a diploma certificate in the same transaction (TSK-098). */
+const FINALIZE_TX = { maxWait: 10_000, timeout: 30_000 } as const;
+
 @Injectable()
 export class GradebookService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
+    private readonly diplomaProgress: DiplomaProgressService,
   ) {}
 
   /** API-126 */
@@ -194,7 +199,7 @@ export class GradebookService {
   /** API-127 */
   async finalize(classId: string, input: FinalizeGradesDto, caller: AuthPrincipal, ctx: RequestContext): Promise<GradebookDto> {
     const view = rosterProjectionOf(caller);
-    const { dto, batch } = await this.prisma.db.$transaction(async (tx) => {
+    const { dto, batch, diplomaBatches } = await this.prisma.db.$transaction(async (tx) => {
       const klass = await this.lockClass(tx, classId, caller);
       // D-R54: a class with an issued certificate takes no new or changed final grade. KI-156: re-confirming grades whose
       // values did not change is still allowed, so a grade marked out of date is not stuck behind the certificates.
@@ -310,9 +315,12 @@ export class GradebookService {
       }
       // After the writes, still under the class-row lock; an identical run wrote nothing, so it tells nobody (an empty list is no query at all).
       const batch = await this.notifications.notifyStudents(tx, 'grades.finalized', written);
-      return { dto: await this.build(tx, await this.load(tx, classId), view), batch };
-    });
+      // TSK-098 (D-R229, D-R234): a class of a diploma batch moves its students on — the next course, or the diploma certificate.
+      const diplomaBatches = created + updated > 0 ? await this.diplomaProgress.afterFinalized(tx, classId, caller.id) : [];
+      return { dto: await this.build(tx, await this.load(tx, classId), view), batch, diplomaBatches };
+    }, FINALIZE_TX);
     this.notifications.dispatch(batch); // after the commit — the e-mail copies never delay or fail the request
+    for (const diplomaBatch of diplomaBatches) this.notifications.dispatch(diplomaBatch);
     return dto;
   }
 

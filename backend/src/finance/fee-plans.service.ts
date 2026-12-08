@@ -208,7 +208,9 @@ export class FeePlansService {
       const courseCount = await tx.course.count({ where: { enrollmentFeePlanId: id } });
       // TSK-097 (D-R221): so does a school grade pricing its promotions with it (Restrict).
       const gradeCount = await tx.schoolGrade.count({ where: { feePlanId: id } });
-      if (invoiceCount > 0 || courseCount > 0 || gradeCount > 0) throw financeError.feePlanInUse(invoiceCount, courseCount, gradeCount);
+      // TSK-098: and a diploma pricing its enrollment with it (Restrict).
+      const diplomaCount = await tx.diploma.count({ where: { enrollmentFeePlanId: id } });
+      if (invoiceCount > 0 || courseCount > 0 || gradeCount > 0 || diplomaCount > 0) throw financeError.feePlanInUse(invoiceCount, courseCount, gradeCount, diplomaCount);
       await tx.feePlan.delete({ where: { id } });
       await this.audit.record({ action: FEE_PLANS_AUDIT_ACTIONS.deleted, actorUserId: caller.id, entityType: FEE_PLANS_ENTITY_TYPE, entityId: id, metadata: {}, ...ctx }, tx);
     });

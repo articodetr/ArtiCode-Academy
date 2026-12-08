@@ -25,7 +25,7 @@ import { classesError } from './classes.errors.js';
 import { visibleClassesWhere } from './classes.policy.js';
 import { allowedClassActions, closesOpenSlots, enrollmentStatusAfter, isClassDeletable, nextClassStatus } from './classes.status.js';
 import { calendarDateIn } from '../schedule/schedule.time.js';
-import { assertNotSchoolClass, assertNotSchoolCourse } from '../school/school.access.js';
+import { assertNotDiplomaClass, assertNotSchoolClass, assertNotSchoolCourse } from '../school/school.access.js';
 import { classScopeWhere } from '../school/school.policy.js';
 
 /** The stored reason of a future lesson cancelled because its class was completed (KI-158). */
@@ -265,6 +265,7 @@ export class ClassesService {
     // MOD-21: the name, seats and self-service of a school class follow its section; its dates and notes stay editable.
     if (input.code !== undefined || input.name !== undefined || input.capacity !== undefined || input.selfEnrollment !== undefined) {
       await assertNotSchoolClass(this.prisma.db, id);
+      await assertNotDiplomaClass(this.prisma.db, id);
     }
 
     const patch: ClassPatch = {};
@@ -328,6 +329,7 @@ export class ClassesService {
       const current = locked[0];
       if (!current) throw classesError.classNotFound(id);
       await assertNotSchoolClass(tx, id);
+      await assertNotDiplomaClass(tx, id);
       const to = nextClassStatus(input.action, current.status);
       if (to === null) throw classesError.invalidTransition(current.status, input.action, allowedClassActions(current.status));
 
@@ -396,6 +398,7 @@ export class ClassesService {
       const current = locked[0];
       if (!current) throw classesError.classNotFound(id);
       await assertNotSchoolClass(tx, id);
+      await assertNotDiplomaClass(tx, id);
       const enrollmentCount = await tx.enrollment.count({ where: { classId: id } });
       if (!isClassDeletable(current.status, enrollmentCount)) throw classesError.classNotDeletable(current.status, enrollmentCount);
       // MOD-06-T02: the lessons of a planned class go with it (Cascade); the event says how many.

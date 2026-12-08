@@ -381,6 +381,31 @@ const RENDERERS: { [K in NotificationEventKey]: Renderer<K> } = {
       tr: { title: `${grade} sınıfında etkinleştirildiniz`, body: `Yönetim sizi “${grade}” — “${section}” şubesinde etkinleştirdi; yeni sınıfın dersleri “Okulum” sayfasında.` },
     });
   },
+  // TSK-098: the diploma request, its activation and its rejection.
+  'diploma.requested': (p, w) => {
+    const diploma = w.text(p.diplomaName);
+    return w.pick({
+      ar: { title: `طلب تسجيل في دبلوم: ${diploma}`, body: `استُلم طلب تسجيلك في دبلوم «${diploma}» وصدرت فاتورته بمبلغ ${p.total} ${p.currency}. يُفعَّل التسجيل بعد السداد وموافقة الإدارة.` },
+      en: { title: `Diploma request: ${diploma}`, body: `Your request to join the diploma “${diploma}” was received and its invoice of ${p.total} ${p.currency} was issued. It becomes active once paid and approved by the office.` },
+      tr: { title: `Diploma talebi: ${diploma}`, body: `“${diploma}” diplomasına kayıt talebiniz alındı ve ${p.total} ${p.currency} tutarındaki faturası düzenlendi. Ödeme ve yönetim onayından sonra etkinleşir.` },
+    });
+  },
+  'diploma.activated': (p, w) => {
+    const diploma = w.text(p.diplomaName);
+    return w.pick({
+      ar: { title: `تفعّل الدبلوم: ${diploma}`, body: `صار تسجيلك في دبلوم «${diploma}» مفعّلاً؛ دوراته وتقدّمك فيه في صفحة «دبلوماتي».` },
+      en: { title: `Diploma active: ${diploma}`, body: `Your enrollment in the diploma “${diploma}” is active; its courses and your progress are on your “My diplomas” page.` },
+      tr: { title: `Diploma etkin: ${diploma}`, body: `“${diploma}” diplomasındaki kaydınız etkinleşti; kursları ve ilerlemeniz “Diplomalarım” sayfasında.` },
+    });
+  },
+  'diploma.rejected': (p, w) => {
+    const diploma = w.text(p.diplomaName);
+    return w.pick({
+      ar: { title: `رُفض طلب الدبلوم: ${diploma}`, body: `رُفض طلب تسجيلك في دبلوم «${diploma}». سبب الرفض في صفحة «دبلوماتي».` },
+      en: { title: `Diploma request declined: ${diploma}`, body: `Your request to join the diploma “${diploma}” was declined. The reason is on your “My diplomas” page.` },
+      tr: { title: `Diploma talebi reddedildi: ${diploma}`, body: `“${diploma}” diplomasına kayıt talebiniz reddedildi. Gerekçe “Diplomalarım” sayfanızda.` },
+    });
+  },
 
 };
 

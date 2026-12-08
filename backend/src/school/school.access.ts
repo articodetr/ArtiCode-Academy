@@ -3,6 +3,7 @@
 // certificates modules use them without importing SchoolModule).
 import type { Prisma } from '../generated/prisma/client.js';
 import { TEACHER_ROLE_KEY } from '../classes/classes.policy.js';
+import { diplomaError } from '../diplomas/diplomas.errors.js';
 import { TAUGHT_SUBJECT } from './school.policy.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { schoolError } from './school.errors.js';
@@ -28,6 +29,15 @@ export async function assertNotSchoolCourse(db: Db, courseId: string): Promise<v
 /** 409 managed_by_school when the class belongs to the school (its name, state, deletion and enrollments are the school's). */
 export async function assertNotSchoolClass(db: Db, classId: string): Promise<void> {
   if (await isSchoolClass(db, classId)) throw schoolError.managedBySchool('class', classId);
+}
+
+/**
+ * TSK-098: 409 managed_by_diploma when the class is a course class of a diploma batch — its name, state, teacher and
+ * students are the diploma's (the diploma pages, API-391..API-398). Called next to assertNotSchoolClass().
+ */
+export async function assertNotDiplomaClass(db: Db, classId: string): Promise<void> {
+  const link = await db.diplomaBatchClass.findUnique({ where: { classId }, select: { classId: true } });
+  if (link) throw diplomaError.managedByDiploma(classId);
 }
 
 /**

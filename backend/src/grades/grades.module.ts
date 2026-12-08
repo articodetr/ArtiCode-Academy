@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { DiplomasModule } from '../diplomas/diplomas.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { GradeSchemesController } from './grade-schemes.controller.js';
 import { GradeSchemesService } from './grade-schemes.service.js';
@@ -19,7 +20,7 @@ import { MyGradesService } from './my-grades.service.js';
  * or changed, through the NotificationsService of NotificationsModule.
  */
 @Module({
-  imports: [NotificationsModule],
+  imports: [NotificationsModule, DiplomasModule],
   controllers: [GradeSchemesController, GradebookController, MyGradesController],
   providers: [GradeSchemesService, GradebookService, MyGradesService],
   exports: [GradeSchemesService, GradebookService],
