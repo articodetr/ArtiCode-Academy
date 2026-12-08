@@ -203,9 +203,11 @@ describe.skipIf(!available)('TSK-098 schema — the diploma tables (e2e, TEST-40
       }),
     ).toBe(UNIQUE_VIOLATION);
     expect(
-      await sqlState((client) =>
-        client.query(`INSERT INTO certificates (serial, verification_code, student_user_id, snapshot) SELECT 'T402-NONE', 'CDEFGHJKLMNPQRST', id, '{}' FROM users LIMIT 1`),
-      ),
+      // The test's own student: a SELECT from users would insert nothing on an empty CI database.
+      await sqlState(async (client) => {
+        const f = await fixtures(client);
+        await client.query(`INSERT INTO certificates (serial, verification_code, student_user_id, snapshot) VALUES ('T402-NONE', 'CDEFGHJKLMNPQRST', $1, '{}')`, [f.student]);
+      }),
     ).toBe(CHECK_VIOLATION);
   });
 
