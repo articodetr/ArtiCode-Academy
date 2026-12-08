@@ -247,6 +247,13 @@ model User {
   lessonRecitations       LessonRecitation[]       @relation("LessonRecitationStudent")
   reviewedRecitations     LessonRecitation[]       @relation("LessonRecitationReviewer")
 
+  /// TSK-098: diplomas.
+  diplomasCreated            Diploma[]           @relation("DiplomaCreatedBy")
+  diplomaBatchesCreated      DiplomaBatch[]      @relation("DiplomaBatchCreatedBy")
+  diplomaEnrollments         DiplomaEnrollment[] @relation("DiplomaEnrollmentStudent")
+  diplomaEnrollmentsCreated  DiplomaEnrollment[] @relation("DiplomaEnrollmentCreatedBy")
+  diplomaEnrollmentsRejected DiplomaEnrollment[] @relation("DiplomaEnrollmentRejectedBy")
+
   @@index([phone])
   @@index([status])
   @@map("users")
@@ -525,6 +532,9 @@ model Course {
   sectionSubject    SectionSubject?
   mediaFiles        MediaFile[]
 
+  /// TSK-098: the diplomas this course belongs to, and its classes in their batches.
+  diplomaCourses DiplomaCourse[]
+
   @@unique([sortOrder], map: "uq_courses_sort_order")
   @@index([status])
   @@index([levelId])
@@ -674,6 +684,9 @@ model Class {
   schoolYears     SchoolYearClass[]
 
   /// MOD-21: the target of the composite FK that keeps section_subjects.course_id equal to its class's course.
+  /// TSK-098: set (one row, `class_id` is unique) when this is a diploma batch's class of one course.
+  diplomaBatchClasses DiplomaBatchClass[]
+
   @@unique([id, courseId], map: "uq_classes_id_course")
   @@index([courseId])
   @@index([status])
@@ -1306,41 +1319,46 @@ model NumberSequence {
 }
 
 model Certificate {
-  id               String            @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  id                  String            @id @default(dbgenerated("uuidv7()")) @db.Uuid
   /// `PREFIX-YYYY-NNNNN` (D-R53).
-  serial           String            @unique @db.VarChar(32)
+  serial              String            @unique @db.VarChar(32)
   /// Random base32 code for the public verification (D-R56).
-  verificationCode String            @unique @map("verification_code") @db.VarChar(32)
-  enrollmentId     String            @map("enrollment_id") @db.Uuid
-  classId          String            @map("class_id") @db.Uuid
-  courseId         String            @map("course_id") @db.Uuid
-  studentUserId    String            @map("student_user_id") @db.Uuid
-  status           CertificateStatus @default(issued)
+  verificationCode    String            @unique @map("verification_code") @db.VarChar(32)
+  /// A course certificate names its enrollment, class and course; a diploma certificate (TSK-098, D-R234) names
+  /// its diploma enrollment instead — exactly one of the two (CHECK in SQL).
+  enrollmentId        String?           @map("enrollment_id") @db.Uuid
+  classId             String?           @map("class_id") @db.Uuid
+  courseId            String?           @map("course_id") @db.Uuid
+  diplomaEnrollmentId String?           @map("diploma_enrollment_id") @db.Uuid
+  studentUserId       String            @map("student_user_id") @db.Uuid
+  status              CertificateStatus @default(issued)
   /// The final grade at issuance: 0..100 (CHECK in SQL); null for an automatic course-completion certificate (CH-0363).
-  percent          Decimal?          @db.Decimal(5, 2)
+  percent             Decimal?          @db.Decimal(5, 2)
   /// The band's label at issuance; `ar` is required (CHECK in SQL); null exactly when `percent` is.
-  bandLabel        Json?             @map("band_label")
-  bandLetter       String?           @map("band_letter") @db.VarChar(4)
+  bandLabel           Json?             @map("band_label")
+  bandLetter          String?           @map("band_letter") @db.VarChar(4)
   /// Student, course, class, academy and dates at issuance — what is printed (D-R50).
-  snapshot         Json
-  issuedAt         DateTime          @default(now()) @map("issued_at") @db.Timestamptz(6)
-  issuedById       String?           @map("issued_by") @db.Uuid
-  revokedAt        DateTime?         @map("revoked_at") @db.Timestamptz(6)
-  revokedById      String?           @map("revoked_by") @db.Uuid
-  revokeReason     String?           @map("revoke_reason")
-  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt        DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  snapshot            Json
+  issuedAt            DateTime          @default(now()) @map("issued_at") @db.Timestamptz(6)
+  issuedById          String?           @map("issued_by") @db.Uuid
+  revokedAt           DateTime?         @map("revoked_at") @db.Timestamptz(6)
+  revokedById         String?           @map("revoked_by") @db.Uuid
+  revokeReason        String?           @map("revoke_reason")
+  createdAt           DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
-  class      Class      @relation(fields: [classId], references: [id], onDelete: Restrict)
-  course     Course     @relation(fields: [courseId], references: [id], onDelete: Restrict)
-  student    User       @relation("CertificateStudent", fields: [studentUserId], references: [id], onDelete: Restrict)
-  issuedBy   User?      @relation("CertificateIssuedBy", fields: [issuedById], references: [id], onDelete: SetNull)
-  revokedBy  User?      @relation("CertificateRevokedBy", fields: [revokedById], references: [id], onDelete: SetNull)
+  enrollment        Enrollment?        @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+  class             Class?             @relation(fields: [classId], references: [id], onDelete: Restrict)
+  course            Course?            @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  diplomaEnrollment DiplomaEnrollment? @relation(fields: [diplomaEnrollmentId], references: [id], onDelete: Restrict)
+  student           User               @relation("CertificateStudent", fields: [studentUserId], references: [id], onDelete: Restrict)
+  issuedBy          User?              @relation("CertificateIssuedBy", fields: [issuedById], references: [id], onDelete: SetNull)
+  revokedBy         User?              @relation("CertificateRevokedBy", fields: [revokedById], references: [id], onDelete: SetNull)
 
   @@index([enrollmentId])
   @@index([classId])
   @@index([courseId])
+  @@index([diplomaEnrollmentId])
   @@index([studentUserId])
   @@index([status, issuedAt])
   @@index([issuedById])
@@ -1408,6 +1426,9 @@ model FeePlan {
   createdBy     User?         @relation("FeePlanCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   invoices      Invoice[]
 
+  /// TSK-098 (D-R228): the diplomas this plan prices.
+  pricedDiplomas Diploma[]
+
   @@index([courseId])
   @@index([classId])
   @@index([createdById])
@@ -1453,6 +1474,9 @@ model Invoice {
   payments           Payment[]
   /// TSK-097: the waiting school membership this invoice prices.
   sectionMemberships SectionStudent[]
+
+  /// TSK-098: the diploma enrollment requests this invoice was issued for.
+  diplomaEnrollments DiplomaEnrollment[]
 
   @@index([studentUserId])
   @@index([enrollmentId])
@@ -2518,4 +2542,154 @@ model SchoolYearClass {
   @@id([closingId, sectionSubjectId])
   @@index([sectionSubjectId])
   @@map("school_year_classes")
+}
+
+// TSK-098 — diplomas (roadmap §4x, D-R226..D-R237): a diploma = several courses in order; a batch of a diploma owns
+// one hidden class per course; a diploma enrollment opens those classes once paid and approved, and a diploma
+// certificate is issued when every course has a passing final grade.
+
+enum DiplomaStatus {
+  draft
+  published
+  archived
+
+  @@map("diploma_status")
+}
+
+enum DiplomaEnrollmentStatus {
+  /// Requested; a paid diploma waits here with its invoice until the office approves (D-R231).
+  pending
+  active
+  /// Every course passed — the diploma certificate is issued (D-R234).
+  completed
+  withdrawn
+  /// A request rejected or cancelled before it was ever active.
+  cancelled
+
+  @@map("diploma_enrollment_status")
+}
+
+model Diploma {
+  id                  String        @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  /// `DIP-nnnnn`, generated by the server from `number_sequences`.
+  code                String        @unique @db.VarChar(32)
+  /// Localized text `{ ar, en?, tr? }` (D1); `ar` is required (CHECK in SQL).
+  name                Json
+  description         Json?
+  coverImageUrl       String?       @map("cover_image_url")
+  /// D-R229: true = one course at a time, in order; false = every course opens at once.
+  sequential          Boolean       @default(false)
+  /// D-R228: one price for the whole diploma; null = free.
+  enrollmentFeePlanId String?       @map("enrollment_fee_plan_id") @db.Uuid
+  status              DiplomaStatus @default(draft)
+  createdById         String?       @map("created_by") @db.Uuid
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  enrollmentFeePlan FeePlan?        @relation(fields: [enrollmentFeePlanId], references: [id], onDelete: Restrict)
+  createdBy         User?           @relation("DiplomaCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  courses           DiplomaCourse[]
+  batches           DiplomaBatch[]
+
+  @@index([status])
+  @@index([enrollmentFeePlanId])
+  @@index([createdById])
+  @@map("diplomas")
+}
+
+model DiplomaCourse {
+  diplomaId String @map("diploma_id") @db.Uuid
+  courseId  String @map("course_id") @db.Uuid
+  /// 1..n; unique per diploma but DEFERRABLE (SQL) so a reorder swaps places in one transaction (ADR-046).
+  position  Int    @db.SmallInt
+
+  diploma      Diploma             @relation(fields: [diplomaId], references: [id], onDelete: Cascade)
+  course       Course              @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  /// D-R237: a course a batch used cannot leave the diploma (the batch classes reference this row).
+  batchClasses DiplomaBatchClass[]
+
+  @@id([diplomaId, courseId])
+  @@unique([diplomaId, position], map: "uq_diploma_courses_position")
+  @@index([courseId])
+  @@map("diploma_courses")
+}
+
+model DiplomaBatch {
+  id          String      @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  diplomaId   String      @map("diploma_id") @db.Uuid
+  code        String      @unique @db.VarChar(32)
+  name        String      @db.VarChar(120)
+  startsOn    DateTime    @map("starts_on") @db.Date
+  /// Seats; null = no limit.
+  capacity    Int?
+  status      ClassStatus @default(planned)
+  createdById String?     @map("created_by") @db.Uuid
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  diploma     Diploma             @relation(fields: [diplomaId], references: [id], onDelete: Restrict)
+  createdBy   User?               @relation("DiplomaBatchCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  classes     DiplomaBatchClass[]
+  enrollments DiplomaEnrollment[]
+
+  @@unique([id, diplomaId], map: "uq_diploma_batches_id_diploma")
+  @@index([diplomaId])
+  @@index([status])
+  @@index([createdById])
+  @@map("diploma_batches")
+}
+
+model DiplomaBatchClass {
+  batchId   String @map("batch_id") @db.Uuid
+  diplomaId String @map("diploma_id") @db.Uuid
+  courseId  String @map("course_id") @db.Uuid
+  classId   String @unique @map("class_id") @db.Uuid
+
+  /// The composite keys keep the batch, its diploma, the diploma's course and that course's class consistent.
+  batch         DiplomaBatch  @relation(fields: [batchId, diplomaId], references: [id, diplomaId], onDelete: Restrict)
+  diplomaCourse DiplomaCourse @relation(fields: [diplomaId, courseId], references: [diplomaId, courseId], onDelete: Restrict)
+  class         Class         @relation(fields: [classId, courseId], references: [id, courseId], onDelete: Restrict)
+
+  @@id([batchId, courseId])
+  @@index([diplomaId, courseId])
+  @@index([classId, courseId])
+  @@map("diploma_batch_classes")
+}
+
+model DiplomaEnrollment {
+  id               String                  @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  batchId          String                  @map("batch_id") @db.Uuid
+  /// The batch's diploma — kept here for the one-open-enrollment-per-diploma rule (D-R237, partial unique in SQL).
+  diplomaId        String                  @map("diploma_id") @db.Uuid
+  studentUserId    String                  @map("student_user_id") @db.Uuid
+  status           DiplomaEnrollmentStatus
+  requestedAt      DateTime                @default(now()) @map("requested_at") @db.Timestamptz(6)
+  activatedAt      DateTime?               @map("activated_at") @db.Timestamptz(6)
+  completedAt      DateTime?               @map("completed_at") @db.Timestamptz(6)
+  withdrawnAt      DateTime?               @map("withdrawn_at") @db.Timestamptz(6)
+  withdrawalReason String?                 @map("withdrawal_reason")
+  rejectedAt       DateTime?               @map("rejected_at") @db.Timestamptz(6)
+  rejectedById     String?                 @map("rejected_by") @db.Uuid
+  rejectionReason  String?                 @map("rejection_reason")
+  /// D-R228: the invoice of a paid diploma's request.
+  invoiceId        String?                 @map("invoice_id") @db.Uuid
+  createdById      String?                 @map("created_by") @db.Uuid
+  createdAt        DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  batch        DiplomaBatch  @relation(fields: [batchId, diplomaId], references: [id, diplomaId], onDelete: Restrict)
+  student      User          @relation("DiplomaEnrollmentStudent", fields: [studentUserId], references: [id], onDelete: Restrict)
+  rejectedBy   User?         @relation("DiplomaEnrollmentRejectedBy", fields: [rejectedById], references: [id], onDelete: SetNull)
+  createdBy    User?         @relation("DiplomaEnrollmentCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  invoice      Invoice?      @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  certificates Certificate[]
+
+  @@index([batchId, diplomaId])
+  @@index([diplomaId])
+  @@index([studentUserId])
+  @@index([status])
+  @@index([invoiceId])
+  @@index([rejectedById])
+  @@index([createdById])
+  @@map("diploma_enrollments")
 }

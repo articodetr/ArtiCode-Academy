@@ -281,6 +281,7 @@ describe.skipIf(!available)('database schema — MOD-10 certificates (e2e, TEST-
       { table_name: 'certificates', conname: 'ck_certificates_revocation', contype: 'c' },
       { table_name: 'certificates', conname: 'ck_certificates_serial_trimmed', contype: 'c' },
       { table_name: 'certificates', conname: 'ck_certificates_snapshot_object', contype: 'c' },
+      { table_name: 'certificates', conname: 'ck_certificates_subject', contype: 'c' },
       { table_name: 'certificates', conname: 'ck_certificates_verification_code_format', contype: 'c' },
       { table_name: 'number_sequences', conname: 'ck_number_sequences_key_trimmed', contype: 'c' },
       { table_name: 'number_sequences', conname: 'ck_number_sequences_last_value_non_negative', contype: 'c' },
@@ -321,7 +322,7 @@ describe.skipIf(!available)('database schema — MOD-10 certificates (e2e, TEST-
         });
         expect(row).toMatchObject({ status: 'issued', bandLetter: 'B', issuedById: null, revokedAt: null, revokeReason: null });
         expect(row.percent!.toString()).toBe('86.4');
-        expect(row.enrollment.id).toBe(enrolled.id);
+        expect(row.enrollment?.id).toBe(enrolled.id);
         throw marker;
       }),
     ).rejects.toBe(marker);
