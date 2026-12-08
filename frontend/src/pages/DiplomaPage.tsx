@@ -5,7 +5,7 @@ import { ArrowLeftOutlined, ArrowRightOutlined, DeleteOutlined, EditOutlined } f
 import { Alert, App, Button, Card, Descriptions, Skeleton, Space, Tabs, Tag, Typography } from 'antd'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { changeDiplomaStatus, deleteDiploma, getDiploma } from '../api/diplomas'
 import type { DiplomaAction, DiplomaDetail } from '../api/diplomas'
 import { useAuth } from '../auth/auth-context'
@@ -28,6 +28,10 @@ export function DiplomaPage() {
   const { message, modal } = App.useApp()
   const { hasPermission } = useAuth()
   const [version, setVersion] = useState(0)
+  // The open tab lives in the address: a re-read after a write shows the skeleton and remounts the tabs, which would
+  // otherwise fall back to the first one.
+  const [params, setParams] = useSearchParams()
+  const tab = params.get('tab') ?? 'courses'
   const [editing, setEditing] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const loaded = useLoad<DiplomaDetail>(`diplomas:one:${diplomaId}:${version}`, true, (signal) => getDiploma(diplomaId, signal))
@@ -136,6 +140,8 @@ export function DiplomaPage() {
         </Descriptions>
       </Card>
       <Tabs
+        activeKey={tab}
+        onChange={(key) => setParams(key === 'courses' ? {} : { tab: key }, { replace: true })}
         items={[
           { key: 'courses', label: t('diplomas.tabs.courses'), children: <DiplomaCoursesPanel key={diploma.updatedAt} diploma={diploma} editable={manages} onSaved={reload} /> },
           { key: 'batches', label: t('diplomas.tabs.batches'), children: <DiplomaBatchesPanel diploma={diploma} editable={hasPermission(DIPLOMA_KEYS.batches)} onChanged={reload} /> },

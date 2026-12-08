@@ -67,7 +67,7 @@ export function DiplomaBatchesPanel({ diploma, editable, onChanged }: Props) {
       {diploma.batches.length === 0 ? (
         <Empty description={t('diplomas.batches.empty')} />
       ) : (
-        <Space direction="vertical" size={16} style={{ width: '100%' }}>
+        <Space orientation="vertical" size={16} style={{ width: '100%' }}>
           {diploma.batches.map((batch) => (
             <Card
               key={batch.id}

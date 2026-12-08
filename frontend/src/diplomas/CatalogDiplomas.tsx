@@ -58,7 +58,7 @@ export function CatalogDiplomas() {
           return (
             <Col key={diploma.id} xs={24} md={12} xl={8}>
               <Card data-testid={`catalog-diploma-${diploma.id}`} cover={cover ? <img src={cover} alt="" style={{ aspectRatio: '16 / 7', objectFit: 'cover' }} /> : undefined}>
-                <Space direction="vertical" size={8} style={{ width: '100%' }}>
+                <Space orientation="vertical" size={8} style={{ width: '100%' }}>
                   <Typography.Title level={5} style={{ margin: 0 }}>
                     {localizedLabel(diploma.name, language)}
                   </Typography.Title>
@@ -114,7 +114,7 @@ export function CatalogDiplomas() {
                                 : []
                             }
                           >
-                            <Space direction="vertical" size={0}>
+                            <Space orientation="vertical" size={0}>
                               <span>{batch.name}</span>
                               <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                                 {t('diplomas.batches.startsOn', { date: formatDay(batch.startsOn, language) })}

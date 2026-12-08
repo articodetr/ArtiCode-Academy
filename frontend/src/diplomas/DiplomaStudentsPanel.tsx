@@ -97,7 +97,7 @@ export function DiplomaStudentsPanel({ diploma, editable, onChanged }: Props) {
             title: t('diplomas.students.payment'),
             render: (_, row) =>
               row.invoice ? (
-                <Space direction="vertical" size={0}>
+                <Space orientation="vertical" size={0}>
                   <span>{t(`diplomas.students.paymentState.${row.invoice.paymentState}`)}</span>
                   <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                     <bdi>{`${money(row.invoice.paid, row.invoice.currency, language)} / ${money(row.invoice.total, row.invoice.currency, language)}`}</bdi>

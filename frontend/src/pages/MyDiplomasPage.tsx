@@ -71,7 +71,7 @@ export function MyDiplomasPage() {
           </Empty>
         </Card>
       ) : (
-        <Space direction="vertical" size={16} style={{ width: '100%' }}>
+        <Space orientation="vertical" size={16} style={{ width: '100%' }}>
           {data.items.map((item) => (
             <DiplomaCard key={item.id} item={item} readOnly={readOnly} onChanged={loaded.retry} language={language} />
           ))}
@@ -168,7 +168,7 @@ function DiplomaCard({ item, readOnly, onChanged, language }: { item: DiplomaSta
           <Typography.Text type="secondary">{t('diplomas.mine.progress', { passed: item.passed, total })}</Typography.Text>
         </Col>
         <Col>
-          <Space direction="vertical" size={0} align="center">
+          <Space orientation="vertical" size={0} align="center">
             <Typography.Text type="secondary">{t('diplomas.mine.average')}</Typography.Text>
             <Typography.Title level={4} style={{ margin: 0 }}>
               <bdi dir="ltr">{percentText(item.average)}</bdi>
@@ -205,7 +205,7 @@ function DiplomaCard({ item, readOnly, onChanged, language }: { item: DiplomaSta
                   </Space>
                 }
                 description={
-                  <Space wrap split="·">
+                  <Space wrap separator="·">
                     {course.percent !== null ? (
                       <span>
                         <bdi dir="ltr">{percentText(course.percent)}</bdi>

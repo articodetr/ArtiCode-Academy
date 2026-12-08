@@ -67,7 +67,7 @@ export function DiplomasPage() {
               key: 'name',
               title: t('diplomas.columns.name'),
               render: (_, row) => (
-                <Space direction="vertical" size={0}>
+                <Space orientation="vertical" size={0}>
                   <a
                     href={`/diplomas/${row.id}`}
                     onClick={(event) => {

@@ -35,7 +35,8 @@ export function DiplomaCoursesPanel({ diploma, editable, onSaved }: Props) {
     () => new Map(diploma.courses.map((course) => [course.id, { id: course.id, code: course.code, name: course.name, lessonCount: course.lessonCount }])),
   )
   const [ids, setIds] = useState<string[]>(stored)
-  const [picked, setPicked] = useState<string | undefined>(undefined)
+  // RemoteSelect keeps the label of what was chosen, so the picker is mounted afresh after each pick: it empties again.
+  const [pickerKey, setPickerKey] = useState(0)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const dirty = !sameOrder(ids, stored)
@@ -61,13 +62,14 @@ export function DiplomaCoursesPanel({ diploma, editable, onSaved }: Props) {
       {editable ? (
         <Space.Compact style={{ width: '100%', maxWidth: 520, marginBottom: 12 }}>
           <CoursePicker
+            key={pickerKey}
             status="published"
-            value={picked}
+            value={undefined}
             placeholder={t('diplomas.courses.add')}
             aria-label={t('diplomas.courses.add')}
             style={{ flex: 1 }}
             onChange={(value, item) => {
-              setPicked(undefined)
+              setPickerKey((current) => current + 1)
               if (!value || !item || ids.includes(value)) return
               setKnown((current) => new Map(current).set(value, { id: value, code: item.code, name: item.name, lessonCount: null }))
               setIds((current) => [...current, value])

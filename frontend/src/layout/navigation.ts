@@ -11,6 +11,7 @@ import {
   CalendarOutlined,
   CreditCardOutlined,
   DashboardOutlined,
+  DeploymentUnitOutlined,
   EnvironmentOutlined,
   FileDoneOutlined,
   FileTextOutlined,
@@ -165,8 +166,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'catalog', path: '/catalog', labelKey: 'nav.catalog', icon: createElement(CompassOutlined), roleKeys: ['student', 'guardian'], module: 'MOD-19' },
   // TSK-098 (roadmap §4x): «الدبلومات» for the office — any of the three keys its tabs act with (diplomas, batches,
   // students); «دبلوماتي» for the learners by the server role keys, like «دوراتي».
-  { key: 'diplomas', path: '/diplomas', labelKey: 'nav.diplomas', icon: createElement(TrophyOutlined), permissions: ['courses.manage', 'classes.manage', 'enrollments.manage'], module: 'TSK-098' },
-  { key: 'myDiplomas', path: '/my-diplomas', labelKey: 'nav.myDiplomas', icon: createElement(TrophyOutlined), roleKeys: ['student', 'guardian'], module: 'TSK-098' },
+  { key: 'diplomas', path: '/diplomas', labelKey: 'nav.diplomas', icon: createElement(DeploymentUnitOutlined), permissions: ['courses.manage', 'classes.manage', 'enrollments.manage'], module: 'TSK-098' },
+  { key: 'myDiplomas', path: '/my-diplomas', labelKey: 'nav.myDiplomas', icon: createElement(DeploymentUnitOutlined), roleKeys: ['student', 'guardian'], module: 'TSK-098' },
   // MOD-19: the office's requests (API-224/225) — the one key every read requires; teachers hold it not (seed).
   { key: 'enrollmentRequests', path: '/enrollment-requests', labelKey: 'nav.enrollmentRequests', icon: createElement(SolutionOutlined), permissions: ['enrollments.manage'], module: 'MOD-19' },
   // MOD-07 (J-F05): the schedule API is real — «my schedule» needs `schedule.read` (every seeded role holds it) and the

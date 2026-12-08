@@ -64,5 +64,7 @@ describe('the office’s diploma pages (TSK-098)', () => {
     fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'المقاعد ممتلئة' } })
     fireEvent.click(within(dialog).getByText(ar.diplomas.students.reject).closest('button')!)
     await waitFor(() => expect(posts).toEqual([{ url: `/api/diploma-enrollments/${ENROLLMENT_ID}/status`, body: { action: 'reject', reason: 'المقاعد ممتلئة' } }]))
+    // The page re-reads the diploma after the write and stays on the students tab (the tab lives in ?tab=).
+    expect(await screen.findByText(ar.diplomas.students.status.cancelled)).toBeInTheDocument()
   })
 })
