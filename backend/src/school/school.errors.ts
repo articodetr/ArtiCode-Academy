@@ -30,6 +30,19 @@
 //                                     not through the course, class or enrollment routes ({ entity, id })
 //   nothing_to_update           400 — PATCH body without any field
 //   cursor_invalid              400 — the list cursor does not belong to this list
+//   TSK-097 — the school year (roadmap §4w):
+//   year_name_taken             409 — the section already closed a year with this name ({ name })
+//   section_without_subjects    409 — a section without any subject has no year to close ({ sectionId })
+//   next_section_missing        422 — the next grade has no active section with this section's name; create it first
+//                                     ({ gradeId, sectionName })
+//   last_grade                  422 — a student of the last grade has no next grade to be promoted to ({ gradeId })
+//   membership_not_found        404 — no waiting membership with this id ({ membershipId })
+//   membership_not_waiting      409 — the membership is already active or has ended ({ membershipId })
+//   payment_required            409 — the promotion's invoice still has a balance; record the payment first
+//                                     ({ invoiceId, paymentState, total, paid, balance })
+//   fee_plan_not_found          404 — no fee plan with this id ({ feePlanId })
+//   fee_plan_inactive           409 — a deactivated fee plan prices no grade ({ feePlanId })
+//   student_not_found           404 — no student whose transcript the caller may read ({ studentId })
 import { HttpException, HttpStatus } from '@nestjs/common';
 import { STATUS_CODES } from 'node:http';
 import type { SectionSubjectRecords } from './school.policy.js';
@@ -54,6 +67,16 @@ export const SCHOOL_ERROR_CODES = [
   'managed_by_school',
   'nothing_to_update',
   'cursor_invalid',
+  'year_name_taken',
+  'section_without_subjects',
+  'next_section_missing',
+  'last_grade',
+  'membership_not_found',
+  'membership_not_waiting',
+  'payment_required',
+  'fee_plan_not_found',
+  'fee_plan_inactive',
+  'student_not_found',
 ] as const;
 
 export type SchoolErrorCode = (typeof SCHOOL_ERROR_CODES)[number];
@@ -118,4 +141,26 @@ export const schoolError = {
     new SchoolHttpException(HttpStatus.CONFLICT, 'managed_by_school', `This ${entity} teaches a subject of a school section; change it from the school pages`, { entity, id }),
   nothingToUpdate: () => new SchoolHttpException(HttpStatus.BAD_REQUEST, 'nothing_to_update', 'The request body contains no field to update'),
   cursorInvalid: () => new SchoolHttpException(HttpStatus.BAD_REQUEST, 'cursor_invalid', 'The cursor is invalid for this list; restart from the first page'),
+  yearNameTaken: (name: string) =>
+    new SchoolHttpException(HttpStatus.CONFLICT, 'year_name_taken', 'This section already closed a year with this name', { name }),
+  sectionWithoutSubjects: (sectionId: string) =>
+    new SchoolHttpException(HttpStatus.CONFLICT, 'section_without_subjects', 'A section without subjects has no year to close', { sectionId }),
+  nextSectionMissing: (gradeId: string, sectionName: string) =>
+    new SchoolHttpException(HttpStatus.UNPROCESSABLE_ENTITY, 'next_section_missing', 'The next grade has no active section with this name; create it first', {
+      gradeId,
+      sectionName,
+    }),
+  lastGrade: (gradeId: string) =>
+    new SchoolHttpException(HttpStatus.UNPROCESSABLE_ENTITY, 'last_grade', 'This is the last grade; there is no next grade to promote to', { gradeId }),
+  membershipNotFound: (membershipId: string) =>
+    new SchoolHttpException(HttpStatus.NOT_FOUND, 'membership_not_found', 'No waiting membership with this id', { membershipId }),
+  membershipNotWaiting: (membershipId: string) =>
+    new SchoolHttpException(HttpStatus.CONFLICT, 'membership_not_waiting', 'This membership is not waiting for activation', { membershipId }),
+  paymentRequired: (details: { invoiceId: string; paymentState: string; total: string; paid: string; balance: string }) =>
+    new SchoolHttpException(HttpStatus.CONFLICT, 'payment_required', 'The promotion invoice still has a balance; record the payment first', { ...details }),
+  feePlanNotFound: (feePlanId: string) => new SchoolHttpException(HttpStatus.NOT_FOUND, 'fee_plan_not_found', 'No fee plan with this id', { feePlanId }),
+  feePlanInactive: (feePlanId: string) =>
+    new SchoolHttpException(HttpStatus.CONFLICT, 'fee_plan_inactive', 'A deactivated fee plan prices no grade', { feePlanId }),
+  studentNotFound: (studentId: string) =>
+    new SchoolHttpException(HttpStatus.NOT_FOUND, 'student_not_found', 'No student whose transcript you may read', { studentId }),
 };

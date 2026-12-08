@@ -37,6 +37,7 @@ const GRADE_SELECT = {
   description: true,
   sortOrder: true,
   isActive: true,
+  feePlanId: true,
   createdAt: true,
   updatedAt: true,
   _count: { select: { sections: true } },
@@ -171,7 +172,7 @@ export class SchoolStructureService {
   }
 
   async updateGrade(id: string, input: UpdateSchoolGradeDto, caller: AuthPrincipal, ctx: RequestContext): Promise<SchoolGradeDto> {
-    if (input.name === undefined && input.description === undefined && input.isActive === undefined) throw schoolError.nothingToUpdate();
+    if (input.name === undefined && input.description === undefined && input.isActive === undefined && input.feePlanId === undefined) throw schoolError.nothingToUpdate();
     const name = input.name === undefined ? undefined : toLocalizedText(input.name);
     const description = input.description === undefined ? undefined : input.description === null ? null : toLocalizedText(input.description);
     try {
@@ -179,7 +180,7 @@ export class SchoolStructureService {
         if (name !== undefined) await lockSchoolNames(tx);
         const grade = await lockGrade(tx, id);
         if (!grade) throw schoolError.gradeNotFound(id);
-        const current = await tx.schoolGrade.findUniqueOrThrow({ where: { id }, select: { description: true } });
+        const current = await tx.schoolGrade.findUniqueOrThrow({ where: { id }, select: { description: true, feePlanId: true } });
         const data: Prisma.SchoolGradeUpdateInput = {};
         const fields: string[] = [];
         if (name !== undefined && !sameLocalizedText(grade.name, name)) {
@@ -193,6 +194,16 @@ export class SchoolStructureService {
         if (input.isActive !== undefined && input.isActive !== grade.isActive) {
           data.isActive = input.isActive;
           fields.push('isActive');
+        }
+        if (input.feePlanId !== undefined && input.feePlanId !== current.feePlanId) {
+          if (input.feePlanId !== null) {
+            // FOR KEY SHARE: the plan cannot be deleted while it is being linked.
+            const plans = await tx.$queryRaw<{ is_active: boolean }[]>`SELECT is_active FROM fee_plans WHERE id = ${input.feePlanId}::uuid FOR KEY SHARE`;
+            if (!plans[0]) throw schoolError.feePlanNotFound(input.feePlanId);
+            if (!plans[0].is_active) throw schoolError.feePlanInactive(input.feePlanId);
+          }
+          data.feePlan = input.feePlanId === null ? { disconnect: true } : { connect: { id: input.feePlanId } };
+          fields.push('feePlanId');
         }
         if (fields.length === 0) return;
         const sections = fields.includes('isActive') ? await lockSectionsOfGrade(tx, { ...grade, isActive: input.isActive! }) : [];
@@ -380,6 +391,7 @@ export class SchoolStructureService {
       description: optionalText(row.description),
       sortOrder: row.sortOrder,
       isActive: row.isActive,
+      feePlanId: row.feePlanId,
       counts: {
         sections: row._count.sections,
         students: members.filter((member) => member.section.gradeId === row.id).length,

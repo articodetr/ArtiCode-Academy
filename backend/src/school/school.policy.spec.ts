@@ -71,7 +71,8 @@ describe('keeping the school apart from the courses (TEST-360)', () => {
   });
 
   it('opens a hidden course to the teachers of its class alone', () => {
-    const open = { OR: [{ sectionSubjects: { none: {} } }, { sectionSubjects: { some: { isActive: true, section: { isActive: true, grade: { isActive: true } } } } }] };
+    // TSK-097: a class of a closed school year is the school's too (it left its section subject).
+    const open = { OR: [{ sectionSubjects: { none: {} }, schoolYears: { none: {} } }, { sectionSubjects: { some: { isActive: true, section: { isActive: true, grade: { isActive: true } } } } }] };
     expect(taughtClassWhere('u1')).toEqual({ AND: [{ teachers: { some: { teacherUserId: 'u1' } } }, open] });
     expect(teachingRowWhere('u1')).toEqual({ teacherUserId: 'u1', class: open });
     const teacher = { teachers: { some: { teacherUserId: 'u1', teacher: { roles: { some: { role: { key: 'teacher' } } } } } } };

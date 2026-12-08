@@ -118,6 +118,13 @@ export interface NotificationEventParams {
   'recitation.reviewed': { recitationId: string; classId: string; lessonTitle: LocalizedText };
   /** TSK-094: the teacher returned the recitation to be recorded again — never the comment. */
   'recitation.returned': { recitationId: string; classId: string; lessonTitle: LocalizedText };
+  /**
+   * TSK-097 (D-R225): the year closed and the student moved up — waiting for the office to activate them. The
+   * amount due (the grade's fee plan) rides in the in-app body only; `total` is null for a free grade.
+   */
+  'school.promoted': { gradeName: LocalizedText; sectionName: LocalizedText; total: string | null; currency: string | null };
+  /** TSK-097: the office activated the waiting student — the new grade's subjects now show in «My School». */
+  'school.activated': { gradeName: LocalizedText; sectionName: LocalizedText };
 }
 
 export type NotificationEventKey = keyof NotificationEventParams;
@@ -165,6 +172,8 @@ export const NOTIFICATION_EVENTS = {
   'recitation.submitted': { category: 'lessons', scope: 'teacher', link: NOTIFICATION_LINKS.recitations },
   'recitation.reviewed': { category: 'lessons', scope: 'student', link: NOTIFICATION_LINKS.myRecitations },
   'recitation.returned': { category: 'lessons', scope: 'student', link: NOTIFICATION_LINKS.myRecitations },
+  'school.promoted': { category: 'enrollments', scope: 'student', link: NOTIFICATION_LINKS.mySchool },
+  'school.activated': { category: 'enrollments', scope: 'student', link: NOTIFICATION_LINKS.mySchool },
 } as const satisfies Record<NotificationEventKey, EventDefinition>;
 
 export const NOTIFICATION_EVENT_KEYS = Object.keys(NOTIFICATION_EVENTS) as NotificationEventKey[];

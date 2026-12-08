@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { schoolTeacherWhere } from './school.access.js';
 import { TAUGHT_SUBJECT } from './school.policy.js';
 import type { MySchoolDto, MySchoolStudentDto, MySchoolSubjectDto, TeachingSubjectListDto } from './school.dto.js';
+import { invoiceState } from './school-years.service.js';
 import { compareSectionSubjects, readSectionSubjects, SECTION_SUBJECT_SELECT, text, toSubjectRef } from './school.read.js';
 
 /**
@@ -33,16 +34,34 @@ export class MySchoolService {
     if (!student) return { students, student: null, section: null, subjects: [] };
     const membership = await db.sectionStudent.findFirst({
       where: { studentUserId: student.id, leftAt: null },
-      select: { joinedAt: true, section: { select: { id: true, name: true, isActive: true, grade: { select: { name: true, isActive: true } } } } },
+      select: {
+        joinedAt: true,
+        status: true,
+        invoice: { select: { id: true, number: true, status: true, totalAmount: true, paidAmount: true, currency: true } },
+        section: { select: { id: true, name: true, isActive: true, grade: { select: { name: true, isActive: true } } } },
+      },
     });
     if (!membership) return { students, student, section: null, subjects: [] };
     const { section } = membership;
     const isActive = section.isActive && section.grade.isActive;
+    // TSK-097 (D-R225): a waiting student sees the notice and what they owe, nothing of the new grade.
+    const waiting = membership.status === 'waiting';
+    const invoice = waiting && membership.invoice ? invoiceState(membership.invoice) : null;
     return {
       students,
       student,
-      section: { id: section.id, name: text(section.name), gradeName: text(section.grade.name), isActive, joinedAt: membership.joinedAt.toISOString() },
-      subjects: isActive ? await this.subjectsOf(section.id, student.id) : [],
+      section: {
+        id: section.id,
+        name: text(section.name),
+        gradeName: text(section.grade.name),
+        isActive,
+        joinedAt: membership.joinedAt.toISOString(),
+        status: membership.status,
+        payment: invoice
+          ? { number: invoice.number, paymentState: invoice.paymentState, total: invoice.total, paid: invoice.paid, balance: invoice.balance, currency: invoice.currency }
+          : null,
+      },
+      subjects: isActive && !waiting ? await this.subjectsOf(section.id, student.id) : [],
     };
   }
 

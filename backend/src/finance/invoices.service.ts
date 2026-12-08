@@ -611,11 +611,12 @@ export class InvoicesService {
    * today in the academy zone, no discount) and issued at once with the next
    * `INV-YYYY-NNNNN` as API-149 `issue` does. `issued_by` is the caller —
    * the student for a self-service request (D-R125). The caller checked the
-   * plan is active and fits the course (`coursePlanUsable()`).
+   * plan is active and fits the course (`coursePlanUsable()`). TSK-097 calls it without an enrollment for the
+   * promotion into a school grade (the waiting membership points to the invoice — `section_students.invoice_id`).
    */
   async issueForRequest(
     tx: Tx,
-    input: { studentId: string; enrollmentId: string; feePlanId: string; callerId: string; now: Date },
+    input: { studentId: string; enrollmentId: string | null; feePlanId: string; callerId: string; now: Date },
   ): Promise<{ invoiceId: string; number: string; total: string; currency: string; firstDueOn: string | null }> {
     const plan = await tx.feePlan.findUnique({ where: { id: input.feePlanId }, select: { lines: true, installments: true } });
     if (!plan) throw financeError.feePlanNotFound(input.feePlanId);
