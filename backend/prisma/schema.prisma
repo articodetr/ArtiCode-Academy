@@ -236,6 +236,9 @@ model User {
   sectionStudentsAdded    SectionStudent[]         @relation("SectionStudentAddedBy")
   sectionStudentsEnded    SectionStudent[]         @relation("SectionStudentEndedBy")
   sectionSubjectsCreated  SectionSubject[]         @relation("SectionSubjectCreatedBy")
+  /// TSK-097: the school years this user closed and the year records of this student.
+  schoolYearsClosed       SchoolYearClosing[]      @relation("SchoolYearClosedBy")
+  schoolYearRecords       SchoolYearRecord[]       @relation("SchoolYearRecordStudent")
   /// MOD-22: the library books they added and the ones they published.
   libraryBooksCreated     LibraryBook[]            @relation("LibraryBookCreatedBy")
   libraryBooksPublished   LibraryBook[]            @relation("LibraryBookPublishedBy")
@@ -667,6 +670,8 @@ model Class {
   sectionSubjects SectionSubject[]
   /// TSK-094: the recitations its learners sent to its teachers.
   recitations     LessonRecitation[]
+  /// TSK-097 (D-R223): the closed school year this class taught a section subject in (at most one).
+  schoolYears     SchoolYearClass[]
 
   /// MOD-21: the target of the composite FK that keeps section_subjects.course_id equal to its class's course.
   @@unique([id, courseId], map: "uq_classes_id_course")
@@ -1394,11 +1399,13 @@ model FeePlan {
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  course        Course?   @relation("FeePlanCourse", fields: [courseId], references: [id], onDelete: Cascade)
-  class         Class?    @relation(fields: [classId], references: [id], onDelete: Cascade)
+  course        Course?       @relation("FeePlanCourse", fields: [courseId], references: [id], onDelete: Cascade)
+  class         Class?        @relation(fields: [classId], references: [id], onDelete: Cascade)
   /// MOD-19: the courses charging this plan for an enrollment request (D-R122).
-  pricedCourses Course[]  @relation("CourseEnrollmentFeePlan")
-  createdBy     User?     @relation("FeePlanCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  pricedCourses Course[]      @relation("CourseEnrollmentFeePlan")
+  /// TSK-097: the school grades a promotion invoices with this plan.
+  pricedGrades  SchoolGrade[]
+  createdBy     User?         @relation("FeePlanCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   invoices      Invoice[]
 
   @@index([courseId])
@@ -1435,15 +1442,17 @@ model Invoice {
   createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  student      User                 @relation("InvoiceStudent", fields: [studentUserId], references: [id], onDelete: Restrict)
-  enrollment   Enrollment?          @relation(fields: [enrollmentId], references: [id], onDelete: SetNull)
-  feePlan      FeePlan?             @relation(fields: [feePlanId], references: [id], onDelete: SetNull)
-  issuedBy     User?                @relation("InvoiceIssuedBy", fields: [issuedById], references: [id], onDelete: SetNull)
-  cancelledBy  User?                @relation("InvoiceCancelledBy", fields: [cancelledById], references: [id], onDelete: SetNull)
-  createdBy    User?                @relation("InvoiceCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  lines        InvoiceLine[]
-  installments InvoiceInstallment[]
-  payments     Payment[]
+  student            User                 @relation("InvoiceStudent", fields: [studentUserId], references: [id], onDelete: Restrict)
+  enrollment         Enrollment?          @relation(fields: [enrollmentId], references: [id], onDelete: SetNull)
+  feePlan            FeePlan?             @relation(fields: [feePlanId], references: [id], onDelete: SetNull)
+  issuedBy           User?                @relation("InvoiceIssuedBy", fields: [issuedById], references: [id], onDelete: SetNull)
+  cancelledBy        User?                @relation("InvoiceCancelledBy", fields: [cancelledById], references: [id], onDelete: SetNull)
+  createdBy          User?                @relation("InvoiceCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  lines              InvoiceLine[]
+  installments       InvoiceInstallment[]
+  payments           Payment[]
+  /// TSK-097: the waiting school membership this invoice prices.
+  sectionMemberships SectionStudent[]
 
   @@index([studentUserId])
   @@index([enrollmentId])
@@ -2075,8 +2084,31 @@ enum SectionMembershipEnd {
   transferred
   /// Taken out of the school structure.
   removed
+  /// TSK-097 (D-R220): promoted to the next grade when the year closed (transferred_to_id says where).
+  promoted
 
   @@map("section_membership_end")
+}
+
+/// TSK-097 (D-R221): an open membership is `active`, or `waiting` for the office to activate it after a promotion —
+/// a waiting member is enrolled in no class and is not a current member anywhere.
+enum SectionMembershipStatus {
+  active
+  waiting
+
+  @@map("section_membership_status")
+}
+
+/// TSK-097 (D-R222): what the closed year meant for a student.
+enum SchoolYearResult {
+  /// Passed every subject and moved to the next grade (waiting for activation).
+  promoted
+  /// Stayed in the section to repeat the year.
+  repeated
+  /// Passed the last grade; stays until the office acts.
+  completed
+
+  @@map("school_year_result")
 }
 
 /// A school grade («الصف الأول» …): the office creates any number of them. Deleted only without sections.
@@ -2088,17 +2120,23 @@ model SchoolGrade {
   /// Unique but DEFERRABLE (SQL) so a move swaps two places inside one transaction (ADR-046).
   sortOrder   Int      @map("sort_order") @db.SmallInt
   isActive    Boolean  @default(true) @map("is_active")
+  /// TSK-097 (D-R221): the fee plan a promotion into this grade invoices; null = free (the office still activates).
+  feePlanId   String?  @map("fee_plan_id") @db.Uuid
   createdById String?  @map("created_by") @db.Uuid
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  createdBy User?             @relation("SchoolGradeCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  sections  SchoolSection[]
+  createdBy    User?               @relation("SchoolGradeCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  feePlan      FeePlan?            @relation(fields: [feePlanId], references: [id], onDelete: Restrict)
+  sections     SchoolSection[]
+  /// TSK-097: the years closed in this grade's sections.
+  yearClosings SchoolYearClosing[]
   /// MOD-22: the library books linked to this grade (the links go with it).
-  bookLinks LibraryBookLink[]
+  bookLinks    LibraryBookLink[]
 
   @@unique([sortOrder], map: "uq_school_grades_sort_order")
   @@index([createdById])
+  @@index([feePlanId])
   @@map("school_grades")
 }
 
@@ -2114,14 +2152,17 @@ model SchoolSection {
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  grade       SchoolGrade       @relation(fields: [gradeId], references: [id], onDelete: Restrict)
-  createdBy   User?             @relation("SchoolSectionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  members     SectionStudent[]  @relation("SectionStudentSection")
+  grade        SchoolGrade         @relation(fields: [gradeId], references: [id], onDelete: Restrict)
+  createdBy    User?               @relation("SchoolSectionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  members      SectionStudent[]    @relation("SectionStudentSection")
   /// Memberships of other sections that ended with a transfer into this one.
-  transfersIn SectionStudent[]  @relation("SectionStudentTransferredTo")
-  subjects    SectionSubject[]
+  transfersIn  SectionStudent[]    @relation("SectionStudentTransferredTo")
+  subjects     SectionSubject[]
   /// MOD-22: the library books linked to this section only (the links go with it).
-  bookLinks   LibraryBookLink[]
+  bookLinks    LibraryBookLink[]
+  /// TSK-097: the years closed in this section and the students promoted into it.
+  yearClosings SchoolYearClosing[]
+  promotedInto SchoolYearRecord[]  @relation("SchoolYearRecordToSection")
 
   /// MOD-22: the target of the composite FK that keeps a book link's section inside its grade.
   @@unique([id, gradeId], map: "uq_school_sections_id_grade")
@@ -2133,30 +2174,37 @@ model SchoolSection {
 /// A student's membership of a section — a history: joining opens a row, a transfer or a removal ends it
 /// (left_at + end_reason) and the row stays. At most one open membership per student (partial unique in SQL).
 model SectionStudent {
-  id              String                @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  sectionId       String                @map("section_id") @db.Uuid
-  studentUserId   String                @map("student_user_id") @db.Uuid
-  joinedAt        DateTime              @default(now()) @map("joined_at") @db.Timestamptz(6)
+  id              String                  @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  sectionId       String                  @map("section_id") @db.Uuid
+  studentUserId   String                  @map("student_user_id") @db.Uuid
+  joinedAt        DateTime                @default(now()) @map("joined_at") @db.Timestamptz(6)
   /// Set exactly with end_reason (CHECK in SQL); null = the current membership.
-  leftAt          DateTime?             @map("left_at") @db.Timestamptz(6)
-  endReason       SectionMembershipEnd? @map("end_reason")
+  leftAt          DateTime?               @map("left_at") @db.Timestamptz(6)
+  endReason       SectionMembershipEnd?   @map("end_reason")
   /// Only for a transfer, never the section itself (CHECK in SQL): where the student moved to.
-  transferredToId String?               @map("transferred_to_id") @db.Uuid
-  addedById       String?               @map("added_by") @db.Uuid
-  endedById       String?               @map("ended_by") @db.Uuid
-  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  transferredToId String?                 @map("transferred_to_id") @db.Uuid
+  addedById       String?                 @map("added_by") @db.Uuid
+  endedById       String?                 @map("ended_by") @db.Uuid
+  /// TSK-097 (D-R221): `waiting` after a promotion until the office activates it; only an open membership waits (CHECK in SQL).
+  status          SectionMembershipStatus @default(active)
+  /// TSK-097 (D-R221): the invoice a promotion issued from the grade's fee plan; activation waits for its balance.
+  invoiceId       String?                 @map("invoice_id") @db.Uuid
+  createdAt       DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
 
   section       SchoolSection  @relation("SectionStudentSection", fields: [sectionId], references: [id], onDelete: Restrict)
   transferredTo SchoolSection? @relation("SectionStudentTransferredTo", fields: [transferredToId], references: [id], onDelete: Restrict)
   student       User           @relation("SectionStudentStudent", fields: [studentUserId], references: [id], onDelete: Restrict)
   addedBy       User?          @relation("SectionStudentAddedBy", fields: [addedById], references: [id], onDelete: SetNull)
   endedBy       User?          @relation("SectionStudentEndedBy", fields: [endedById], references: [id], onDelete: SetNull)
+  invoice       Invoice?       @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
 
   @@index([sectionId])
   @@index([studentUserId])
   @@index([transferredToId])
   @@index([addedById])
   @@index([endedById])
+  @@index([invoiceId])
+  @@index([status])
   @@map("section_students")
 }
 
@@ -2174,12 +2222,14 @@ model SectionSubject {
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  section   SchoolSection @relation(fields: [sectionId], references: [id], onDelete: Restrict)
-  subject   Subject       @relation(fields: [subjectId], references: [id], onDelete: Restrict)
-  course    Course        @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  section     SchoolSection     @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  subject     Subject           @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  course      Course            @relation(fields: [courseId], references: [id], onDelete: Restrict)
   /// The class of that very course — the composite FK keeps the pair consistent.
-  class     Class         @relation(fields: [classId, courseId], references: [id, courseId], onDelete: Restrict)
-  createdBy User?         @relation("SectionSubjectCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  class       Class             @relation(fields: [classId, courseId], references: [id, courseId], onDelete: Restrict)
+  createdBy   User?             @relation("SectionSubjectCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  /// TSK-097 (D-R223): this subject's classes of the closed years.
+  pastClasses SchoolYearClass[]
 
   @@unique([sectionId, subjectId], map: "uq_section_subjects_section_subject")
   @@index([subjectId])
@@ -2399,4 +2449,73 @@ model LessonRecitation {
   @@index([studentUserId, syllabusItemId, submittedAt(sort: Desc)])
   @@index([reviewedBy])
   @@map("lesson_recitations")
+}
+
+// ---------------------------------------------------------------------------
+// TSK-097 — the school year (roadmap §4w; decisions D-R219..D-R225). Closing a
+// section's year freezes a record per student (the transcript), keeps each
+// subject's class of that year and starts a fresh class on the same course.
+// Nothing here is ever deleted.
+// ---------------------------------------------------------------------------
+
+/// One closed year of one section, named by the office («2026/2027»); unique per section.
+model SchoolYearClosing {
+  id         String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  sectionId  String   @map("section_id") @db.Uuid
+  /// The section's grade when it closed (a section never changes its grade).
+  gradeId    String   @map("grade_id") @db.Uuid
+  /// 1..40 characters, trimmed (CHECK in SQL).
+  name       String   @db.VarChar(40)
+  closedById String?  @map("closed_by") @db.Uuid
+  closedAt   DateTime @default(now()) @map("closed_at") @db.Timestamptz(6)
+
+  section  SchoolSection      @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  grade    SchoolGrade        @relation(fields: [gradeId], references: [id], onDelete: Restrict)
+  closedBy User?              @relation("SchoolYearClosedBy", fields: [closedById], references: [id], onDelete: SetNull)
+  records  SchoolYearRecord[]
+  classes  SchoolYearClass[]
+
+  @@unique([sectionId, name], map: "uq_school_year_closings_section_name")
+  @@index([gradeId])
+  @@index([closedById])
+  @@map("school_year_closings")
+}
+
+/// A student's frozen year (D-R224): the subjects' final grades at closing, the average and the result.
+model SchoolYearRecord {
+  id            String           @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  closingId     String           @map("closing_id") @db.Uuid
+  studentUserId String           @map("student_user_id") @db.Uuid
+  result        SchoolYearResult
+  /// The mean of the subjects' final percents, 0..100 (CHECK in SQL); null without any final grade.
+  average       Decimal?         @db.Decimal(5, 2)
+  /// JSON array: [{ sectionSubjectId, subject { code, name }, percent, label, letter, isPass } …] (CHECK in SQL).
+  subjects      Json
+  /// Where a promoted student went (exactly for `promoted` — CHECK in SQL).
+  toSectionId   String?          @map("to_section_id") @db.Uuid
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  closing   SchoolYearClosing @relation(fields: [closingId], references: [id], onDelete: Restrict)
+  student   User              @relation("SchoolYearRecordStudent", fields: [studentUserId], references: [id], onDelete: Restrict)
+  toSection SchoolSection?    @relation("SchoolYearRecordToSection", fields: [toSectionId], references: [id], onDelete: Restrict)
+
+  @@unique([closingId, studentUserId], map: "uq_school_year_records_closing_student")
+  @@index([studentUserId])
+  @@index([toSectionId])
+  @@map("school_year_records")
+}
+
+/// The class a section subject taught in a closed year (D-R223): its exams, sessions and grades stay with it.
+model SchoolYearClass {
+  closingId        String @map("closing_id") @db.Uuid
+  sectionSubjectId String @map("section_subject_id") @db.Uuid
+  classId          String @unique @map("class_id") @db.Uuid
+
+  closing        SchoolYearClosing @relation(fields: [closingId], references: [id], onDelete: Restrict)
+  sectionSubject SectionSubject    @relation(fields: [sectionSubjectId], references: [id], onDelete: Restrict)
+  class          Class             @relation(fields: [classId], references: [id], onDelete: Restrict)
+
+  @@id([closingId, sectionSubjectId])
+  @@index([sectionSubjectId])
+  @@map("school_year_classes")
 }
