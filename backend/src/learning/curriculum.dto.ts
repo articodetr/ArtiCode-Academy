@@ -85,6 +85,12 @@ export class CurriculumItemInputDto {
   @IsDefined()
   @IsBoolean()
   isPublished: boolean;
+
+  @ApiPropertyOptional({ type: Boolean, description: 'TSK-094: the learners may record their recitation and send it to the teacher; a JSON boolean. Absent = unchanged (off for a new lesson)' })
+  @Transform(rawBoolean)
+  @ValidateIf((dto: CurriculumItemInputDto) => dto.acceptsRecitation !== undefined)
+  @IsBoolean()
+  acceptsRecitation?: boolean;
 }
 
 export class CurriculumSectionInputDto {
@@ -248,6 +254,9 @@ export class CurriculumItemDto {
 
   @ApiProperty({ type: Boolean })
   isPublished: boolean;
+
+  @ApiProperty({ type: Boolean, description: 'TSK-094: the learners may send their recitation of this lesson' })
+  acceptsRecitation: boolean;
 
   @ApiProperty({ enum: COMPLETION_MODES, description: 'manual = API-234 (the learner’s button, or the page’s tracking of a YouTube video); playback = enough of the media played; attendance = a live lesson attended (D-R134)' })
   completionMode: CompletionMode;

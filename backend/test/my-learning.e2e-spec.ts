@@ -44,6 +44,7 @@ const SECRET_KEY = /hash|password|token/i;
 const FORBIDDEN_KEYS = new Set(['email', 'username', 'phone', 'emailVerifiedAt', 'lastLoginAt', 'recordedBy', 'recordedById', 'recordedAt', 'cancellationReason', 'createdBy', 'createdById', 'withdrawalReason', 'watchedRanges', 'teacherUserId']);
 const COURSE_ITEM_KEYS = ['action', 'canLearn', 'class', 'course', 'enrollment', 'enrollmentId', 'lastActivityAt', 'lastLesson', 'leadTeacher', 'nextSession', 'progress', 'relation', 'student'];
 const LESSON_KEYS = [
+  'acceptsRecitation',
   'assignments',
   'books',
   'completionMode',
@@ -358,6 +359,7 @@ describe.skipIf(!available)('MOD-20 my learning (e2e, TEST-247)', () => {
     expect(body.sections[2]).toMatchObject({ title: null, description: null });
     expect(workspaceItem(body, 'T1')).toEqual({
       id: items['T1'],
+      acceptsRecitation: false,
       title: { ar: 'درس T1', en: 'Lesson T1' },
       kind: 'text',
       isRequired: true,

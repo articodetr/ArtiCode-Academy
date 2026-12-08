@@ -37,6 +37,8 @@ export interface ItemValues {
   estimatedMinutes: number | null;
   isRequired: boolean;
   isPublished: boolean;
+  /** TSK-094: the learners may send their recitation of this lesson. */
+  acceptsRecitation: boolean;
 }
 
 export interface ExistingItem extends ItemValues {
@@ -45,8 +47,10 @@ export interface ExistingItem extends ItemValues {
   sortOrder: number;
 }
 
-export interface RequestedItem extends ItemValues {
+export interface RequestedItem extends Omit<ItemValues, 'acceptsRecitation'> {
   id?: string;
+  /** Absent = unchanged (off for a new lesson): a client that does not know the switch never turns it off. */
+  acceptsRecitation?: boolean;
 }
 
 export interface RequestedSection extends SectionValues {
@@ -203,6 +207,7 @@ export function planCurriculumReplacement(
       estimatedMinutes: item.estimatedMinutes,
       isRequired: item.isRequired,
       isPublished: item.isPublished,
+      acceptsRecitation: item.acceptsRecitation ?? (item.id === undefined ? false : (itemById.get(item.id)?.acceptsRecitation ?? false)),
     };
     if (item.id === undefined) {
       itemCreate.push({ ...values, sortOrder, section: target });
@@ -229,6 +234,10 @@ export function planCurriculumReplacement(
     }
     if (current.isPublished !== values.isPublished) {
       change.isPublished = values.isPublished;
+      valuesChanged = true;
+    }
+    if (current.acceptsRecitation !== values.acceptsRecitation) {
+      change.acceptsRecitation = values.acceptsRecitation;
       valuesChanged = true;
     }
     if (current.sortOrder !== sortOrder) change.sortOrder = sortOrder;

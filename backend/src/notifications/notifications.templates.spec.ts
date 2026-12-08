@@ -72,6 +72,10 @@ const SAMPLES: { [K in NotificationEventKey]: NotificationEventParams[K] } = {
   'curriculum.lessons_published': { courseId: OTHER_ID, courseName: ARABIC_COURSE, count: 3 },
   // MOD-21: the same for a subject of a school section.
   'school.lessons_published': { courseId: OTHER_ID, courseName: ARABIC_COURSE, count: 3 },
+  // TSK-094: the learner's recorded recitation.
+  'recitation.submitted': { recitationId: OTHER_ID, classId: CLASS_ID, studentName: 'Lina Haddad', lessonTitle: lesson.lessonTitle, className: lesson.className },
+  'recitation.reviewed': { recitationId: OTHER_ID, classId: CLASS_ID, lessonTitle: lesson.lessonTitle },
+  'recitation.returned': { recitationId: OTHER_ID, classId: CLASS_ID, lessonTitle: lesson.lessonTitle },
 };
 
 const ARABIC_LETTER = /[؀-ۿ]/;
@@ -81,7 +85,7 @@ const LEAK = /undefined|null|\[object |NaN|\$\{/;
 const render = <K extends NotificationEventKey>(key: K, locale: TemplateLocale) => renderNotification(key, SAMPLES[key], locale);
 
 describe('notification events (D-R80, TEST-175)', () => {
-  it('lists the twenty-one automatic events in six categories, each with a scope and a link of this app', () => {
+  it('lists the twenty-four automatic events in six categories, each with a scope and a link of this app', () => {
     expect(NOTIFICATION_EVENT_KEYS).toEqual([
       'lesson.cancelled',
       'lesson.rescheduled',
@@ -104,11 +108,15 @@ describe('notification events (D-R80, TEST-175)', () => {
       'enrollment.rejected',
       'curriculum.lessons_published',
       'school.lessons_published',
+      'recitation.submitted',
+      'recitation.reviewed',
+      'recitation.returned',
     ]);
     const perCategory = (category: string) => NOTIFICATION_EVENT_KEYS.filter((key) => NOTIFICATION_EVENTS[key].category === category).length;
     expect(NOTIFICATION_CATEGORIES.map((category) => [category, perCategory(category)])).toEqual([
       // MOD-20 (D-R146) and MOD-21: the «new lessons» class events share the lessons switch.
-      ['lessons', 5],
+      // TSK-094: the three recitation events too.
+      ['lessons', 8],
       ['assignments', 3],
       ['exams', 2],
       ['grades', 3],
@@ -129,6 +137,8 @@ describe('notification events (D-R80, TEST-175)', () => {
     ]);
     // MOD-19: the one office event reaches the holders of enrollments.manage.
     expect(NOTIFICATION_EVENT_KEYS.filter((key) => NOTIFICATION_EVENTS[key].scope === 'staff')).toEqual(['enrollment.request_received']);
+    // TSK-094: a new recitation reaches the teachers of its class.
+    expect(NOTIFICATION_EVENT_KEYS.filter((key) => NOTIFICATION_EVENTS[key].scope === 'teacher')).toEqual(['recitation.submitted']);
     for (const key of NOTIFICATION_EVENT_KEYS) {
       // The shape the database checks (ck_notifications_event_key_format) and the column width.
       expect(key).toMatch(/^[a-z][a-z0-9_]*([.][a-z][a-z0-9_]*)*$/);
