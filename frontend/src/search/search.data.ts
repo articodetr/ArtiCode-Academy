@@ -77,7 +77,8 @@ export const PAGE_KEYWORDS: Readonly<Record<string, string>> = {
   // TSK-098: a diploma is a series of courses (a «specialization»), not a certificate.
   diplomas: 'diploma diplomas specialization program track series batches دبلوم دبلومات تخصص برنامج مسار سلسله دفعات',
   myDiplomas: 'my diplomas diploma specialization program track دبلوماتي دبلوم تخصص مسار',
-  catalog: 'catalog explore browse courses diplomas enroll الكتالوج استكشاف دورات دبلومات تسجيل',
+  catalog: 'catalog explore browse courses enroll الكتالوج استكشاف دورات تسجيل',
+  exploreDiplomas: 'explore browse diplomas diploma specialization program track استكشاف دبلومات دبلوم تخصص مسار',
   payments: 'invoice invoices receipt receipts fees money finance billing فاتورة فواتير إيصال ايصالات رسوم مدفوعات مالية دفعة دفع',
   reports: 'statistics attendance report finance تقارير احصاءات',
   settings: 'academy branches rooms grade schemes roles permissions اعدادات فروع قاعات سلالم تقدير ادوار صلاحيات',
