@@ -117,7 +117,7 @@ describe.skipIf(!available)('TSK-098 — a diploma: batch, paid enrollment, cour
       ['a', 'أساسيات البرمجة'],
       ['b', 'قواعد البيانات'],
     ] as const) {
-      const course = await prisma.course.create({ data: { code: `${PREFIX}-${key.toUpperCase()}`, name: { ar: `${PREFIX} ${ar}` }, status: 'published' }, select: { id: true } });
+      const course = await prisma.course.create({ data: { code: `${PREFIX}-${key.toUpperCase()}`, name: { ar: `${PREFIX} ${ar}` }, description: { ar: `وصف ${ar}` }, status: 'published' }, select: { id: true } });
       courseIds.push(course.id);
       ids[key] = course.id;
       await prisma.courseSyllabusItem.create({ data: { courseId: course.id, sortOrder: 1, kind: 'text', title: { ar: 'الدرس الأول' }, content: { body: { ar: 'نص' } } } });
@@ -213,6 +213,9 @@ describe.skipIf(!available)('TSK-098 — a diploma: batch, paid enrollment, cour
     const listed = catalog.body.items.find((row: { id: string }) => row.id === ids['diplomaId']);
     expect(listed).toMatchObject({ myEnrollmentId: null, feePlan: { total: '500.00' } });
     expect(listed.batches).toEqual([expect.objectContaining({ id: ids['batch'], seatsLeft: 20 })]);
+    // The diploma page of the catalog shows each course with its own description (Coursera-like series).
+    expect(listed.courses[0]).toMatchObject({ position: 1, description: { ar: expect.stringContaining('وصف') }, durationHours: null });
+    expect((await call('s1', 'get', `/api/catalog/diplomas/${ids['diplomaId']}`).expect(200)).body.courses).toHaveLength(listed.courses.length);
 
     const joined = await call('s1', 'post', `/api/catalog/diploma-batches/${ids['batch']}/enroll`).expect(201);
     ids['e1'] = joined.body.id as string;
