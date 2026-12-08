@@ -195,7 +195,7 @@ describe('CompletionPanel — pressing «إكمال الدرس» (TEST-365)', ()
   it.each<[string, unknown, string]>([
     ['409 completion_by_playback', refused(409, 'completion_by_playback'), 'يكتمل هذا الدرس بمشاهدته، لا بالزر.'],
     ['409 completion_by_attendance', refused(409, 'completion_by_attendance'), 'يكتمل هذا الدرس بحضور الحصة.'],
-    ['403 level_not_open', refused(403, 'level_not_open'), 'هذا الدرس في مستوى لم يُفتح بعد.'],
+    ['403 level_not_open', refused(403, 'level_not_open'), 'هذا الدرس في وحدة لم تُفتح بعد.'],
     ['403 not_enrolled', refused(403, 'not_enrolled'), 'لم يعد هذا الدرس متاحاً لك.'],
     ['404 lesson_not_found', refused(404, 'lesson_not_found'), 'لم يعد هذا الدرس متاحاً لك.'],
     ['429', refused(429, 'rate_limited'), 'طلبات كثيرة في وقت قصير. انتظر قليلاً ثم حاول مرة أخرى.'],

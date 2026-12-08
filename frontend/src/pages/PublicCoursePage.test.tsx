@@ -83,7 +83,7 @@ describe('PublicCoursePage', () => {
 
     expect(await screen.findByText('أساسيات بايثون')).toBeInTheDocument()
     // The band: the badges, the counts, the short text and the availability.
-    for (const text of [pc.card.courseType, 'البرمجة', '24 ساعة', '5 دروس · مستويان', SUMMARY, pc.card.available]) expect(band().getByText(text)).toBeInTheDocument()
+    for (const text of [pc.card.courseType, 'البرمجة', '24 ساعة', '5 دروس · وحدتان', SUMMARY, pc.card.available]) expect(band().getByText(text)).toBeInTheDocument()
     // The enrollment card: the subject, the compact facts, the price and the code (PORTAL-04: no difficulty, age or sessions).
     const card = within(screen.getByTestId('public-enroll-card'))
     expect(card.getByText(pc.course.subject)).toBeInTheDocument()
@@ -95,9 +95,9 @@ describe('PublicCoursePage', () => {
 
     const outline = within(screen.getByTestId('public-outline'))
     expect(outline.getByText(pc.course.outlineNote)).toBeInTheDocument()
-    // D-R130: «المستوى الأول — title», and the ordinal alone for a level without a title.
-    expect(outline.getByText('المستوى الأول — البداية')).toBeInTheDocument()
-    expect(outline.getByText('المستوى الثاني')).toBeInTheDocument()
+    // D-R130: «الوحدة الأولى — title», and the ordinal alone for a level without a title.
+    expect(outline.getByText('الوحدة الأولى — البداية')).toBeInTheDocument()
+    expect(outline.getByText('الوحدة الثانية')).toBeInTheDocument()
     for (const title of ['ما هي البرمجة؟', 'تثبيت بايثون', 'المتغيرات', 'حصة أسئلة مباشرة']) expect(outline.getByText(title)).toBeInTheDocument()
     expect(outline.getByText(pc.kinds.video)).toBeInTheDocument()
     expect(outline.getByText(pc.kinds.live)).toBeInTheDocument()
@@ -411,7 +411,7 @@ describe('PublicCoursePage', () => {
       const plan = await screen.findByTestId('public-outline')
 
       const headers = [...plan.querySelectorAll('[role="button"][aria-expanded]')]
-      expect(headers.map((header) => header.querySelector('.ant-collapse-title')!.textContent)).toEqual(['المستوى الأول — الأول', 'المستوى الثالث — الثالث'])
+      expect(headers.map((header) => header.querySelector('.ant-collapse-title')!.textContent)).toEqual(['الوحدة الأولى — الأول', 'الوحدة الثالثة — الثالث'])
       expect(within(plan).queryByText(/فارغ/)).not.toBeInTheDocument()
       expect([...plan.querySelectorAll('ol > li')].map((item) => item.querySelector('.course-outline__title > span:last-child')!.textContent)).toEqual(['درس أ', 'درس ب', 'درس ج'])
       // The header counts its own lessons.

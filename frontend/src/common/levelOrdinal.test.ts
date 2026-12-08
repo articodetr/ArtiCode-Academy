@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { arabicOrdinal, arabicOrdinalFeminine, levelOrdinalFeminineWord, levelOrdinalWord } from './levelOrdinal'
+import { arabicOrdinal, arabicOrdinalFeminine, levelOrdinalWord } from './levelOrdinal'
 
 describe('level ordinals (MOD-20, D-R130)', () => {
   it('names 1..99 by the masculine Arabic ordinal word and anything else by its digits', () => {
@@ -23,7 +23,7 @@ describe('level ordinals (MOD-20, D-R130)', () => {
   })
 
   it('gives the Arabic word in Arabic and the number in English', () => {
-    expect(levelOrdinalWord(11, 'ar')).toBe('الحادي عشر')
+    expect(levelOrdinalWord(11, 'ar')).toBe('الحادية عشرة')
     expect(levelOrdinalWord(11, 'en')).toBe('11')
   })
 
@@ -43,6 +43,7 @@ describe('level ordinals (MOD-20, D-R130)', () => {
       'التاسعة والتسعون',
       '100',
     ])
-    expect(levelOrdinalFeminineWord(2, 'en')).toBe('2')
+    expect(levelOrdinalWord(2, 'en')).toBe('2')
+    expect(levelOrdinalWord(3, 'ar')).toBe('الثالثة')
   })
 })

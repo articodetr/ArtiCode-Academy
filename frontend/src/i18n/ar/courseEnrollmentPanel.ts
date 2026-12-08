@@ -24,7 +24,7 @@ export const courseEnrollmentPanel = {
     capacityHint: 'أكبر عدد من الطلاب يمكن أن يقبله هذا الفصل.',
     capacityInvalid: 'أدخل عددًا صحيحًا من 1 إلى {{max}}.',
     startsOn: 'تاريخ البدء',
-    startsOnHint: 'تُحسب مواعيد فتح المستويات من هذا التاريخ',
+    startsOnHint: 'تُحسب مواعيد فتح الوحدات من هذا التاريخ',
     startsOnInvalid: 'أدخل تاريخ بدء صحيحًا.',
   },
   stop: {

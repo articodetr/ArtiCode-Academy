@@ -36,7 +36,7 @@ import {
 import { Alert, App, Button, Card, Col, Empty, Flex, Form, Input, InputNumber, Popconfirm, Row, Select, Skeleton, Space, Switch, Tag, Tooltip, Typography, theme } from 'antd'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { CURRICULUM_TERMS_PARAM, useCurriculumT } from './curriculumTerms'
+import { useTranslation } from 'react-i18next'
 import { CURRICULUM_ITEMS_MAX, CURRICULUM_SECTIONS_MAX, CURRICULUM_TEXT_MAX, LESSON_MINUTES_MAX, getCurriculum, replaceCurriculum } from '../api/curriculum'
 import type { Curriculum, CurriculumItem } from '../api/curriculum'
 import { useLocalized } from '../i18n/useLocalized'
@@ -88,7 +88,7 @@ interface CurriculumTabProps {
 type Notice = { type: 'error' | 'warning'; text: string }
 
 export function CurriculumTab({ courseId, onUnsavedChange, withBooks = false }: CurriculumTabProps) {
-  const { t } = useCurriculumT()
+  const { t } = useTranslation()
   const { message } = App.useApp()
   const [saved, setSaved] = useState<Curriculum | null>(null)
   const [draft, setDraft] = useState<CurriculumDraft | null>(null)
@@ -251,7 +251,7 @@ export function CurriculumTab({ courseId, onUnsavedChange, withBooks = false }: 
 // --- The read-only view (a teacher of the course) ---------------------------
 
 function CurriculumView({ curriculum }: { curriculum: Curriculum }) {
-  const { t } = useCurriculumT()
+  const { t } = useTranslation()
   const { language } = useLocalized()
   const items = itemsOf(curriculum)
   // Numbered in learning order across the levels.
@@ -306,7 +306,7 @@ function CurriculumView({ curriculum }: { curriculum: Curriculum }) {
  * draft's in the editor, so «نشر المستوى» clears «غير منشور» at once.
  */
 function LessonTags({ item, isRequired, isPublished }: { item: CurriculumItem | undefined; isRequired: boolean; isPublished: boolean }) {
-  const { t } = useCurriculumT()
+  const { t } = useTranslation()
   const sessions = item?.sessionCount ?? 0
   return (
     <Space size={4} wrap>
@@ -331,7 +331,7 @@ function LessonTags({ item, isRequired, isPublished }: { item: CurriculumItem | 
 
 /** When a level opens for a learner (D-R145); nothing for a level open at once. */
 function ReleaseTag({ days }: { days: number | null }) {
-  const { t } = useCurriculumT()
+  const { t } = useTranslation()
   const label = releaseLabel(t, days)
   return label ? (
     <Tag color="gold" icon={<LockOutlined />} data-testid="curriculum-release">
@@ -359,7 +359,7 @@ interface CurriculumEditorProps {
 }
 
 function CurriculumEditor({ saved, draft, unsaved, saving, showErrors, refused, notice, onNoticeClose, edit, onSave, onDiscard, onOpenContent, onOpenBooks }: CurriculumEditorProps) {
-  const { t, term } = useCurriculumT()
+  const { t } = useTranslation()
   const { language } = useLocalized()
   const { token } = theme.useToken()
   const savedItems = useMemo(() => new Map(itemsOf(saved).map((item) => [item.id, item])), [saved])
@@ -463,7 +463,7 @@ function CurriculumEditor({ saved, draft, unsaved, saving, showErrors, refused, 
             {/* The learner's view of the SAVED curriculum (D-R144): a draft that differs is not what it would show. */}
             <Tooltip title={unsaved ? t('curriculum.previewSaveFirst') : t('curriculum.previewHint')}>
               <span>
-                <Button icon={<EyeOutlined />} href={`${previewPath(saved.courseId)}${term === 'unit' ? `?${CURRICULUM_TERMS_PARAM}=unit` : ''}`} target="_blank" rel="noopener noreferrer" disabled={unsaved || saving} aria-describedby={unsaved ? 'curriculum-preview-hint' : undefined}>
+                <Button icon={<EyeOutlined />} href={previewPath(saved.courseId)} target="_blank" rel="noopener noreferrer" disabled={unsaved || saving} aria-describedby={unsaved ? 'curriculum-preview-hint' : undefined}>
                   {t('curriculum.preview')}
                 </Button>
               </span>
@@ -613,7 +613,7 @@ function CurriculumEditor({ saved, draft, unsaved, saving, showErrors, refused, 
  * typed value silently on blur; the check before the save words it instead (curriculumProblems — 0..365, whole).
  */
 function LevelFields({ level, problemText, onChange }: { level: LevelDraft; problemText: (field: string) => string | undefined; onChange: (patch: LevelPatch) => void }) {
-  const { t } = useCurriculumT()
+  const { t } = useTranslation()
   const releaseId = `curriculum-${level.key}-releaseAfterDays`
   const releaseError = problemText('releaseAfterDays')
   const field = (name: 'titleAr' | 'titleEn' | 'descriptionAr' | 'descriptionEn', multiline: boolean): ReactNode => {
@@ -685,7 +685,7 @@ interface LessonEditorProps {
 }
 
 function LessonEditor({ lesson, item, number, first, last, groupKey, moveTargets, blocked, refused, problemText, onChange, onMove, onMoveTo, onRemove, onOpenContent, onOpenBooks }: LessonEditorProps) {
-  const { t } = useCurriculumT()
+  const { t } = useTranslation()
   const { token } = theme.useToken()
   const id = (name: string) => `curriculum-${lesson.key}-${name}`
   const text = (name: 'titleAr' | 'titleEn' | 'descriptionAr' | 'descriptionEn', multiline: boolean) => {

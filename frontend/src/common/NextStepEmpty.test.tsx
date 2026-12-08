@@ -8,12 +8,12 @@ describe('NextStepEmpty (UX-08)', () => {
   it('shows the title, the description and the actions — the first one primary — and runs the one clicked', () => {
     const first = vi.fn()
     const second = vi.fn()
-    renderWithProviders(<NextStepEmpty title="المنهج فارغ" description="ابدأ بأول درس" actions={[{ label: 'إضافة أول درس', onClick: first }, { label: 'إضافة مستوى', onClick: second }]} />)
+    renderWithProviders(<NextStepEmpty title="المنهج فارغ" description="ابدأ بأول درس" actions={[{ label: 'إضافة أول درس', onClick: first }, { label: 'إضافة وحدة', onClick: second }]} />)
     expect(screen.getByText('المنهج فارغ')).toBeInTheDocument()
     expect(screen.getByText('ابدأ بأول درس')).toBeInTheDocument()
     const primary = screen.getByText('إضافة أول درس').closest('button')!
     expect(primary).toHaveClass('ant-btn-primary')
-    expect(screen.getByText('إضافة مستوى').closest('button')).not.toHaveClass('ant-btn-primary')
+    expect(screen.getByText('إضافة وحدة').closest('button')).not.toHaveClass('ant-btn-primary')
     fireEvent.click(primary)
     expect(first).toHaveBeenCalledTimes(1)
     expect(second).not.toHaveBeenCalled()

@@ -305,7 +305,7 @@ export const myClasses = {
       left_few: 'بقيت {{count}} دروس إلزامية من {{total}}.',
       left_many: 'بقي {{count}} درساً إلزامياً من {{total}}.',
       left_other: 'بقي {{count}} درس إلزامي من {{total}}.',
-      opensOn: 'يُفتح مستواه في {{date}}',
+      opensOn: 'تُفتح وحدته في {{date}}',
       more: 'و{{count}} درس آخر',
       more_one: 'ودرس آخر',
       more_two: 'ودرسان آخران',

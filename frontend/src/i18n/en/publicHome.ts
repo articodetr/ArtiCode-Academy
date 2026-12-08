@@ -3,15 +3,15 @@ import type { publicHome as arPublicHome } from '../ar/publicHome'
 
 export const publicHome: typeof arPublicHome = {
   meta: {
-    descriptionNamed: '{{name}} — structured learning programs in levels and lessons that you follow step by step, with your progress in My courses.',
-    description: 'Structured learning programs in levels and lessons that you follow step by step, with your progress in My courses.',
+    descriptionNamed: '{{name}} — structured learning programs in units and lessons that you follow step by step, with your progress in My courses.',
+    description: 'Structured learning programs in units and lessons that you follow step by step, with your progress in My courses.',
   },
   hero: {
     welcomeNamed: 'Welcome to {{name}}',
     welcome: 'Welcome',
     titleStart: 'Transform Your Future Through',
     titleHighlight: 'Professional Learning',
-    subtitle: 'Structured programs in levels and lessons that you follow step by step, with your progress in My courses.',
+    subtitle: 'Structured programs in units and lessons that you follow step by step, with your progress in My courses.',
     browse: 'Browse programs',
     signIn: 'Sign in',
     accountsNote: 'Sign in with your account to enroll in courses and start learning.',
@@ -29,7 +29,7 @@ export const publicHome: typeof arPublicHome = {
       certificate: 'Certificate',
       certificateText: 'Verifiable',
       programs: 'Structured',
-      programsText: 'Levels and lessons',
+      programsText: 'Units and lessons',
     },
   },
   features: {
@@ -81,7 +81,7 @@ export const publicHome: typeof arPublicHome = {
     text: 'We bring the learning journey into one place: structured programs, lessons in several media, teachers who follow your work, and progress you can see step by step.',
     points: {
       media: 'Lessons by video, audio, text and files',
-      structure: 'Content ordered in levels and lessons',
+      structure: 'Content ordered in units and lessons',
       live: 'Sessions with your class and teachers',
       practice: 'Assignments, exams and grades',
       progress: 'Your progress saved in My courses',
@@ -139,7 +139,7 @@ export const publicHome: typeof arPublicHome = {
     label: 'Platform benefits',
     title: 'Why Learn With Us?',
     items: {
-      structured: { title: 'Structured content', text: 'Levels and lessons in a clear order.' },
+      structured: { title: 'Structured content', text: 'Units and lessons in a clear order.' },
       media: { title: 'Rich media', text: 'Video, audio, text and files.' },
       feedback: { title: 'Feedback on your work', text: 'Assignments graded by your teachers.' },
       exams: { title: 'Exams and grades', text: 'Your results, clear in your account.' },

@@ -165,8 +165,8 @@ describe('LearnPage — the course player (TEST-251)', () => {
 
     await waitFor(() => expect(lessonHeading()).toHaveTextContent('فيديو الترحيب'))
     const nav = curriculum()
-    const first = within(nav).getByRole('button', { name: /المستوى الأول — أساسيات/ })
-    const second = within(nav).getByRole('button', { name: /المستوى الثاني/ })
+    const first = within(nav).getByRole('button', { name: /الوحدة الأولى — أساسيات/ })
+    const second = within(nav).getByRole('button', { name: /الوحدة الثانية/ })
     expect(first).toHaveAttribute('aria-expanded', 'true')
     expect(second).toHaveAttribute('aria-expanded', 'false')
     expect(first).toHaveTextContent('1/2')
@@ -207,7 +207,7 @@ describe('LearnPage — the course player (TEST-251)', () => {
     const lessonNav = screen.getByRole('navigation', { name: 'التنقل بين الدروس' })
     fireEvent.click(within(lessonNav).getByRole('button', { name: /التالي/ }))
     await waitFor(() => expect(lessonHeading()).toHaveTextContent('دليل الدورة'))
-    expect(within(curriculum()).getByRole('button', { name: /المستوى الثاني/ })).toHaveAttribute('aria-expanded', 'true')
+    expect(within(curriculum()).getByRole('button', { name: /الوحدة الثانية/ })).toHaveAttribute('aria-expanded', 'true')
     expect(within(curriculum()).getByRole('link', { name: /دليل الدورة/ })).toHaveAttribute('aria-current', 'page')
 
     fireEvent.click(within(screen.getByRole('navigation', { name: 'التنقل بين الدروس' })).getByRole('button', { name: /السابق/ }))
@@ -386,7 +386,7 @@ describe('LearnPage — «إكمال الدرس» (TEST-365)', () => {
     await waitFor(() => expect(lessonHeading()).toHaveTextContent('دليل الدورة'))
     expect(screen.getByTestId('learn-course-percent')).toHaveTextContent('33٪')
     expect(lessonLink()).toHaveAccessibleName(/لم يبدأ|قيد التقدّم/)
-    expect(within(curriculum()).getByRole('button', { name: /المستوى الثاني/ })).toHaveTextContent('0/2')
+    expect(within(curriculum()).getByRole('button', { name: /الوحدة الثانية/ })).toHaveTextContent('0/2')
 
     fireEvent.click(completeButton())
 
@@ -396,7 +396,7 @@ describe('LearnPage — «إكمال الدرس» (TEST-365)', () => {
     const expectCompleted = () => {
       expect(lessonLink()).toHaveAccessibleName(/مكتمل/)
       expect(lessonLink().querySelector('.learn-state--completed .anticon-check-circle')).not.toBeNull()
-      expect(within(curriculum()).getByRole('button', { name: /المستوى الثاني/ })).toHaveTextContent('1/2')
+      expect(within(curriculum()).getByRole('button', { name: /الوحدة الثانية/ })).toHaveTextContent('1/2')
       expect(screen.getByText('مكتمل', { selector: 'strong' })).toBeInTheDocument()
       expect(screen.getByText(`أُكمل في ${formatDateTime(DONE_AT, 'ar')}`)).toBeInTheDocument()
       expect(screen.queryByText('إكمال الدرس')).not.toBeInTheDocument()
@@ -585,9 +585,9 @@ describe('LearnPage — class sessions and levels that open on a date (TEST-263)
 
     const nav = curriculum()
     const opensOn = `يُفتح في ${formatDay('2030-02-01', 'ar')}`
-    const second = within(nav).getByText('المستوى الثاني').closest('button')!
+    const second = within(nav).getByText('الوحدة الثانية').closest('button')!
     expect(second).toHaveTextContent(opensOn)
-    expect(within(second).getByRole('img', { name: 'مستوى مقفل حتى موعد فتحه' })).toBeInTheDocument()
+    expect(within(second).getByRole('img', { name: 'وحدة مقفلة حتى موعد فتحها' })).toBeInTheDocument()
     fireEvent.click(second)
     expect(second).toHaveAttribute('aria-expanded', 'true')
     // Listed, but not links.
@@ -624,7 +624,7 @@ describe('LearnPage — class sessions and levels that open on a date (TEST-263)
     renderLearn('/learn/c1/i3')
 
     await waitFor(() => expect(lessonHeading()).toHaveTextContent('فيديو الترحيب'))
-    expect(screen.getByText(`هذا الدرس في مستوى يُفتح في ${formatDay('2030-02-01', 'ar')}، فانتقلنا إلى درس متاح`)).toBeInTheDocument()
+    expect(screen.getByText(`هذا الدرس في وحدة تُفتح في ${formatDay('2030-02-01', 'ar')}، فانتقلنا إلى درس متاح`)).toBeInTheDocument()
     expect(server.count('GET', '/api/me/learning/items/i3')).toBe(1)
     // A refused lesson is never visited; the workspace is read afresh.
     expect(server.count('POST', '/api/me/learning/items/i3/visit')).toBe(0)
@@ -642,7 +642,7 @@ describe('LearnPage — class sessions and levels that open on a date (TEST-263)
     const server = serve({ workspace, items: allItems() })
     renderLearn('/learn/c1')
 
-    expect(await screen.findByText(`لم يُفتح أي مستوى من هذه الدورة بعد: تُفتح أولى دروسها في ${formatDay('2030-01-15', 'ar')}.`)).toBeInTheDocument()
+    expect(await screen.findByText(`لم تُفتح أي وحدة من هذا المنهج بعد: تُفتح أولى دروسه في ${formatDay('2030-01-15', 'ar')}.`)).toBeInTheDocument()
     expect(server.calls.some((call) => call.path.startsWith('/api/me/learning/items/'))).toBe(false)
   })
 })

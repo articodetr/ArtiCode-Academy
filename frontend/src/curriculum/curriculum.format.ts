@@ -1,22 +1,21 @@
 // How the curriculum screens name a level and show a length (MOD-20, D-R130):
-// «المستوى الأول», «المستوى الثاني — الأساسيات» … in Arabic (an ordinal word),
+// «الوحدة الأولى», «الوحدة الثانية — الأساسيات» … in Arabic (an ordinal word),
 // «Level 1», «Level 2 — Basics» in English.
 import type { LocalizedLabel } from '../api/users'
 import type { Language } from '../i18n/language'
-import { arabicOrdinal, levelOrdinalFeminineWord, levelOrdinalWord } from '../common/levelOrdinal'
+import { arabicOrdinal, levelOrdinalWord } from '../common/levelOrdinal'
 import { localizedLabel } from '../users/users.format'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
 export { arabicOrdinal }
 
-/** «المستوى الثالث» / «Level 3». */
+/** «الوحدة الثالثة» / «Unit 3» (D-R212). */
 export function levelNumberName(t: Translate, language: Language, number: number): string {
-  // `ordinalFeminine` serves the `_unit` wording of a school subject («الوحدة الأولى» — curriculumTerms.tsx).
-  return t('curriculum.level.name', { ordinal: levelOrdinalWord(number, language), ordinalFeminine: levelOrdinalFeminineWord(number, language) })
+  return t('curriculum.level.name', { ordinal: levelOrdinalWord(number, language) })
 }
 
-/** «المستوى الثالث — الحلقات» when the level has a title, else «المستوى الثالث». */
+/** «الوحدة الثالثة — الحلقات» when the unit has a title, else «الوحدة الثالثة». */
 export function levelName(t: Translate, language: Language, number: number, title: LocalizedLabel | null): string {
   const name = levelNumberName(t, language, number)
   return title ? t('curriculum.level.withTitle', { name, title: localizedLabel(title, language) }) : name

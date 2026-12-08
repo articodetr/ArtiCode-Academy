@@ -6,7 +6,7 @@
 import type { LearningItemKind } from '../api/learning'
 import type { LocalizedLabel } from '../api/users'
 import type { Language } from '../i18n/language'
-import { levelOrdinalFeminineWord, levelOrdinalWord } from '../common/levelOrdinal'
+import { levelOrdinalWord } from '../common/levelOrdinal'
 import { localizedLabel } from '../users/users.format'
 import type { Translate } from '../users/users.format'
 import { isOwnMediaPath } from '../media/media.rules'
@@ -16,13 +16,11 @@ export function levelOrdinal(number: number, language: Language): string {
   return levelOrdinalWord(number, language)
 }
 
-/** «المستوى الأول», or «المستوى الأول — أساسيات» when the level has a title (D-R130). */
+/** «الوحدة الأولى», or «الوحدة الأولى — أساسيات» when the unit has a title (D-R130, D-R212). */
 export function levelName(section: { number: number; title: LocalizedLabel | null }, t: Translate, language: Language): string {
   const ordinal = levelOrdinal(section.number, language)
-  // `ordinalFeminine` serves the `_unit` wording of a school subject («الوحدة الأولى» — curriculumTerms.tsx).
-  const ordinalFeminine = levelOrdinalFeminineWord(section.number, language)
   const title = section.title ? localizedLabel(section.title, language).trim() : ''
-  return title ? t('learn.level.named', { ordinal, ordinalFeminine, title }) : t('learn.level.name', { ordinal, ordinalFeminine })
+  return title ? t('learn.level.named', { ordinal, title }) : t('learn.level.name', { ordinal })
 }
 
 /**

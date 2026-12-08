@@ -97,7 +97,7 @@ describe('PublicCatalogPage', () => {
     expect(free.getByText('24 ساعة')).toBeInTheDocument()
     expect(screen.getByTestId(`public-card-${PUBLIC_COURSE_IDS[0]}`).textContent).not.toContain('جلس')
     expect(free.getByText('5 دروس')).toBeInTheDocument()
-    expect(free.getByText('مستويان')).toBeInTheDocument()
+    expect(free.getByText('وحدتان')).toBeInTheDocument()
     expect(free.getByTestId('course-cover')).toHaveAttribute('src', 'https://cdn.example.org/py.jpg')
 
     const web = card(PUBLIC_COURSE_IDS[1])
@@ -106,7 +106,7 @@ describe('PublicCatalogPage', () => {
     expect(web.queryByText(pc.card.free)).not.toBeInTheDocument()
     expect(web.getByText(pc.card.full)).toBeInTheDocument()
     expect(web.getByText('درس واحد')).toBeInTheDocument()
-    expect(web.getByText('مستوى واحد')).toBeInTheDocument()
+    expect(web.getByText('وحدة واحدة')).toBeInTheDocument()
 
     const ai = card(PUBLIC_COURSE_IDS[2])
     expect(ai.getByText(pc.card.priceUnavailable)).toBeInTheDocument()

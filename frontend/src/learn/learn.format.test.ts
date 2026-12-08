@@ -12,19 +12,20 @@ const en = i18n.getFixedT('en')
 
 describe('level names (D-R130)', () => {
   it('names levels by the shared Arabic ordinal (1..99), then by the number', () => {
-    const words = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر']
+    const words = ['الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة', 'السابعة', 'الثامنة', 'التاسعة', 'العاشرة']
     words.forEach((word, index) => expect(levelOrdinal(index + 1, 'ar')).toBe(word))
-    expect(levelName({ number: 1, title: null }, ar, 'ar')).toBe('المستوى الأول')
-    expect(levelName({ number: 10, title: null }, ar, 'ar')).toBe('المستوى العاشر')
-    expect(levelName({ number: 11, title: null }, ar, 'ar')).toBe('المستوى الحادي عشر')
-    expect(levelName({ number: 100, title: null }, ar, 'ar')).toBe('المستوى 100')
+
+    expect(levelName({ number: 1, title: null }, ar, 'ar')).toBe('الوحدة الأولى')
+    expect(levelName({ number: 10, title: null }, ar, 'ar')).toBe('الوحدة العاشرة')
+    expect(levelName({ number: 11, title: null }, ar, 'ar')).toBe('الوحدة الحادية عشرة')
+    expect(levelName({ number: 100, title: null }, ar, 'ar')).toBe('الوحدة 100')
   })
 
   it('adds the title when the level has one, in the UI language with the Arabic fallback', () => {
-    expect(levelName({ number: 2, title: { ar: 'المتغيرات', en: 'Variables' } }, ar, 'ar')).toBe('المستوى الثاني — المتغيرات')
-    expect(levelName({ number: 2, title: { ar: 'المتغيرات', en: 'Variables' } }, en, 'en')).toBe('Level 2 — Variables')
-    expect(levelName({ number: 3, title: { ar: 'الدوال' } }, en, 'en')).toBe('Level 3 — الدوال')
-    expect(levelName({ number: 12, title: { ar: '  ' } }, en, 'en')).toBe('Level 12')
+    expect(levelName({ number: 2, title: { ar: 'المتغيرات', en: 'Variables' } }, ar, 'ar')).toBe('الوحدة الثانية — المتغيرات')
+    expect(levelName({ number: 2, title: { ar: 'المتغيرات', en: 'Variables' } }, en, 'en')).toBe('Unit 2 — Variables')
+    expect(levelName({ number: 3, title: { ar: 'الدوال' } }, en, 'en')).toBe('Unit 3 — الدوال')
+    expect(levelName({ number: 12, title: { ar: '  ' } }, en, 'en')).toBe('Unit 12')
   })
 })
 

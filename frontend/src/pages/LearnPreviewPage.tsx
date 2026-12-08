@@ -12,8 +12,7 @@ import { EyeOutlined } from '@ant-design/icons'
 import { Alert, Button, Drawer, Result, Skeleton, Switch } from 'antd'
 import { useCallback, useId, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { CurriculumTermsProvider } from '../curriculum/CurriculumTermsProvider'
-import { CURRICULUM_TERMS_PARAM, termFromSearch, useCurriculumT } from '../curriculum/curriculumTerms'
+import { useTranslation } from 'react-i18next'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useAcademy } from '../academy/useAcademy'
 import { DEFAULT_VIDEO_COMPLETION_PERCENT, videoCompletionPercentOf } from '../academy/academy.settings'
@@ -45,21 +44,11 @@ function previewPath(courseId: string, itemId?: string): string {
 const noop = () => undefined
 const resolved = () => Promise.resolve()
 
-/** D-R212: `?terms=unit` (a school subject's preview) words the levels as units. */
 export function LearnPreviewPage() {
-  const [search] = useSearchParams()
-  return (
-    <CurriculumTermsProvider term={termFromSearch(search)}>
-      <LearnPreviewPageBody />
-    </CurriculumTermsProvider>
-  )
-}
-
-function LearnPreviewPageBody() {
   const { courseId = '', itemId } = useParams<{ courseId: string; itemId?: string }>()
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
-  const { t } = useCurriculumT()
+  const { t } = useTranslation()
   const { language } = useLocalized()
   const narrow = useNarrowScreen()
   const { academy } = useAcademy()
@@ -67,10 +56,7 @@ function LearnPreviewPageBody() {
   const [drawerOpen, setDrawerOpen] = useState(false)
 
   const showDrafts = params.get(DRAFTS_PARAM) === '1'
-  // The drafts switch and the school's wording (D-R212) both survive moving between lessons.
-  const unitTerms = termFromSearch(params) === 'unit'
-  const kept = [showDrafts ? `${DRAFTS_PARAM}=1` : '', unitTerms ? `${CURRICULUM_TERMS_PARAM}=unit` : ''].filter(Boolean).join('&')
-  const search = kept ? `?${kept}` : ''
+  const search = showDrafts ? `?${DRAFTS_PARAM}=1` : ''
   const reading = useCurriculumPreview(courseId)
   const curriculum = reading.curriculum
   const model = useMemo(() => (curriculum ? previewModelOf(curriculum, { showDrafts }) : null), [curriculum, showDrafts])
@@ -103,17 +89,7 @@ function LearnPreviewPageBody() {
           size="small"
           checked={showDrafts}
           aria-labelledby={switchLabelId}
-          onChange={(checked) =>
-            setParams(
-              (current) => {
-                const next = new URLSearchParams(current)
-                if (checked) next.set(DRAFTS_PARAM, '1')
-                else next.delete(DRAFTS_PARAM)
-                return next
-              },
-              { replace: true },
-            )
-          }
+          onChange={(checked) => setParams(checked ? { [DRAFTS_PARAM]: '1' } : {}, { replace: true })}
         />
         <span id={switchLabelId}>{t('learn.preview.showDrafts')}</span>
       </span>

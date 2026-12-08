@@ -14,9 +14,8 @@
 // under the levels.
 import { Alert, Button, Drawer, Skeleton } from 'antd'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { CurriculumTermsProvider } from '../curriculum/CurriculumTermsProvider'
-import { termFromSearch, useCurriculumT } from '../curriculum/curriculumTerms'
-import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
+import { useTranslation } from 'react-i18next'
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { useAcademy } from '../academy/useAcademy'
 import { completeLearningItem } from '../api/learning'
 import type { LearningCertificate, ItemProgress, LearningWorkspace, PlaybackResult } from '../api/learning'
@@ -75,21 +74,11 @@ function lessonPath(courseId: string, itemId: string): string {
   return `${coursePath(courseId)}/${encodeURIComponent(itemId)}`
 }
 
-/** D-R212: `?terms=unit` (a school subject's preview) words the levels as units. */
 export function LearnPage() {
-  const [search] = useSearchParams()
-  return (
-    <CurriculumTermsProvider term={termFromSearch(search)}>
-      <LearnPageBody />
-    </CurriculumTermsProvider>
-  )
-}
-
-function LearnPageBody() {
   const { courseId = '', itemId } = useParams<{ courseId: string; itemId?: string }>()
   const location = useLocation()
   const navigate = useNavigate()
-  const { t } = useCurriculumT()
+  const { t } = useTranslation()
   const { language } = useLocalized()
   const narrow = useNarrowScreen()
   const { academy } = useAcademy()

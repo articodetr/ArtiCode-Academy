@@ -17,7 +17,6 @@ import type { MySchoolSubject } from '../api/school'
 import { useLoad } from '../dashboard/useLoad'
 import { FinalGrade, GradeComponents } from '../grades/MyGradeParts'
 import { useLocalized } from '../i18n/useLocalized'
-import { CurriculumTermsProvider } from '../curriculum/CurriculumTermsProvider'
 import { HubLessons } from '../learn/hub/HubLessons'
 import { enrollmentLessonsOf } from '../learn/hub/classLessons.view'
 import type { LearnerClassLessons } from '../lessons/useLearnerClassLessons'
@@ -51,21 +50,18 @@ export function MySchoolSubjectPanel({ subject, course, lessons, onProgress }: M
             key: 'lessons',
             label: t('school.mySchool.tabs.lessons'),
             children: (
-              // D-R212: a school subject's levels are its units («الوحدة الأولى»).
-              <CurriculumTermsProvider term="unit">
-                <HubLessons
-                  course={shownCourse}
-                  onProgress={onProgress}
-                  onExamClosed={examClosed}
-                  schoolSubject
-                  classLessons={{
-                    items: enrollmentLessonsOf(lessons.items, course.class.id, course.student.id),
-                    pending: !lessons.settled,
-                    failed: lessons.failed,
-                    onRetry: lessons.reload,
-                  }}
-                />
-              </CurriculumTermsProvider>
+              <HubLessons
+                course={shownCourse}
+                onProgress={onProgress}
+                onExamClosed={examClosed}
+                schoolSubject
+                classLessons={{
+                  items: enrollmentLessonsOf(lessons.items, course.class.id, course.student.id),
+                  pending: !lessons.settled,
+                  failed: lessons.failed,
+                  onRetry: lessons.reload,
+                }}
+              />
             ),
           },
           {

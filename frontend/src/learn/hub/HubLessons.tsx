@@ -15,7 +15,7 @@
 import { LockOutlined, PlayCircleFilled } from '@ant-design/icons'
 import { Alert, Button, Skeleton } from 'antd'
 import { useCallback, useEffect, useState } from 'react'
-import { useCurriculumT } from '../../curriculum/curriculumTerms'
+import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import type { MyLearningCourse, ProgressCounts } from '../../api/learning'
 import type { MyLessonItem } from '../../api/myLessons'
@@ -64,7 +64,7 @@ export interface HubClassLessons {
 }
 
 export function HubLessons({ course, onProgress, examsFocus = 0, onExamClosed, classLessons, schoolSubject = false }: HubLessonsProps) {
-  const { t } = useCurriculumT()
+  const { t } = useTranslation()
   // i18next reads `<key>_subject` when there is one, else the key itself.
   const context = schoolSubject ? { context: 'subject' } : {}
   const { language } = useLocalized()

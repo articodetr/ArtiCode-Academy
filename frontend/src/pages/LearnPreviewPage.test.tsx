@@ -40,7 +40,7 @@ function level(id: string, number: number, items: CurriculumItem[], overrides: P
 }
 
 /**
- * «المستوى الأول — أساسيات»: p1 published, p2 a draft; level 2 (opens 14 days
+ * «الوحدة الأولى — أساسيات»: p1 published, p2 a draft; level 2 (opens 14 days
  * after the class starts): p3 published; level 3: only the draft p4.
  */
 function makeCurriculum(): Curriculum {
@@ -103,14 +103,14 @@ describe('LearnPreviewPage — «معاينة كطالب» (TEST-263)', () => {
     expect(banner().getByRole('switch', { name: 'إظهار المسودّات' })).toHaveAttribute('aria-checked', 'false')
 
     const nav = curriculumNav()
-    expect(nav.getByText('المستوى الأول — أساسيات')).toBeInTheDocument()
+    expect(nav.getByText('الوحدة الأولى — أساسيات')).toBeInTheDocument()
     // Every level is open in the preview; its release rule is stated beside it.
-    const second = nav.getByText('المستوى الثاني').closest('button')!
+    const second = nav.getByText('الوحدة الثانية').closest('button')!
     expect(second).toHaveTextContent('يُفتح بعد 14 يوماً من بدء الفصل')
-    expect(nav.queryByRole('img', { name: 'مستوى مقفل حتى موعد فتحه' })).not.toBeInTheDocument()
+    expect(nav.queryByRole('img', { name: 'وحدة مقفلة حتى موعد فتحها' })).not.toBeInTheDocument()
     // The drafts — and the level that holds only drafts — are not shown.
     expect(nav.queryByText('مسودة الفيديو')).not.toBeInTheDocument()
-    expect(nav.queryByText('المستوى الثالث')).not.toBeInTheDocument()
+    expect(nav.queryByText('الوحدة الثالثة')).not.toBeInTheDocument()
     expect(nav.getByText('مقدمة').closest('a')).toHaveAttribute('href', '/learn/c1/preview/p1')
 
     // «إكمال الدرس» shows as a learner sees it, but disabled, with the reason; pressing it sends nothing.
@@ -181,7 +181,7 @@ describe('LearnPreviewPage — «معاينة كطالب» (TEST-263)', () => {
     const draft = nav.getByText('مسودة الفيديو').closest('a')!
     expect(draft).toHaveTextContent('مسودّة')
     expect(draft).toHaveAttribute('href', '/learn/c1/preview/p2?drafts=1')
-    expect(nav.getByText('المستوى الثالث').closest('button')).toHaveAttribute('aria-expanded', 'false')
+    expect(nav.getByText('الوحدة الثالثة').closest('button')).toHaveAttribute('aria-expanded', 'false')
     // A published lesson carries no draft tag.
     expect(nav.getByText('مقدمة').closest('a')).not.toHaveTextContent('مسودّة')
 
@@ -200,7 +200,7 @@ describe('LearnPreviewPage — «معاينة كطالب» (TEST-263)', () => {
     serve(makeCurriculum())
     renderPreview('/learn/c1/preview/p4?drafts=1')
     await waitFor(() => expect(lessonHeading()).toHaveTextContent('درس قيد الكتابة'))
-    expect(curriculumNav().getByText('المستوى الثالث').closest('button')).toHaveAttribute('aria-expanded', 'true')
+    expect(curriculumNav().getByText('الوحدة الثالثة').closest('button')).toHaveAttribute('aria-expanded', 'true')
   })
 
   it('says who the preview is for when the curriculum cannot be read (404)', async () => {

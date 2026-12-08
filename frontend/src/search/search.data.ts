@@ -61,7 +61,7 @@ export const PAGE_KEYWORDS: Readonly<Record<string, string>> = {
   dashboard: 'home today لوحه الرئيسيه اليوم',
   notifications: 'messages announcements bell اشعارات رسائل اعلانات',
   users: 'people students teachers parents staff accounts invite مستخدمين طلاب معلمين اولياء موظفين حسابات دعوه',
-  courses: 'catalog syllabus levels دورات مناهج مستويات',
+  courses: 'catalog syllabus levels units دورات مناهج مستويات وحدات',
   myClasses: 'my courses my classes دوراتي فصولي',
   // CH-0402: «دروسي» left the student's interface — the timetable is where a student's coming lessons are found by date.
   schedule: 'timetable calendar week next lessons upcoming جدول تقويم اسبوع مواعيد دروسي الدروس القادمه حصصي',
