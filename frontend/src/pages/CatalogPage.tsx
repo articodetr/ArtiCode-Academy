@@ -16,6 +16,7 @@ import type { CoursePricing } from '../api/courses'
 import { catalogFailureKey } from '../catalog/catalog.errors'
 import { CATALOG_SEARCH_DELAY_MS, CATALOG_SEARCH_MAX_LENGTH, isCatalogNarrowed } from '../catalog/catalog.view'
 import { CourseCard } from '../catalog/CourseCard'
+import { CatalogDiplomas } from '../diplomas/CatalogDiplomas'
 import { useCatalogList } from '../catalog/useCatalogList'
 import { PageHeader } from '../components/PageHeader'
 import { useSubjects } from '../courses/useSubjects'
@@ -54,6 +55,7 @@ export function CatalogPage() {
   return (
     <>
       <PageHeader title={t('catalog.title')} subtitle={t('catalog.subtitle')} />
+      <CatalogDiplomas />
 
       <Card style={{ marginBottom: 16 }}>
         <Flex gap={12} wrap align="center">

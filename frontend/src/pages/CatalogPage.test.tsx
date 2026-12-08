@@ -33,6 +33,8 @@ function mockCatalogApi(answer: (query: URLSearchParams, call: number) => Catalo
   mockFetch((url) => {
     const parsed = new URL(url, 'http://localhost')
     if (parsed.pathname === '/api/subjects') return jsonResponse(200, { items: [makeSubject(), makeSubject({ id: SUBJECT_IDS[2], code: 'OLD', name: { ar: 'قديم' }, isActive: false })] })
+    // TSK-098: the diplomas section above the courses (CatalogDiplomas.test.tsx covers it).
+    if (parsed.pathname === '/api/catalog/diplomas') return jsonResponse(200, { items: [] })
     queries.push(parsed.searchParams)
     const result = answer(parsed.searchParams, queries.length)
     return result instanceof Response ? result : jsonResponse(200, result)

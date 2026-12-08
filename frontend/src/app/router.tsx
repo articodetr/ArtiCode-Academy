@@ -25,6 +25,9 @@ import { ClassPage } from '../pages/ClassPage'
 import { ClassesPage } from '../pages/ClassesPage'
 import { CoursesPage } from '../pages/CoursesPage'
 import { DashboardPage } from '../pages/DashboardPage'
+import { DiplomaPage } from '../pages/DiplomaPage'
+import { DiplomasPage } from '../pages/DiplomasPage'
+import { DiplomaTranscriptPage } from '../pages/DiplomaTranscriptPage'
 import { ExamsPage } from '../pages/ExamsPage'
 import { GoogleDonePage } from '../pages/GoogleDonePage'
 import { LessonsPage } from '../pages/LessonsPage'
@@ -33,6 +36,7 @@ import { MyAssignmentsPage } from '../pages/MyAssignmentsPage'
 import { MyCertificatesPage } from '../pages/MyCertificatesPage'
 import { MyClassLessonsPage } from '../pages/MyClassLessonsPage'
 import { MyClassesPage } from '../pages/MyClassesPage'
+import { MyDiplomasPage } from '../pages/MyDiplomasPage'
 import { MyExamsPage } from '../pages/MyExamsPage'
 import { MyGradesPage } from '../pages/MyGradesPage'
 import { MyLessonsPage } from '../pages/MyLessonsPage'
@@ -127,6 +131,8 @@ const router = createBrowserRouter([
   // TSK-097: a student's transcript — outside the layout so the paper carries the sheet alone; API-383 decides who reads it
   // (the student, a linked guardian, the office and the student's current teachers — anyone else sees «not found»).
   { path: '/transcript/:studentId', element: <RequireAuth><TranscriptPage /></RequireAuth> },
+  // TSK-098: a diploma transcript — API-404 decides who reads it
+  { path: '/diploma-transcript/:enrollmentId', element: <RequireAuth><DiplomaTranscriptPage /></RequireAuth> },
   {
     path: '/',
     element: (
@@ -148,6 +154,9 @@ const router = createBrowserRouter([
       // former page (`?section=…`, folded into «دوراتي» in J-F61) still goes there; so does /my-courses, which the stored
       // notifications of the courses link to.
       { path: 'my-school', element: <MySchoolRoute /> },
+      { path: 'my-diplomas', element: guarded('myDiplomas', <MyDiplomasPage />) }, // TSK-098: `student`/`guardian` role keys (API-402)
+      { path: 'diplomas', element: guarded('diplomas', <DiplomasPage />) }, // TSK-098: the office
+      { path: 'diplomas/:diplomaId', element: guarded('diplomas', <DiplomaPage />) },
       // CH-0403: a subject's lessons show below its card in «مدرستي» (`?subject=<id>`); its former page redirects there.
       { path: 'my-school/:subjectId', element: <MySchoolSubjectRedirect /> },
       { path: 'my-courses', element: <ToMyClasses /> },

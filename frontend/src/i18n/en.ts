@@ -19,6 +19,7 @@ import { myStudents } from './en/teaching'
 import { classPage } from './en/classPage'
 import { library } from './en/library'
 import { school } from './en/school'
+import { diplomas } from './en/diplomas'
 
 export const en: Translation = {
   common: {
@@ -77,6 +78,7 @@ export const en: Translation = {
       academy: 'Academy',
       school: 'School',
       courses: 'Courses',
+      diplomas: 'Diplomas',
       mine: 'My pages',
       academics: 'Teaching',
       assessment: 'Assessment',
@@ -94,6 +96,8 @@ export const en: Translation = {
     school: 'School classes',
     mySubjects: 'My subjects',
     mySchool: 'My School',
+    diplomas: 'Diplomas',
+    myDiplomas: 'My diplomas',
     myClasses: 'My courses',
     catalog: 'Explore courses',
     myCourses: 'My courses',
@@ -4660,6 +4664,8 @@ export const en: Translation = {
   school,
   // MOD-22: the curriculum library.
   library,
+  // TSK-098: diplomas.
+  diplomas,
   // MOD-19 (roadmap §4p): the catalog, «my courses» and the office's enrollment requests.
   catalog,
   myCourses,
