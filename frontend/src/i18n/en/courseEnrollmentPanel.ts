@@ -26,7 +26,7 @@ export const courseEnrollmentPanel: typeof arCourseEnrollmentPanel = {
     capacityHint: 'The most students this class can take.',
     capacityInvalid: 'Enter a whole number from 1 to {{max}}.',
     startsOn: 'Start date',
-    startsOnHint: 'Level opening dates are counted from this date',
+    startsOnHint: 'Unit opening dates are counted from this date',
     startsOnInvalid: 'Enter a valid start date.',
   },
   stop: {

@@ -1,7 +1,7 @@
 // MOD-20 — the «المنهج» tab of the course drawer (CurriculumTab, TEST-252): the levels and lessons of API-226, the
 // editor's edits saved as ONE PUT (API-227) only when something differs, the lessons learners have progress on
 // (no delete; a 409 lesson_has_progress puts them back), the read-only view of a teacher and the 404 of anyone else.
-// LRN-T06 (TEST-264): a new lesson is an unpublished draft (D-R144), «نشر المستوى»/«نشر الكل» then ONE PUT with the
+// LRN-T06 (TEST-264): a new lesson is an unpublished draft (D-R144), «نشر الوحدة»/«نشر الكل» then ONE PUT with the
 // flags, a level's releaseAfterDays in the body (D-R145), the sessions tag (D-R143), the preview link off while dirty.
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
@@ -61,8 +61,8 @@ describe('CurriculumTab (MOD-20)', () => {
     const calls = mockCurriculumApi(() => makeCurriculum())
     const { onUnsavedChange } = renderTab()
 
-    expect(await screen.findByText('المستوى الأول — البداية', HEADING)).toBeInTheDocument()
-    expect(screen.getByText('المستوى الثاني', HEADING)).toBeInTheDocument()
+    expect(await screen.findByText('الوحدة الأولى — البداية', HEADING)).toBeInTheDocument()
+    expect(screen.getByText('الوحدة الثانية', HEADING)).toBeInTheDocument()
     const loose = screen.getByTestId('curriculum-loose')
     expect(within(loose).getByText(ar.curriculum.loose.title)).toBeInTheDocument()
     const [first, second] = levels()
@@ -72,7 +72,7 @@ describe('CurriculumTab (MOD-20)', () => {
     expect(within(lessonsOf(second!)[0]!).getByText(ar.curriculum.kinds.video)).toBeInTheDocument()
     expect(within(lessonsOf(second!)[0]!).getByText('3:32')).toBeInTheDocument()
     expect(within(lessonsOf(loose)[0]!).getByText(ar.curriculum.lesson.unpublished)).toBeInTheDocument()
-    expect(screen.getByText('مستويان · 4 دروس')).toBeInTheDocument()
+    expect(screen.getByText('وحدتان · 4 دروس')).toBeInTheDocument()
     expect(saveButton()).toBeDisabled()
     expect(calls).toEqual([{ method: 'GET', url: `/api/courses/${COURSE_ID}/curriculum`, body: undefined }])
     expect(lastReport(onUnsavedChange)).toBe(false)
@@ -86,11 +86,11 @@ describe('CurriculumTab (MOD-20)', () => {
       () => jsonResponse(200, makeCurriculum()),
     )
     const { onUnsavedChange } = renderTab()
-    await screen.findByText('المستوى الأول — البداية', HEADING)
+    await screen.findByText('الوحدة الأولى — البداية', HEADING)
 
     fireEvent.click(screen.getByText(ar.curriculum.level.add).closest('button')!)
     const third = levels()[2]!
-    expect(within(third).getByText('المستوى الثالث', HEADING)).toBeInTheDocument()
+    expect(within(third).getByText('الوحدة الثالثة', HEADING)).toBeInTheDocument()
     fireEvent.change(within(third).getByLabelText(ar.curriculum.level.fields.titleAr), { target: { value: 'المتقدم' } })
     fireEvent.click(within(third).getByText(ar.curriculum.lesson.add).closest('button')!)
     const row = lessonsOf(levels()[2]!)[0]!
@@ -134,17 +134,17 @@ describe('CurriculumTab (MOD-20)', () => {
       () => jsonResponse(200, makeCurriculum()),
     )
     renderTab()
-    await screen.findByText('المستوى الأول — البداية', HEADING)
+    await screen.findByText('الوحدة الأولى — البداية', HEADING)
 
     fireEvent.click(within(lessonsOf(levels()[0]!)[1]!).getByLabelText(ar.curriculum.lesson.moveUp))
     fireEvent.click(within(levels()[1]!).getByLabelText(ar.curriculum.level.moveUp))
-    // A level is named by its place: the moved one is «المستوى الأول» now, «البداية» the second.
-    expect(within(levels()[0]!).getByText('المستوى الأول', HEADING)).toBeInTheDocument()
-    expect(within(levels()[1]!).getByText('المستوى الثاني — البداية', HEADING)).toBeInTheDocument()
-    // The lesson outside the levels goes to the (now first) level «المستوى الأول».
+    // A level is named by its place: the moved one is «الوحدة الأولى» now, «البداية» the second.
+    expect(within(levels()[0]!).getByText('الوحدة الأولى', HEADING)).toBeInTheDocument()
+    expect(within(levels()[1]!).getByText('الوحدة الثانية — البداية', HEADING)).toBeInTheDocument()
+    // The lesson outside the levels goes to the (now first) level «الوحدة الأولى».
     const loose = lessonsOf(screen.getByTestId('curriculum-loose'))[0]!
     fireEvent.mouseDown(within(loose).getByRole('combobox'))
-    const options = await screen.findAllByText('المستوى الأول', { selector: '.ant-select-item-option-content' })
+    const options = await screen.findAllByText('الوحدة الأولى', { selector: '.ant-select-item-option-content' })
     fireEvent.click(options.at(-1)!)
     expect(screen.queryByTestId('curriculum-loose')).not.toBeInTheDocument()
     expect(lessonsOf(levels()[0]!)).toHaveLength(2)
@@ -162,7 +162,7 @@ describe('CurriculumTab (MOD-20)', () => {
   it('sends nothing while nothing differs: a change changed back leaves the save button off and reports no unsaved work', async () => {
     const calls = mockCurriculumApi(() => makeCurriculum())
     const { onUnsavedChange } = renderTab()
-    await screen.findByText('المستوى الأول — البداية', HEADING)
+    await screen.findByText('الوحدة الأولى — البداية', HEADING)
 
     const row = lessonsOf(levels()[0]!)[0]!
     fireEvent.click(within(row).getByLabelText(ar.curriculum.lesson.moveDown))
@@ -184,7 +184,7 @@ describe('CurriculumTab (MOD-20)', () => {
   it('refuses an empty Arabic title locally and sends nothing', async () => {
     const calls = mockCurriculumApi(() => makeCurriculum())
     renderTab()
-    await screen.findByText('المستوى الأول — البداية', HEADING)
+    await screen.findByText('الوحدة الأولى — البداية', HEADING)
 
     fireEvent.click(within(screen.getByTestId('curriculum-loose')).getByText(ar.curriculum.lesson.add).closest('button')!)
     fireEvent.click(saveButton())
@@ -199,7 +199,7 @@ describe('CurriculumTab (MOD-20)', () => {
       () => jsonResponse(409, { statusCode: 409, error: 'Conflict', code: 'lesson_has_progress', message: 'progress', itemIds: [ITEM_IDS[0]] }),
     )
     renderTab()
-    await screen.findByText('المستوى الأول — البداية', HEADING)
+    await screen.findByText('الوحدة الأولى — البداية', HEADING)
 
     const [first, withProgress] = lessonsOf(levels()[0]!)
     expect(within(withProgress!).getByLabelText(ar.curriculum.lesson.remove)).toBeDisabled()
@@ -229,7 +229,7 @@ describe('CurriculumTab (MOD-20)', () => {
       () => jsonResponse(200, { ...makeCurriculum().sections[1]!.items[0]!, kind: 'pdf', content: { url: 'https://cdn.example.org/loops.pdf' }, completionMode: 'manual', durationSeconds: null }),
     )
     const { onUnsavedChange } = renderTab()
-    await screen.findByText('المستوى الأول — البداية', HEADING)
+    await screen.findByText('الوحدة الأولى — البداية', HEADING)
 
     fireEvent.click(within(levels()[1]!).getByText(ar.curriculum.lesson.add).closest('button')!)
     expect(within(lessonsOf(levels()[1]!)[1]!).getByText(ar.curriculum.lesson.content).closest('button')).toBeDisabled()
@@ -252,13 +252,13 @@ describe('CurriculumTab (MOD-20)', () => {
     expect(lastReport(onUnsavedChange)).toBe(false)
   })
 
-  it('LRN-T06 — a new lesson is a draft without content; «نشر المستوى» publishes that level in the draft only, then ONE PUT sends the flags', async () => {
+  it('LRN-T06 — a new lesson is a draft without content; «نشر الوحدة» publishes that level in the draft only, then ONE PUT sends the flags', async () => {
     const calls = mockCurriculumApi(
       () => makeCurriculum(),
       () => jsonResponse(200, makeCurriculum()),
     )
     renderTab()
-    await screen.findByText('المستوى الأول — البداية', HEADING)
+    await screen.findByText('الوحدة الأولى — البداية', HEADING)
     expect(screen.getByTestId('curriculum-publish-hint')).toHaveTextContent(ar.curriculum.publishHint)
     // Every lesson of the first level is published: nothing to publish there.
     expect(within(levels()[0]!).getByText(ar.curriculum.level.publish).closest('button')).toBeDisabled()
@@ -297,7 +297,7 @@ describe('CurriculumTab (MOD-20)', () => {
       () => jsonResponse(200, makeCurriculum()),
     )
     renderTab()
-    await screen.findByText('المستوى الأول — البداية', HEADING)
+    await screen.findByText('الوحدة الأولى — البداية', HEADING)
     const toolbar = screen.getByTestId('curriculum-toolbar')
     const publishAll = () => within(toolbar).getByText(ar.curriculum.publishAll).closest('button')!
 
@@ -323,7 +323,7 @@ describe('CurriculumTab (MOD-20)', () => {
       () => jsonResponse(200, saved),
     )
     renderTab()
-    await screen.findByText('المستوى الأول — البداية', HEADING)
+    await screen.findByText('الوحدة الأولى — البداية', HEADING)
     // The second level opens 14 days after the class starts; the first at once (no tag, an empty field).
     expect(within(levels()[1]!).getByTestId('curriculum-release')).toHaveTextContent('يُفتح بعد 14 يوماً من بدء الفصل')
     expect(within(levels()[0]!).queryByTestId('curriculum-release')).not.toBeInTheDocument()
@@ -354,7 +354,7 @@ describe('CurriculumTab (MOD-20)', () => {
     const [first, second] = stored.sections[0]!.items
     mockCurriculumApi(() => makeCurriculum({ sections: [{ ...stored.sections[0]!, items: [{ ...first!, sessionCount: 3 }, { ...second!, sessionCount: 1 }] }, stored.sections[1]!] }))
     renderTab()
-    await screen.findByText('المستوى الأول — البداية', HEADING)
+    await screen.findByText('الوحدة الأولى — البداية', HEADING)
     const [withThree, withOne] = lessonsOf(levels()[0]!)
     expect(within(withThree!).getByTestId('curriculum-session-count')).toHaveTextContent('3 حصص')
     expect(within(withOne!).getByTestId('curriculum-session-count')).toHaveTextContent('حصة واحدة')
@@ -395,7 +395,7 @@ describe('CurriculumTab (MOD-20)', () => {
       auth: makeAuth({ user: makeUser({ permissions: COURSE_MANAGER_PERMISSIONS }) }),
       route: '/courses',
     })
-    await screen.findByText('المستوى الأول — البداية', HEADING)
+    await screen.findByText('الوحدة الأولى — البداية', HEADING)
     // A new, unsaved lesson has no books button: its id does not exist yet.
     fireEvent.click(within(levels()[1]!).getByText(ar.curriculum.lesson.add).closest('button')!)
     expect(within(lessonsOf(levels()[1]!)[1]!).queryByText(ar.library.lessonBooks.button)).not.toBeInTheDocument()
@@ -419,7 +419,7 @@ describe('CurriculumTab (MOD-20)', () => {
     renderTab()
 
     expect(await screen.findByText(ar.curriculum.readOnly)).toBeInTheDocument()
-    expect(screen.getByText('المستوى الأول — البداية', HEADING)).toBeInTheDocument()
+    expect(screen.getByText('الوحدة الأولى — البداية', HEADING)).toBeInTheDocument()
     expect(screen.getByText('الشروط')).toBeInTheDocument()
     expect(screen.getByText(ar.curriculum.loose.title)).toBeInTheDocument()
     expect(screen.queryByText(ar.curriculum.save)).not.toBeInTheDocument()
@@ -441,6 +441,6 @@ describe('CurriculumTab (MOD-20)', () => {
     expect(await screen.findByText(ar.curriculum.loadError)).toBeInTheDocument()
     failing = false
     fireEvent.click(screen.getByText(ar.curriculum.retry).closest('button')!)
-    expect(await screen.findByText('المستوى الأول — البداية', HEADING)).toBeInTheDocument()
+    expect(await screen.findByText('الوحدة الأولى — البداية', HEADING)).toBeInTheDocument()
   })
 })

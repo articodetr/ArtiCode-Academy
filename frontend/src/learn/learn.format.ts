@@ -16,7 +16,7 @@ export function levelOrdinal(number: number, language: Language): string {
   return levelOrdinalWord(number, language)
 }
 
-/** «المستوى الأول», or «المستوى الأول — أساسيات» when the level has a title (D-R130). */
+/** «الوحدة الأولى», or «الوحدة الأولى — أساسيات» when the unit has a title (D-R130, D-R212). */
 export function levelName(section: { number: number; title: LocalizedLabel | null }, t: Translate, language: Language): string {
   const ordinal = levelOrdinal(section.number, language)
   const title = section.title ? localizedLabel(section.title, language).trim() : ''

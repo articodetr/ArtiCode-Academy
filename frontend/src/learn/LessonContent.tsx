@@ -13,6 +13,7 @@ import type {
   AudioContent,
   FileContent,
   ImageContent,
+  InteractiveContent,
   LearningItem,
   LiveContent,
   PdfContent,
@@ -102,6 +103,8 @@ export function LessonContent({ item, onPlayback, trackPlayback = true, onComple
       return <ImageView content={content as unknown as ImageContent} title={title} />
     case 'file':
       return <FileView content={content as unknown as FileContent} />
+    case 'interactive':
+      return <InteractiveView content={content as unknown as InteractiveContent} />
     default:
       return <Unavailable />
   }
@@ -191,6 +194,27 @@ function ImageView({ content, title }: { content: ImageContent; title: string })
     <figure className="learn-figure">
       <img className="learn-image" src={content.url} alt={alt} referrerPolicy="no-referrer" decoding="async" onError={() => setFailed(true)} />
     </figure>
+  )
+}
+
+/**
+ * D-R213: an activity on another site. It opens in a new tab — most such sites
+ * refuse to be shown inside another page — and the learner comes back to mark
+ * the lesson complete with «إكمال الدرس».
+ */
+function InteractiveView({ content }: { content: InteractiveContent }) {
+  const { t } = useTranslation()
+  const { language } = useLocalized()
+  if (!isHttpsUrl(content.url)) return <Unavailable />
+  const note = isLocalized(content.note) ? localizedLabel(content.note, language).trim() : ''
+  return (
+    <div className="learn-activity">
+      {note ? <PlainText text={note} /> : <p>{t('learn.lesson.activityHint')}</p>}
+      <Button type="primary" size="large" icon={<ExportOutlined aria-hidden />} href={content.url} target="_blank" rel="noopener noreferrer">
+        {t('learn.lesson.openActivity')}
+      </Button>
+      <p className="learn-activity__after">{t('learn.lesson.activityAfter')}</p>
+    </div>
   )
 }
 

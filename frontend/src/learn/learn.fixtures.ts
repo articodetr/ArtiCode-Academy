@@ -1,7 +1,7 @@
 // Test fixtures of the course player (MOD-20): API-230/231 bodies as
 // backend/src/learning/my-learning.dto.ts answers them. A course `c1` with two
-// levels — «المستوى الأول — أساسيات» (i1 text, completed; i2 YouTube video)
-// and «المستوى الثاني» (i3 PDF; i4 optional reading) — and every lesson's
+// levels — «الوحدة الأولى — أساسيات» (i1 text, completed; i2 YouTube video)
+// and «الوحدة الثانية» (i3 PDF; i4 optional reading) — and every lesson's
 // neighbours in learning order; every level open and no class session unless a
 // test says otherwise (makeSession for D-R143). Test-only.
 import type { ItemProgress, LearningItem, LearningWorkspace, ProgressCounts, WorkspaceItem, WorkspaceSession } from '../api/learning'
@@ -148,7 +148,7 @@ export function makeItem(id: FixtureItemId, overrides: Partial<LearningItem> = {
 }
 
 /**
- * The fixture workspace with its second level («المستوى الثاني» — i3, i4)
+ * The fixture workspace with its second level («الوحدة الثانية» — i3, i4)
  * closed until `opensOn` (D-R145): listed, not available.
  */
 export function withSecondLevelClosed(workspace: LearningWorkspace, opensOn: string | null = '2030-02-01'): LearningWorkspace {

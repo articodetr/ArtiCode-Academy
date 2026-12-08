@@ -100,14 +100,24 @@ const LEARNER_MENU_HIDDEN: ReadonlySet<string> = new Set(['catalog', 'myAssignme
 
 /**
  * The side menu's entries — those of `navFor()`. A learner-only viewer (a student or a guardian and nothing
- * else) keeps a flat list in the order of NAV_ITEMS, without headings and without the entries of LEARNER_MENU_HIDDEN
+ * else) keeps a bar without headings, in the order of NAV_GROUPS with a divider between groups (CH-0446), without the entries of LEARNER_MENU_HIDDEN
  * (each page stays reachable from its links, without crowding the learner's horizontal bar — J-F66, J-F67); anyone else gets
  * the titled sections of NAV_GROUPS, or — on the icon rail, where a heading does not fit — the same order with
  * a divider between sections.
  */
 function sideMenuItems(viewer: NavViewer, rail: boolean, label: (key: string) => string): MenuItems {
   const entry = (item: NavItem) => ({ key: item.path, icon: item.icon, label: label(navLabelKey(item, viewer)) })
-  if (isLearnerOnly(viewer.roles)) return navFor(viewer).filter((item) => !LEARNER_MENU_HIDDEN.has(item.key)).map(entry)
+  if (isLearnerOnly(viewer.roles)) {
+    // CH-0446: the learner's bar follows the same groups — «مدرستي» apart from «دوراتي» — with a divider between them.
+    const learnerItems: MenuItems = []
+    navGroupsFor(viewer).forEach((group) => {
+      const shown = group.items.filter((item) => !LEARNER_MENU_HIDDEN.has(item.key))
+      if (shown.length === 0) return
+      if (learnerItems.length > 0) learnerItems.push({ type: 'divider', key: `divider:${group.key}` })
+      learnerItems.push(...shown.map(entry))
+    })
+    return learnerItems
+  }
   const items: MenuItems = []
   navGroupsFor(viewer).forEach((group, index) => {
     if (rail) {

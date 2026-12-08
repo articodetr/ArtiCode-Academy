@@ -216,7 +216,7 @@ describe('CreateLessonModal', () => {
 
     fillTimes(dialog, '2026-11-12', '10:00', '23:30')
     submit(dialog)
-    expect(await within(dialog).findByText('مدة الدرس لا تتجاوز 12 ساعة')).toBeInTheDocument()
+    expect(await within(dialog).findByText('مدة الحصة لا تتجاوز 12 ساعة')).toBeInTheDocument()
     expect(posts).toEqual([])
   })
 

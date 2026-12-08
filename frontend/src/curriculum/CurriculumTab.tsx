@@ -19,6 +19,7 @@
 // tab (/learn/:courseId/preview), so it waits for a save while the draft
 // differs; a level may open some days after the class starts (D-R145); each
 // lesson names the class sessions linked to it (`sessionCount`, D-R143).
+import { NextStepEmpty } from '../common/NextStepEmpty'
 import {
   ArrowDownOutlined,
   BookOutlined,
@@ -367,7 +368,8 @@ function CurriculumEditor({ saved, draft, unsaved, saving, showErrors, refused, 
   const atLessonLimit = total >= CURRICULUM_ITEMS_MAX
   const atLevelLimit = draft.levels.length >= CURRICULUM_SECTIONS_MAX
   const unpublished = unpublishedCount(draft)
-  const showsLoose = draft.loose.length > 0 || draft.levels.length === 0
+  // UX-08: an empty curriculum shows its own next-step buttons instead of an empty lessons box.
+  const showsLoose = draft.loose.length > 0
   const looseTitle = draft.levels.length > 0 ? t('curriculum.loose.title') : t('curriculum.loose.only')
 
   /** A lesson learners have progress on: it can be unpublished, never deleted (D-R135). */
@@ -493,7 +495,17 @@ function CurriculumEditor({ saved, draft, unsaved, saving, showErrors, refused, 
         </Typography.Paragraph>
         {notice ? <Alert type={notice.type} showIcon title={notice.text} closable={{ onClose: onNoticeClose }} /> : null}
         {structureProblem ? <Alert type="error" showIcon title={t(structureProblem.key, structureProblem.params)} /> : null}
-        {draft.levels.length === 0 && draft.loose.length === 0 ? <Empty description={t('curriculum.emptyManager')} /> : null}
+        {draft.levels.length === 0 && draft.loose.length === 0 ? (
+          // UX-08: the next step in one click — the first lesson, or a level first.
+          <NextStepEmpty
+            title={t('curriculum.emptyTitle')}
+            description={t('curriculum.emptyManager')}
+            actions={[
+              { label: t('curriculum.addFirstLesson'), icon: <PlusOutlined />, onClick: () => edit((current) => addLesson(current, LOOSE_GROUP, newDraftKey())) },
+              { label: t('curriculum.level.add'), icon: <PlusOutlined />, onClick: () => edit((current) => addLevel(current, newDraftKey())) },
+            ]}
+          />
+        ) : null}
 
         {draft.levels.map((level, index) => {
           const name = nameOfLevel(level, index)

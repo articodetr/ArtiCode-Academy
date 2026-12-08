@@ -358,6 +358,17 @@
   display: none;
 }
 
+/* CH-0446: a thin vertical line between the learner's groups — «مدرستي» | «دوراتي» … — so the school and the courses stand apart. */
+.app-learner-nav .ant-menu.ant-menu-horizontal > .ant-menu-item-divider {
+  display: inline-block;
+  align-self: center;
+  width: 1px;
+  height: 22px;
+  margin: 0 6px;
+  border: 0;
+  background: #cbd5e1;
+}
+
 .app-learner-nav .ant-menu.ant-menu-horizontal > .ant-menu-item:hover {
   color: #113464;
   background: #f1f5f9;

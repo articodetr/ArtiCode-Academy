@@ -174,6 +174,10 @@ export function contentFormValuesOf(item: CurriculumItem): ContentFormValues {
       const live = content as { note: { ar: string; en?: string } | null }
       return { ...values, noteAr: live.note?.ar ?? '', noteEn: live.note?.en ?? '' }
     }
+    case 'interactive': {
+      const activity = content as { url: string; note: { ar: string; en?: string } | null }
+      return { ...values, url: activity.url, noteAr: activity.note?.ar ?? '', noteEn: activity.note?.en ?? '' }
+    }
   }
 }
 
@@ -216,6 +220,8 @@ function contentOf(values: ContentFormValues, item: CurriculumItem): LessonConte
       return url ? { url, fileName: trimmed(values.fileName) || null } : null
     case 'live':
       return { note: localizedOf(values.noteAr, values.noteEn, storedTr(item, 'live', 'note')) }
+    case 'interactive':
+      return url ? { url, note: localizedOf(values.noteAr, values.noteEn, storedTr(item, 'interactive', 'note')) } : null
   }
 }
 

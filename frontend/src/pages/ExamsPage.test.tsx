@@ -197,11 +197,13 @@ describe('ExamsPage', () => {
     fireEvent.mouseDown(within(dialog).getByLabelText(ar.exams.fields.type))
     fireEvent.click(await screen.findByText(ar.exams.types.quiz, { selector: '.ant-select-item-option-content' }))
     await userEvent.type(within(dialog).getByLabelText(ar.exams.fields.titleAr), 'اختبار قصير')
+    // UX-06: the maximum starts at 100.
+    await userEvent.clear(within(dialog).getByLabelText(ar.exams.fields.maxScore))
     await userEvent.type(within(dialog).getByLabelText(ar.exams.fields.maxScore), '10')
     const before = api.queries.length
     fireEvent.click(within(dialog).getByText(ar.exams.create.submit).closest('button')!)
 
-    await waitFor(() => expect(api.posts).toEqual([{ title: { ar: 'اختبار قصير' }, type: 'quiz', maxScore: 10 }]))
+    await waitFor(() => expect(api.posts).toEqual([{ title: { ar: 'اختبار قصير' }, type: 'quiz', maxScore: 10, passScore: 5, weight: 1 }]))
     expect(await screen.findByText('أُنشئ الاختبار «اختبار قصير» مسودةً')).toBeInTheDocument()
     await waitFor(() => expect(api.queries.length).toBeGreaterThan(before))
     // The drawer opens on the created exam.

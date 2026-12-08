@@ -131,12 +131,12 @@ describe('publicCatalog.view', () => {
   })
 
   it('names a level by its ordinal, with its title when it has one; past the tenth by its number (D-R130)', () => {
-    expect(levelNameOf({ number: 1, title: null }, t, 'ar')).toBe('المستوى الأول')
-    expect(levelNameOf({ number: 2, title: { ar: 'الأساسيات', en: 'Basics' } }, t, 'ar')).toBe('المستوى الثاني — الأساسيات')
-    expect(levelNameOf({ number: 10, title: { ar: '  ' } }, t, 'ar')).toBe('المستوى العاشر')
-    expect(levelNameOf({ number: 12, title: null }, t, 'ar')).toBe('المستوى الثاني عشر')
-    expect(levelNameOf({ number: 2, title: { ar: 'الأساسيات', en: 'Basics' } }, tEn, 'en')).toBe('Level 2 — Basics')
-    expect(levelNameOf({ number: 3, title: { ar: 'فقط بالعربية' } }, tEn, 'en')).toBe('Level 3 — فقط بالعربية')
+    expect(levelNameOf({ number: 1, title: null }, t, 'ar')).toBe('الوحدة الأولى')
+    expect(levelNameOf({ number: 2, title: { ar: 'الأساسيات', en: 'Basics' } }, t, 'ar')).toBe('الوحدة الثانية — الأساسيات')
+    expect(levelNameOf({ number: 10, title: { ar: '  ' } }, t, 'ar')).toBe('الوحدة العاشرة')
+    expect(levelNameOf({ number: 12, title: null }, t, 'ar')).toBe('الوحدة الثانية عشرة')
+    expect(levelNameOf({ number: 2, title: { ar: 'الأساسيات', en: 'Basics' } }, tEn, 'en')).toBe('Unit 2 — Basics')
+    expect(levelNameOf({ number: 3, title: { ar: 'فقط بالعربية' } }, tEn, 'en')).toBe('Unit 3 — فقط بالعربية')
   })
 
   it('rounds a lesson length to whole minutes (at least one) and has none without a length', () => {

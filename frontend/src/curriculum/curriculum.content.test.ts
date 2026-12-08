@@ -47,6 +47,16 @@ describe('curriculum content (MOD-20)', () => {
     expect(buildLessonContentInput({ ...base, kind: 'pdf', url: '' }, item).content).toBeNull()
   })
 
+  it('interactive (D-R213): the link and an optional note, read back unchanged; no link = no content', () => {
+    const item = makeCurriculumItem({ kind: 'interactive', content: { url: 'https://wordwall.net/play/1/2/3', note: { ar: 'رتّب الكلمات' } } })
+    const values = contentFormValuesOf(item)
+    expect(values).toMatchObject({ kind: 'interactive', url: 'https://wordwall.net/play/1/2/3', noteAr: 'رتّب الكلمات' })
+    expect(buildLessonContentInput(values, item).content).toEqual({ url: 'https://wordwall.net/play/1/2/3', note: { ar: 'رتّب الكلمات' } })
+    expect(contentFormHasChanges(item, values)).toBe(false)
+    expect(buildLessonContentInput({ ...values, noteAr: '' }, item).content).toEqual({ url: 'https://wordwall.net/play/1/2/3', note: null })
+    expect(buildLessonContentInput({ ...values, url: ' ' }, item).content).toBeNull()
+  })
+
   it('types a length in minutes and sends whole seconds; a stored length reads back to the same seconds (PORTAL-04-MINUTES)', () => {
     expect(secondsOf(12.5)).toBe(750)
     expect(secondsOf(2.08)).toBe(125)

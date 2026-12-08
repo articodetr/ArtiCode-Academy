@@ -51,7 +51,24 @@ export interface ExamFormValues {
 }
 
 /** What a new exam's form starts from: a manual exam, with the server's defaults of the online settings ready for a switch to online (`MANUAL_SETTINGS` of exams.online.ts). */
-export const NEW_EXAM_FORM_VALUES = { delivery: 'manual', attemptsAllowed: 1, resultsRelease: 'on_publish', revealAnswers: false } as const satisfies Partial<ExamFormValues>
+/**
+ * UX-06 (TSK-096, CH-0445): a new exam starts with the usual numbers — out of 100, pass at 50, and weight 1 (it counts in
+ * the final grade like any other weight-1 work) — so a teacher who does not know the fields still makes a sensible exam.
+ */
+export const NEW_EXAM_SCORE_DEFAULTS = { maxScore: 100, passScore: 50, weight: 1 } as const
+
+/** UX-06: half of of a full mark, at two decimals; null while there is no positive full mark. */
+export function halfOf(max: unknown): number | null {
+  return typeof max === 'number' && Number.isFinite(max) && max > 0 ? Math.round(max * 50) / 100 : null
+}
+
+export const NEW_EXAM_FORM_VALUES = {
+  delivery: 'manual',
+  attemptsAllowed: 1,
+  resultsRelease: 'on_publish',
+  revealAnswers: false,
+  ...NEW_EXAM_SCORE_DEFAULTS,
+} as const satisfies Partial<ExamFormValues>
 
 const text = (value: string | undefined) => (value ?? '').trim()
 

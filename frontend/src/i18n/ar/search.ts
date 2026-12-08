@@ -18,7 +18,7 @@ export const search = {
     pages: 'الصفحات',
     users: 'الأشخاص',
     courses: 'الدورات',
-    lessons: 'الدروس',
+    lessons: 'الحصص',
     assignments: 'الواجبات',
     exams: 'الاختبارات',
     invoices: 'الفواتير',

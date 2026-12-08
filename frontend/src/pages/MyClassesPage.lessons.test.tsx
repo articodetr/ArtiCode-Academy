@@ -102,7 +102,7 @@ describe('«فصولي» — a course’s lessons below the cards (J-F67)', () =
     expect(screen.getByTestId('location')).toHaveTextContent('/my-classes?course=c1')
     expect(card).toHaveClass('is-active')
     const panel = screen.getByRole('region', { name: hub.panel.label.replace('{{course}}', 'أساسيات البرمجة') })
-    expect(screen.getByText('المستوى الأول — أساسيات')).toBeInTheDocument()
+    expect(screen.getByText('الوحدة الأولى — أساسيات')).toBeInTheDocument()
     // The panel comes after the cards in the page.
     expect(card.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(within(row(TITLES.i1)).getByText(hub.row.completed)).toBeInTheDocument()

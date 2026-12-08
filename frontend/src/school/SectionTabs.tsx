@@ -1,8 +1,9 @@
 // The five tabs of a section's page (MOD-21): overview, students, subjects, teachers and grades. Every number and name
 // is the server's answer; a write hands its answer back to the page (`onChanged`) or asks it to read the section again
 // (`onReload`). The server is the boundary — a missing key only hides a button or words why a tab is empty.
+import { NextStepEmpty } from '../common/NextStepEmpty'
 import { CheckCircleOutlined, DeleteOutlined, FolderOpenOutlined, PauseCircleOutlined, PlusOutlined, SwapOutlined, TeamOutlined, UserAddOutlined, UserSwitchOutlined } from '@ant-design/icons'
-import { Alert, App, Button, Card, Descriptions, Empty, Flex, Popconfirm, Skeleton, Space, Table, Tag, Typography } from 'antd'
+import { Alert, App, Button, Card, Descriptions, Flex, Popconfirm, Skeleton, Space, Table, Tag, Typography } from 'antd'
 import type { TableProps } from 'antd'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -167,7 +168,14 @@ export function SectionStudentsTab({ section, open, onChanged }: TabProps) {
         pagination={section.students.length > 50 ? { pageSize: 50, showSizeChanger: false } : false}
         rowSelection={canManage ? { selectedRowKeys: selected, onChange: (keys) => setSelected(keys.map(String)), preserveSelectedRowKeys: true } : undefined}
         scroll={{ x: true }}
-        locale={{ emptyText: t('school.students.empty') }}
+        locale={{
+          // UX-08: an empty section offers to add its students.
+          emptyText: canManage ? (
+            <NextStepEmpty description={t('school.students.emptyNext')} actions={[{ label: t('school.students.add'), icon: <UserAddOutlined />, disabled: !open, onClick: () => setAdding(true) }]} />
+          ) : (
+            t('school.students.empty')
+          ),
+        }}
       />
       {adding ? <AddStudentsModal section={section} onClose={() => setAdding(false)} onSaved={changed} /> : null}
       {moving ? <TransferModal section={section} studentIds={moving} onClose={() => setMoving(null)} onSaved={changed} /> : null}
@@ -217,7 +225,7 @@ export function SectionSubjectsTab({ section, open, onReload }: TabProps) {
         </Button>
       </Flex>
       {section.subjects.length === 0 ? (
-        <Empty description={t('school.subjects.empty')} />
+        <NextStepEmpty description={t('school.subjects.emptyNext')} actions={[{ label: t('school.subjects.add'), icon: <PlusOutlined />, disabled: !open, onClick: () => setAdding(true) }]} />
       ) : (
         <div className="school-grid">
           {section.subjects.map((link) => {

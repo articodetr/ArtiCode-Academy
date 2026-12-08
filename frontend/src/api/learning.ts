@@ -9,7 +9,7 @@ import type { LearningItemBook } from './library'
 import type { SchoolScope } from './school'
 import type { LocalizedLabel } from './users'
 
-export const LEARNING_ITEM_KINDS = ['text', 'video', 'audio', 'pdf', 'image', 'file', 'live'] as const
+export const LEARNING_ITEM_KINDS = ['text', 'video', 'audio', 'pdf', 'image', 'file', 'live', 'interactive'] as const
 export type LearningItemKind = (typeof LEARNING_ITEM_KINDS)[number]
 
 /** How a lesson completes (D-R134). */
@@ -71,7 +71,12 @@ export interface FileContent {
 export interface LiveContent {
   note: LocalizedLabel | null
 }
-export type LessonContent = TextContent | VideoContent | AudioContent | PdfContent | ImageContent | FileContent | LiveContent
+/** D-R213: an activity on another site (Wordwall, LearningApps, a form …), opened in a new tab. */
+export interface InteractiveContent {
+  url: string
+  note: LocalizedLabel | null
+}
+export type LessonContent = TextContent | VideoContent | AudioContent | PdfContent | ImageContent | FileContent | LiveContent | InteractiveContent
 
 export interface LessonResource {
   title: LocalizedLabel

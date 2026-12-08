@@ -1673,6 +1673,8 @@ enum LearningItemKind {
   image
   file
   live
+  // D-R213 (CH-0449): an interactive activity on another site (Wordwall, LearningApps, a form …) — a link the learner opens in a new tab.
+  interactive
 
   @@map("learning_item_kind")
 }

@@ -10,6 +10,7 @@
 // line, no zone name, no attendance count and no status tag («مجدول»/«مكتمل»). A lesson reaches the class's students as
 // soon as it is saved (API-101 has no draft state), so the card says nothing about publishing. The times stay in the
 // lesson's own zone (D-R41); only the zone's name is gone.
+import { NextStepEmpty } from '../common/NextStepEmpty'
 import { DeleteOutlined, EditOutlined, FileAddOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import { Alert, App, Button, Card, Empty, Flex, Skeleton, Tooltip, Typography } from 'antd'
 import { useEffect, useState } from 'react'
@@ -145,7 +146,11 @@ export function ClassLessonsTab({ cls, onExamsChanged }: ClassLessonsTabProps) {
       {loading && state.key === -1 ? (
         <Skeleton active paragraph={{ rows: 3 }} />
       ) : state.items.length === 0 && !state.error ? (
-        <Empty description={canAdd ? t('classPage.lessons.emptyManage') : t('classPage.lessons.empty')} />
+        canAdd ? (
+          <NextStepEmpty description={t('classPage.lessons.emptyManage')} actions={[{ label: t('classPage.lessons.addFirst'), icon: <PlusOutlined />, onClick: () => setCreating(true) }]} />
+        ) : (
+          <Empty description={t('classPage.lessons.empty')} />
+        )
       ) : (
         state.items.map((lesson) => (
           <Card key={lesson.id} hoverable size="small" onClick={() => setOpened({ id: lesson.id, edit: false })} data-testid={`class-lesson-${lesson.id}`}>

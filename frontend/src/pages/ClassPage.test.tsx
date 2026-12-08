@@ -108,6 +108,8 @@ describe('ClassPage (CH-0374)', () => {
     fireEvent.mouseDown(within(dialog).getByLabelText(ar.exams.fields.type))
     fireEvent.click(await screen.findByText(ar.exams.types.quiz, { selector: '.ant-select-item-option-content' }))
     await userEvent.type(within(dialog).getByLabelText(ar.exams.fields.titleAr), 'اختبار الدرس الأول')
+    // UX-06: the maximum starts at 100.
+    await userEvent.clear(within(dialog).getByLabelText(ar.exams.fields.maxScore))
     await userEvent.type(within(dialog).getByLabelText(ar.exams.fields.maxScore), '10')
     fireEvent.click(within(dialog).getByText(ar.exams.create.submit).closest('button')!)
 

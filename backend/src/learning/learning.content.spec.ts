@@ -118,6 +118,19 @@ describe('lesson content — every kind', () => {
     expect(problems('live', { note: 'plain' }).length).toBeGreaterThan(0);
   });
 
+  it('interactive (D-R213): an https link to an activity elsewhere with an optional note; completes by the button', () => {
+    expect(ok('interactive', { url: 'https://wordwall.net/play/123/456/789' })).toEqual({ url: 'https://wordwall.net/play/123/456/789', note: null });
+    expect(ok('interactive', { url: 'https://learningapps.org/watch?v=p1', note: { ar: 'حلّ النشاط ثم ارجع وأكمل الدرس' } })).toEqual({
+      url: 'https://learningapps.org/watch?v=p1',
+      note: { ar: 'حلّ النشاط ثم ارجع وأكمل الدرس' },
+    });
+    expect(problems('interactive', { url: 'http://wordwall.net/play/1' }).length).toBeGreaterThan(0);
+    // Only an https link — never an uploaded file: the activity lives on its own site.
+    expect(problems('interactive', { url: '/api/media/0f1e2d3c4b5a69788796a5b4c3d2e1f0.pdf' }).length).toBeGreaterThan(0);
+    expect(problems('interactive', {}).length).toBeGreaterThan(0);
+    expect(completionModeOf('interactive', ok('interactive', { url: 'https://wordwall.net/play/1' }))).toBe('manual');
+  });
+
   it('refuses anything but an absolute https URL without white space (http is mixed content)', () => {
     for (const url of ['http://cdn.example.org/a.pdf', 'ftp://cdn.example.org/a.pdf', '//cdn.example.org/a.pdf', '/a.pdf', 'https://cdn.example.org/a b.pdf', 'javascript:alert(1)', `https://${'a'.repeat(2048)}`]) {
       expect(parseLessonContent('pdf', { url }).ok, url.slice(0, 40)).toBe(false);

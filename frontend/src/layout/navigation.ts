@@ -303,7 +303,7 @@ export function navLabelKey(item: NavItem, viewer: Pick<NavViewer, 'roles'>): st
 }
 
 /** The titled sections of the side menu («Admin Dashboard Modern Redesign», 2026-11-22). */
-export type NavGroupKey = 'home' | 'academy' | 'mine' | 'academics' | 'assessment' | 'finance' | 'followUp' | 'system'
+export type NavGroupKey = 'home' | 'academy' | 'school' | 'courses' | 'mine' | 'academics' | 'assessment' | 'finance' | 'followUp' | 'system'
 
 interface NavGroupDefinition {
   key: NavGroupKey
@@ -321,10 +321,16 @@ interface NavGroupDefinition {
  */
 export const NAV_GROUPS: readonly NavGroupDefinition[] = [
   { key: 'home', labelKey: null, items: ['dashboard'] },
-  { key: 'academy', labelKey: 'nav.groups.academy', items: ['users', 'school', 'enrollmentRequests'] },
-  { key: 'mine', labelKey: 'nav.groups.mine', items: ['mySchool', 'myClasses', 'catalog', 'myLessons', 'myAssignments', 'myExams', 'myGrades', 'myCertificates'] },
-  { key: 'academics', labelKey: 'nav.groups.academics', items: ['courses', 'mySubjects', 'classes', 'myStudents', 'lessons', 'schedule'] },
-  { key: 'assessment', labelKey: 'nav.groups.assessment', items: ['assignments', 'exams', 'questionBanks', 'certificates'] },
+  { key: 'academy', labelKey: 'nav.groups.academy', items: ['users'] },
+  // CH-0446 (Muhammad Geabel, 2026-12-06): the school and the training courses are two separate groups for every role —
+  // the office's «الفصول الدراسية» / the teacher's «موادي الدراسية» / the learner's «مدرستي» under «المدرسة», and the
+  // courses, their requests, classes and certificates (school subjects issue none) under «الدورات».
+  { key: 'school', labelKey: 'nav.groups.school', items: ['school', 'mySubjects', 'mySchool'] },
+  { key: 'courses', labelKey: 'nav.groups.courses', items: ['courses', 'enrollmentRequests', 'classes', 'myClasses', 'catalog', 'certificates', 'myCertificates'] },
+  { key: 'mine', labelKey: 'nav.groups.mine', items: ['myAssignments', 'myExams', 'myGrades'] },
+  // A guardian's «حصص أبنائي» sits by the timetable: both are about when.
+  { key: 'academics', labelKey: 'nav.groups.academics', items: ['myStudents', 'lessons', 'schedule', 'myLessons'] },
+  { key: 'assessment', labelKey: 'nav.groups.assessment', items: ['assignments', 'exams', 'questionBanks'] },
   { key: 'finance', labelKey: 'nav.groups.finance', items: ['payments'] },
   { key: 'followUp', labelKey: 'nav.groups.followUp', items: ['reports', 'notifications'] },
   { key: 'system', labelKey: 'nav.groups.system', items: ['settings', 'homepageImages', 'branches', 'rooms', 'gradeSchemes', 'roles', 'audit'] },

@@ -57,14 +57,14 @@ describe('PublicCourseCard', () => {
     expect(document.querySelector('.course-badge--subject')).toHaveTextContent('الرياضيات')
     expect(document.querySelector('.course-badge--level')).toBeNull()
     expect(document.querySelector('.public-card')).not.toHaveTextContent('متقدم')
-    expect(document.querySelector('.public-card__facts')).toHaveTextContent('3 مستويات')
+    expect(document.querySelector('.public-card__facts')).toHaveTextContent('3 وحدات')
     expect(document.querySelector('.public-card__facts')).not.toHaveTextContent('الرياضيات')
   })
 
   it('shows no subject badge without course.subject, even with curriculum levels', () => {
     const card = renderCard({ subject: null, levelCount: 3 })
     expect(document.querySelector('.course-badge--subject')).toBeNull()
-    expect(card.getByText('3 مستويات')).toBeInTheDocument()
+    expect(card.getByText('3 وحدات')).toBeInTheDocument()
   })
 
   it('shows the duration once, as a badge, and neither the code nor an empty summary', () => {

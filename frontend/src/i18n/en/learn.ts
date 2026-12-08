@@ -21,10 +21,10 @@ export const learn: typeof arLearn = {
     noRequired: 'This course has no required lessons',
   },
   level: {
-    name: 'Level {{ordinal}}',
-    named: 'Level {{ordinal}} — {{title}}',
-    complete: 'Level complete',
-    incomplete: 'Level not complete',
+    name: 'Unit {{ordinal}}',
+    named: 'Unit {{ordinal}} — {{title}}',
+    complete: 'Unit complete',
+    incomplete: 'Unit not complete',
     opensOn: 'Opens on {{date}}',
     notOpenYet: 'Not open yet',
     locked: 'Locked until its opening day',
@@ -33,7 +33,7 @@ export const learn: typeof arLearn = {
     title: 'Course content',
     optional: 'Optional',
     empty: 'This course has no published lessons yet.',
-    locked: 'Locked until its level opens',
+    locked: 'Locked until its unit opens',
   },
   kinds: {
     text: 'Reading',
@@ -43,6 +43,7 @@ export const learn: typeof arLearn = {
     image: 'Image',
     file: 'File',
     live: 'Live session',
+    interactive: 'Interactive activity',
   },
   states: {
     not_started: 'Not started',
@@ -55,8 +56,8 @@ export const learn: typeof arLearn = {
   notices: {
     replaced: 'The lesson you stopped at is no longer available, so we moved you to the next one',
     lessonUnavailable: 'This lesson is not available right now, so we moved you to an available one',
-    levelNotOpen: 'This lesson belongs to a level that opens on {{date}}, so we moved you to an available one',
-    levelNotOpenNoDate: 'This lesson belongs to a level that is not open yet, so we moved you to an available one',
+    levelNotOpen: 'This lesson belongs to a unit that opens on {{date}}, so we moved you to an available one',
+    levelNotOpenNoDate: 'This lesson belongs to a unit that is not open yet, so we moved you to an available one',
   },
   access: {
     pendingTitle: 'Your enrollment is awaiting payment or approval',
@@ -68,8 +69,8 @@ export const learn: typeof arLearn = {
     notFoundTitle: 'The course does not exist or is no longer available',
     notFoundText: 'It may have been removed, or its link has changed.',
     noLessons: 'This course has no published lessons yet.',
-    allLocked: 'No level of this course is open yet: its first lessons open on {{date}}.',
-    allLockedNoDate: 'No level of this course is open yet.',
+    allLocked: 'No unit of this curriculum is open yet: its first lessons open on {{date}}.',
+    allLockedNoDate: 'No unit of this curriculum is open yet.',
   },
   load: {
     courseError: 'The course could not be loaded.',
@@ -101,6 +102,9 @@ export const learn: typeof arLearn = {
     documentHint: 'The document opens in a new tab.',
     openDocument: 'Open the document',
     fileTitle: 'Lesson file',
+    openActivity: 'Open the activity',
+    activityHint: 'This lesson is an interactive activity on another site.',
+    activityAfter: 'The activity opens in a new tab. When you are done, come back here and press «Complete lesson».',
     download: 'Download the file',
     fileFallbackName: 'File',
     newTab: '(opens in a new tab)',
@@ -226,7 +230,7 @@ export const learn: typeof arLearn = {
     completion_by_attendance: 'This lesson completes when you attend the session.',
     rate_limited: 'Too many requests in a short time. Wait a moment and try again.',
     network: 'The server could not be reached. Check the connection and try again.',
-    level_not_open: 'This lesson belongs to a level that is not open yet.',
+    level_not_open: 'This lesson belongs to a unit that is not open yet.',
     unavailable: 'This lesson is no longer available to you.',
   },
 }

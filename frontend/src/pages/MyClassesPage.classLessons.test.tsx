@@ -118,7 +118,7 @@ describe('«دوراتي» — the lessons a teacher adds reach the student (J-F
     // The curriculum follows under its own heading.
     const curriculum = await screen.findByRole('heading', { name: hub.classLessons.curriculum })
     expect(panel.compareDocumentPosition(curriculum) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(screen.getByText('المستوى الأول — أساسيات')).toBeInTheDocument()
+    expect(screen.getByText('الوحدة الأولى — أساسيات')).toBeInTheDocument()
   })
 
   it('shows a course without a curriculum lesson by its class lessons — no «لم تُنشر دروس» and no «لا توجد دروس»', async () => {
@@ -268,7 +268,7 @@ describe('«دوراتي» — the lessons a teacher adds reach the student (J-F
     renderClasses('/my-classes?course=c1')
 
     expect(await screen.findByText(hub.classLessons.failed)).toBeInTheDocument()
-    expect(await screen.findByText('المستوى الأول — أساسيات')).toBeInTheDocument()
+    expect(await screen.findByText('الوحدة الأولى — أساسيات')).toBeInTheDocument()
     fail = false
     const alert = screen.getByText(hub.classLessons.failed).closest('.ant-alert')! as HTMLElement
     fireEvent.click(within(alert).getByRole('button'))

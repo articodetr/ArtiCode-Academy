@@ -541,7 +541,8 @@ describe('NAV_GROUPS and navGroupsFor (the grouped side menu, 2026-11-22)', () =
   })
 
   it('lists the sections in the spec’s order, the landing page alone and without a heading', () => {
-    expect(NAV_GROUPS.map((group) => group.key)).toEqual(['home', 'academy', 'mine', 'academics', 'assessment', 'finance', 'followUp', 'system'])
+    // CH-0446: «المدرسة» and «الدورات» are two groups of their own, right after the academy's.
+    expect(NAV_GROUPS.map((group) => group.key)).toEqual(['home', 'academy', 'school', 'courses', 'mine', 'academics', 'assessment', 'finance', 'followUp', 'system'])
     expect(NAV_GROUPS[0]).toEqual({ key: 'home', labelKey: null, items: ['dashboard'] })
     for (const group of NAV_GROUPS.slice(1)) expect(group.labelKey).toBe(`nav.groups.${group.key}`)
   })
@@ -571,9 +572,11 @@ describe('NAV_GROUPS and navGroupsFor (the grouped side menu, 2026-11-22)', () =
     const admin = viewer('admin', [...SEEDED.admin, 'enrollments.manage', 'branches.manage'])
     expect(navGroupsFor(admin).map((group) => [group.key, group.items.map((item) => item.key)])).toEqual([
       ['home', ['dashboard']],
-      ['academy', ['users', 'school', 'enrollmentRequests']],
-      ['academics', ['courses', 'lessons', 'schedule']],
-      ['assessment', ['assignments', 'exams', 'certificates']],
+      ['academy', ['users']],
+      ['school', ['school']],
+      ['courses', ['courses', 'enrollmentRequests', 'certificates']],
+      ['academics', ['lessons', 'schedule']],
+      ['assessment', ['assignments', 'exams']],
       ['finance', ['payments']],
       ['followUp', ['reports', 'notifications']],
       ['system', ['settings', 'homepageImages', 'branches', 'rooms', 'gradeSchemes', 'roles', 'audit']],
@@ -585,22 +588,18 @@ describe('NAV_GROUPS and navGroupsFor (the grouped side menu, 2026-11-22)', () =
     // CH-0374: a teacher's exams are inside each class's page, so only the question banks stay in the section.
     expect(assessmentOf(viewer('teacher'))).toEqual(['questionBanks'])
     expect(assessmentOf(viewer('teacher', [...SEEDED.teacher, ...SEEDED.guardian], ['teacher', 'guardian']))).toEqual(['questionBanks'])
-    expect(assessmentOf(viewer('admin', [...SEEDED.admin, ...SEEDED.teacher], ['academy_admin', 'teacher']))).toEqual(['assignments', 'exams', 'questionBanks', 'certificates'])
+    expect(assessmentOf(viewer('admin', [...SEEDED.admin, ...SEEDED.teacher], ['academy_admin', 'teacher']))).toEqual(['assignments', 'exams', 'questionBanks'])
   })
 
   it('shows a teacher who is also a guardian the ownership pages under «my pages», and a custom role only its own sections', () => {
     const keysOf = (user: NavViewer) => navGroupsFor(user).map((group) => group.key)
     const teacherGuardian = navGroupsFor(viewer('teacher', SEEDED.teacher, ['teacher', 'guardian']))
-    expect(teacherGuardian.find((group) => group.key === 'mine')?.items.map((item) => item.key)).toEqual([
-      'mySchool',
-      'myClasses',
-      'catalog',
-      'myLessons',
-      'myAssignments',
-      'myExams',
-      'myGrades',
-      'myCertificates',
-    ])
+    const itemsOf = (key: string) => teacherGuardian.find((group) => group.key === key)?.items.map((item) => item.key)
+    // CH-0446: the school pages under «المدرسة», the course pages under «الدورات», the rest of their own pages under «my pages».
+    expect(itemsOf('school')).toEqual(['mySubjects', 'mySchool'])
+    expect(itemsOf('courses')).toEqual(['classes', 'myClasses', 'catalog', 'myCertificates'])
+    expect(itemsOf('mine')).toEqual(['myAssignments', 'myExams', 'myGrades'])
+    expect(itemsOf('academics')).toEqual(['myStudents', 'schedule', 'myLessons'])
     expect(keysOf(viewer('teacher'))).not.toContain('mine')
     expect(keysOf(viewer(null, ['audit.read']))).toEqual(['home', 'system'])
     expect(keysOf(viewer(null, []))).toEqual(['home'])

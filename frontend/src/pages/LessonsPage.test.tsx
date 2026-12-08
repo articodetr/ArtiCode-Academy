@@ -294,7 +294,7 @@ describe('LessonsPage', () => {
     const range = rangeOf('2026-11-12', '09:00', '10:30', LESSON_TIME_ZONE)!
     expect(range).toMatchObject({ startsAt: '2026-11-12T06:00:00.000Z', endsAt: '2026-11-12T07:30:00.000Z' })
     await waitFor(() => expect(api.posts).toEqual([{ url: `/api/classes/${CLASS_ID}/lessons`, body: { title: { ar: 'الدوال' }, deliveryMode: 'in_person', startsAt: range.startsAt, endsAt: range.endsAt, syllabusItemId: SYLLABUS_ITEM_IDS[1] } }]))
-    expect(await screen.findByText('تم إنشاء الدرس «الدوال»')).toBeInTheDocument()
+    expect(await screen.findByText('تم إنشاء الحصة «الدوال»')).toBeInTheDocument()
     await waitFor(() => expect(listReads()).toBeGreaterThan(before))
     // The drawer opens on the created lesson.
     expect(await screen.findByText(ar.lessons.fields.origin)).toBeInTheDocument()

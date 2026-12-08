@@ -23,21 +23,21 @@ export const learn = {
     noRequired: 'لا دروس مطلوبة في هذه الدورة',
   },
   level: {
-    name: 'المستوى {{ordinal}}',
-    named: 'المستوى {{ordinal}} — {{title}}',
-    // «المستوى الأول» … «المستوى العاشر», then «المستوى 11» (learn.format.ts).
-    complete: 'المستوى مكتمل',
-    incomplete: 'المستوى غير مكتمل',
+    name: 'الوحدة {{ordinal}}',
+    named: 'الوحدة {{ordinal}} — {{title}}',
+    // «الوحدة الأولى» … «الوحدة التاسعة والتسعون», then «الوحدة 100» (learn.format.ts).
+    complete: 'الوحدة مكتملة',
+    incomplete: 'الوحدة غير مكتملة',
     // D-R145: a level that opens on a date (the class's start + its releaseAfterDays, the academy's zone).
     opensOn: 'يُفتح في {{date}}',
     notOpenYet: 'لم يُفتح بعد',
-    locked: 'مستوى مقفل حتى موعد فتحه',
+    locked: 'وحدة مقفلة حتى موعد فتحها',
   },
   sidebar: {
     title: 'محتوى الدورة',
     optional: 'اختياري',
     empty: 'لا توجد دروس منشورة في هذه الدورة بعد.',
-    locked: 'مقفل حتى يُفتح مستواه',
+    locked: 'مقفل حتى تُفتح وحدته',
   },
   kinds: {
     text: 'قراءة',
@@ -47,6 +47,7 @@ export const learn = {
     image: 'صورة',
     file: 'ملف',
     live: 'حصة مباشرة',
+    interactive: 'نشاط تفاعلي',
   },
   states: {
     not_started: 'لم يبدأ',
@@ -59,8 +60,8 @@ export const learn = {
   notices: {
     replaced: 'الدرس الذي توقفت عنده لم يعد متاحاً، فانتقلنا إلى التالي',
     lessonUnavailable: 'هذا الدرس غير متاح حالياً، فانتقلنا إلى درس متاح',
-    levelNotOpen: 'هذا الدرس في مستوى يُفتح في {{date}}، فانتقلنا إلى درس متاح',
-    levelNotOpenNoDate: 'هذا الدرس في مستوى لم يُفتح بعد، فانتقلنا إلى درس متاح',
+    levelNotOpen: 'هذا الدرس في وحدة تُفتح في {{date}}، فانتقلنا إلى درس متاح',
+    levelNotOpenNoDate: 'هذا الدرس في وحدة لم تُفتح بعد، فانتقلنا إلى درس متاح',
   },
   access: {
     pendingTitle: 'اشتراكك بانتظار الدفع أو الموافقة',
@@ -72,8 +73,8 @@ export const learn = {
     notFoundTitle: 'الدورة غير موجودة أو لم تعد متاحة',
     notFoundText: 'ربما أُزيلت الدورة أو تغيّر رابطها.',
     noLessons: 'لا توجد دروس منشورة في هذه الدورة بعد.',
-    allLocked: 'لم يُفتح أي مستوى من هذه الدورة بعد: تُفتح أولى دروسها في {{date}}.',
-    allLockedNoDate: 'لم يُفتح أي مستوى من هذه الدورة بعد.',
+    allLocked: 'لم تُفتح أي وحدة من هذا المنهج بعد: تُفتح أولى دروسه في {{date}}.',
+    allLockedNoDate: 'لم تُفتح أي وحدة من هذا المنهج بعد.',
   },
   load: {
     courseError: 'تعذّر تحميل الدورة.',
@@ -106,6 +107,10 @@ export const learn = {
     documentHint: 'يفتح المستند في نافذة جديدة.',
     openDocument: 'فتح المستند',
     fileTitle: 'ملف الدرس',
+    // D-R213: an interactive activity on another site.
+    openActivity: 'افتح النشاط',
+    activityHint: 'هذا الدرس نشاط تفاعلي على موقع آخر.',
+    activityAfter: 'يُفتح النشاط في تبويب جديد. حين تنتهي منه ارجع إلى هنا واضغط «إكمال الدرس».',
     download: 'تنزيل الملف',
     fileFallbackName: 'الملف',
     newTab: '(يفتح في نافذة جديدة)',
@@ -237,7 +242,7 @@ export const learn = {
     completion_by_attendance: 'يكتمل هذا الدرس بحضور الحصة.',
     rate_limited: 'طلبات كثيرة في وقت قصير. انتظر قليلاً ثم حاول مرة أخرى.',
     network: 'تعذّر الاتصال بالخادم. تحقّق من الاتصال ثم حاول مرة أخرى.',
-    level_not_open: 'هذا الدرس في مستوى لم يُفتح بعد.',
+    level_not_open: 'هذا الدرس في وحدة لم تُفتح بعد.',
     unavailable: 'لم يعد هذا الدرس متاحاً لك.',
   },
 }
