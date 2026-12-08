@@ -281,12 +281,12 @@ describe('one section (TEST-363)', () => {
   const at = (tab = '') => ({ route: `/school/sections/${SECTION_ID}${tab ? `?tab=${tab}` : ''}`, path: '/school/sections/:sectionId' })
   const SECTION = `/api/school/sections/${SECTION_ID}`
 
-  it('opens on the overview in five tabs, and names the subjects without a teacher', async () => {
+  it('opens on the overview in six tabs, and names the subjects without a teacher', async () => {
     mockApi({ [`GET ${SECTION}`]: makeSectionDetail({ subjects: [makeLink(), makeLink({ id: 'l2', subject: { ...makeLink().subject, id: 's2', name: { ar: 'التربية الوطنية' } }, teacher: null })] }) })
     renderWithProviders(<SchoolSectionPage />, { auth: admin(), ...at() })
     expect(await screen.findByText('مواد بلا معلم: التربية الوطنية')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'الصف الأول — الشعبة أ' })).toBeInTheDocument()
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([s.sections.tabs.overview, 'الطلاب (1)', 'المواد الدراسية (1)', 'المعلمون (1)', s.sections.tabs.results])
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([s.sections.tabs.overview, 'الطلاب (1)', 'بانتظار التفعيل', 'المواد الدراسية (1)', 'المعلمون (1)', s.sections.tabs.results])
     expect(screen.getByText('أحمد المعلم')).toBeInTheDocument()
   })
 

@@ -68,6 +68,8 @@ export interface SchoolSubjectRef {
 
 export interface SchoolGrade extends SchoolGradeRef {
   description: LocalizedLabel | null
+  /** TSK-097: the fee plan a promotion into this grade invoices; null = free. */
+  feePlanId: string | null
   sortOrder: number
   counts: { sections: number; students: number; subjects: number }
   createdAt: string
@@ -119,6 +121,8 @@ export interface SchoolStudent {
   student: EnrollmentStudent
   section: SchoolSectionRef | null
   joinedAt: string | null
+  /** TSK-097: promoted into `section` and waiting for the office to activate them. */
+  waiting: boolean
 }
 
 export interface SectionResultCell {
@@ -161,8 +165,29 @@ export interface MySchool {
   students: MySchoolStudent[]
   /** The student this answer is about; null when there is none. */
   student: MySchoolStudent | null
-  section: { id: string; name: LocalizedLabel; gradeName: LocalizedLabel; isActive: boolean; joinedAt: string } | null
+  section: {
+    id: string
+    name: LocalizedLabel
+    gradeName: LocalizedLabel
+    isActive: boolean
+    joinedAt: string
+    /** TSK-097: `waiting` = promoted, not activated yet — no subjects until the office activates them. */
+    status: 'active' | 'waiting'
+    /** What the promotion asks to pay; null = nothing to pay (or not waiting). */
+    payment: MySchoolPayment | null
+  } | null
   subjects: MySchoolSubject[]
+}
+
+export type YearPaymentState = 'unpaid' | 'partial' | 'paid' | 'not_required'
+
+export interface MySchoolPayment {
+  number: string | null
+  paymentState: YearPaymentState
+  total: string
+  paid: string
+  balance: string
+  currency: string
 }
 
 export interface CreateGradeInput {
@@ -175,6 +200,8 @@ export interface UpdateGradeInput {
   name?: LocalizedLabel
   description?: LocalizedLabel | null
   isActive?: boolean
+  /** TSK-097: needs `fee_plans.manage`; null = free. */
+  feePlanId?: string | null
 }
 
 export interface CreateSectionInput {
@@ -323,4 +350,118 @@ export function getMySchool(signal?: AbortSignal, studentId?: string): Promise<M
 
 export function listMyTeaching(signal?: AbortSignal): Promise<{ items: SectionSubject[] }> {
   return apiRequest<{ items: SectionSubject[] }>(`${MY_SCHOOL_API_PATH}/teaching`, { signal })
+}
+
+// --- TSK-097: the school year (API-378..API-383) -------------------------------------------
+
+/** One subject's line of a year: its final grade, or nulls when none was fixed. */
+export interface YearRecordSubject {
+  sectionSubjectId: string
+  subject: { code: string; name: LocalizedLabel }
+  percent: number | null
+  label: LocalizedLabel | null
+  letter: string | null
+  isPass: boolean | null
+}
+
+export interface FeePlanRef {
+  id: string
+  name: LocalizedLabel
+  /** Two decimals, as text. */
+  total: string
+  currency: string
+  isActive: boolean
+}
+
+export type YearBlocker = 'section_without_subjects' | 'next_section_missing'
+
+export interface YearPreview {
+  section: SchoolSectionRef
+  /** null = the last grade: the chosen students are marked «completed» and stay. */
+  nextGrade: SchoolGradeRef | null
+  nextSection: SchoolSectionRef | null
+  feePlan: FeePlanRef | null
+  blocker: YearBlocker | null
+  suggestedName: string
+  closedYears: string[]
+  subjects: { id: string; subject: SchoolSubjectRef; taught: boolean; finalized: number }[]
+  students: { student: EnrollmentStudent; passed: boolean; average: number | null; subjects: YearRecordSubject[]; failing: YearRecordSubject[] }[]
+}
+
+export interface YearCloseResult {
+  closingId: string
+  promoted: number
+  repeated: number
+  completed: number
+  invoices: number
+  classes: number
+}
+
+export interface WaitingInvoice {
+  id: string
+  number: string | null
+  status: 'draft' | 'issued' | 'cancelled'
+  paymentState: YearPaymentState
+  total: string
+  paid: string
+  balance: string
+  currency: string
+}
+
+export interface WaitingMember {
+  membershipId: string
+  student: EnrollmentStudent
+  section: SchoolSectionRef
+  since: string
+  /** null = free. */
+  invoice: WaitingInvoice | null
+  /** The server would activate them now. */
+  activatable: boolean
+}
+
+export type YearResult = 'promoted' | 'repeated' | 'completed'
+
+export interface TranscriptYear {
+  id: string
+  name: string
+  closedAt: string
+  gradeName: LocalizedLabel
+  sectionName: LocalizedLabel
+  result: YearResult
+  average: number | null
+  subjects: YearRecordSubject[]
+}
+
+export interface Transcript {
+  student: { id: string; fullName: string; displayName: string | null }
+  current: { section: SchoolSectionRef; status: 'active' | 'waiting'; average: number | null; subjects: YearRecordSubject[] } | null
+  /** Newest first. */
+  years: TranscriptYear[]
+}
+
+export function getYearPreview(sectionId: string, signal?: AbortSignal): Promise<YearPreview> {
+  return apiRequest<YearPreview>(`${sectionPath(sectionId)}/year`, { signal })
+}
+
+export function closeYear(sectionId: string, input: { name: string; promote: string[] }): Promise<YearCloseResult> {
+  return apiRequest<YearCloseResult>(`${sectionPath(sectionId)}/year/close`, { method: 'POST', body: input })
+}
+
+export function promoteStudents(sectionId: string, studentIds: string[]): Promise<{ promoted: number; invoices: number; toSection: SchoolSectionRef }> {
+  return apiRequest<{ promoted: number; invoices: number; toSection: SchoolSectionRef }>(`${sectionPath(sectionId)}/promote`, { method: 'POST', body: { studentIds } })
+}
+
+export function listWaiting(sectionId?: string, signal?: AbortSignal): Promise<{ items: WaitingMember[] }> {
+  const path = sectionId ? `${SCHOOL_PATH}/waiting?${new URLSearchParams({ sectionId }).toString()}` : `${SCHOOL_PATH}/waiting`
+  return apiRequest<{ items: WaitingMember[] }>(path, { signal })
+}
+
+/** Refused with `409 payment_required` while the promotion's invoice has a balance. */
+export function activateMembership(membershipId: string): Promise<WaitingMember> {
+  return apiRequest<WaitingMember>(`${SCHOOL_PATH}/memberships/${encodeURIComponent(membershipId)}/activate`, { method: 'POST' })
+}
+
+/** The student, a linked guardian, the office and their current teachers; anyone else gets 404. */
+export function getTranscript(studentId: string, signal?: AbortSignal): Promise<Transcript> {
+  return apiRequest<Transcript>(`${SCHOOL_PATH}/students/${encodeURIComponent(studentId)}/transcript`, { signal })
 }

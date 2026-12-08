@@ -14,6 +14,8 @@ export const sectionPagePath = (sectionId: string, tab?: SectionTab) =>
   `${SCHOOL_PAGE_PATH}/sections/${encodeURIComponent(sectionId)}${tab && tab !== 'overview' ? `?${TAB_PARAM}=${tab}` : ''}`
 /** A subject of a section as the office opens it, and as its teacher does. */
 export const subjectPagePath = (sectionSubjectId: string) => `${SCHOOL_PAGE_PATH}/subjects/${encodeURIComponent(sectionSubjectId)}`
+/** TSK-097: a student's transcript — its own page outside the layout, printable (API-383 decides who reads it). */
+export const transcriptPath = (studentId: string) => `/transcript/${encodeURIComponent(studentId)}`
 export const teachingSubjectPath = (sectionSubjectId: string) => `${TEACHING_PAGE_PATH}/${encodeURIComponent(sectionSubjectId)}`
 /** The query parameter of «مدرستي» that names the chosen subject (a section subject's id — API-341's `id`). */
 export const SUBJECT_PARAM = 'subject'
@@ -63,7 +65,7 @@ export function chosenSubjectOf<T extends { id: string; courseId: string }>(subj
 /** The query parameter that remembers the open tab. */
 export const TAB_PARAM = 'tab'
 
-export const SECTION_TABS = ['overview', 'students', 'subjects', 'teachers', 'results'] as const
+export const SECTION_TABS = ['overview', 'students', 'waiting', 'subjects', 'teachers', 'results'] as const
 export type SectionTab = (typeof SECTION_TABS)[number]
 
 /** The value of `?tab=` when it is one of `tabs`, else the first one. */
@@ -96,6 +98,17 @@ const KNOWN_CODES: ReadonlySet<string> = new Set([
   'user_not_found',
   'permission_denied',
   'rate_limited',
+  // TSK-097
+  'year_name_taken',
+  'section_without_subjects',
+  'next_section_missing',
+  'last_grade',
+  'membership_not_found',
+  'membership_not_waiting',
+  'payment_required',
+  'fee_plan_not_found',
+  'fee_plan_inactive',
+  'student_not_found',
 ])
 
 /** The i18n key of a failed request's message. */
@@ -118,6 +131,8 @@ export interface GradeFormValues {
   name: string
   description?: string
   isActive: boolean
+  /** TSK-097: absent when the form does not show the field (no `fee_plans.manage`); null = free. */
+  feePlanId?: string | null
 }
 
 /** The Arabic name a form edits, with the other languages the stored name already has. */
@@ -126,12 +141,13 @@ export function renamed(current: LocalizedLabel, name: string): LocalizedLabel {
 }
 
 /** The smallest PATCH of a grade, or null when nothing changed. */
-export function planGradePatch(current: { name: LocalizedLabel; description: LocalizedLabel | null; isActive: boolean }, values: GradeFormValues): UpdateGradeInput | null {
+export function planGradePatch(current: { name: LocalizedLabel; description: LocalizedLabel | null; isActive: boolean; feePlanId?: string | null }, values: GradeFormValues): UpdateGradeInput | null {
   const patch: UpdateGradeInput = {}
   if (values.name.trim() !== current.name.ar) patch.name = renamed(current.name, values.name)
   const description = values.description?.trim() ?? ''
   if (description !== (current.description?.ar ?? '')) patch.description = description === '' ? null : renamed(current.description ?? { ar: '' }, description)
   if (values.isActive !== current.isActive) patch.isActive = values.isActive
+  if (values.feePlanId !== undefined && (values.feePlanId ?? null) !== (current.feePlanId ?? null)) patch.feePlanId = values.feePlanId ?? null
   return Object.keys(patch).length > 0 ? patch : null
 }
 

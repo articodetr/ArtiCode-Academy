@@ -2,13 +2,13 @@
 // is the server's answer; a write hands its answer back to the page (`onChanged`) or asks it to read the section again
 // (`onReload`). The server is the boundary — a missing key only hides a button or words why a tab is empty.
 import { NextStepEmpty } from '../common/NextStepEmpty'
-import { CheckCircleOutlined, DeleteOutlined, FileExcelOutlined, FolderOpenOutlined, PauseCircleOutlined, PlusOutlined, SwapOutlined, TeamOutlined, UserAddOutlined, UserSwitchOutlined } from '@ant-design/icons'
+import { ArrowUpOutlined, CheckCircleOutlined, DeleteOutlined, FileExcelOutlined, FileSearchOutlined, FolderOpenOutlined, PauseCircleOutlined, PlusOutlined, SwapOutlined, TeamOutlined, UserAddOutlined, UserSwitchOutlined } from '@ant-design/icons'
 import { Alert, App, Button, Card, Descriptions, Flex, Popconfirm, Skeleton, Space, Table, Tag, Typography } from 'antd'
 import type { TableProps } from 'antd'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router'
-import { getSectionResults, removeSectionSubject, removeStudent, setSectionSubjectActive } from '../api/school'
+import { Link, useNavigate } from 'react-router'
+import { getSectionResults, promoteStudents, removeSectionSubject, removeStudent, setSectionSubjectActive } from '../api/school'
 import type { SchoolSectionDetail, SectionMember, SectionResultCell, SectionResults, SectionSubject } from '../api/school'
 import { useAuth } from '../auth/auth-context'
 import { StatusTag } from '../components/StatusTag'
@@ -19,7 +19,7 @@ import { displayNameOf, formatDateTime, localizedLabel } from '../users/users.fo
 import { AddStudentsModal, AddSubjectModal, TeacherModal, TransferModal } from './SchoolPeopleModals'
 import { ImportStudentsModal } from './ImportStudentsModal'
 import { Count, LoadFailure } from './SchoolParts'
-import { markText, schoolFailureKey, subjectPagePath, teachersOf, withoutTeacher } from './school.view'
+import { markText, schoolFailureKey, subjectPagePath, teachersOf, transcriptPath, withoutTeacher } from './school.view'
 
 interface TabProps {
   section: SchoolSectionDetail
@@ -76,10 +76,10 @@ export function SectionOverviewTab({ section }: Pick<TabProps, 'section'>) {
 
 // --- Students ------------------------------------------------------------------------
 
-export function SectionStudentsTab({ section, open, onChanged }: TabProps) {
+export function SectionStudentsTab({ section, open, onChanged, onReload }: TabProps) {
   const { t } = useTranslation()
   const { language } = useLocalized()
-  const { message } = App.useApp()
+  const { message, modal } = App.useApp()
   const { hasPermission } = useAuth()
   const canManage = hasPermission('enrollments.manage')
   const [selected, setSelected] = useState<string[]>([])
@@ -110,8 +110,38 @@ export function SectionStudentsTab({ section, open, onChanged }: TabProps) {
     }
   }
 
+  // TSK-097 (D-R222): a student who repeated the year is promoted by hand — waiting in the next grade, with an invoice.
+  const promote = (studentIds: string[]) =>
+    modal.confirm({
+      title: t('school.year.promoteTitle', { n: studentIds.length }),
+      content: t('school.year.promoteText'),
+      okText: t('school.year.promote'),
+      cancelText: t('common.cancel'),
+      onOk: async () => {
+        try {
+          const result = await promoteStudents(section.id, studentIds)
+          message.success(t('school.year.promoted', { n: result.promoted, section: `${localizedLabel(result.toSection.grade.name, language)} — ${localizedLabel(result.toSection.name, language)}` }))
+          setSelected([])
+          onReload()
+        } catch (caught) {
+          message.error(t(schoolFailureKey(caught)))
+        }
+      },
+    })
+
   const columns: TableProps<SectionMember>['columns'] = [
-    { title: t('school.students.name'), key: 'name', render: (_, row) => <bdi>{displayNameOf(row.student)}</bdi> },
+    {
+      title: t('school.students.name'),
+      key: 'name',
+      render: (_, row) => (
+        <Space size={6} wrap>
+          <bdi>{displayNameOf(row.student)}</bdi>
+          <Link to={transcriptPath(row.student.id)} aria-label={`${t('school.transcript.open')}: ${displayNameOf(row.student)}`} title={t('school.transcript.open')}>
+            <FileSearchOutlined aria-hidden />
+          </Link>
+        </Space>
+      ),
+    },
     ...(contact ? [{ title: t('school.students.email'), key: 'email', render: (_: unknown, row: SectionMember) => <bdi dir="ltr">{row.student.email ?? '—'}</bdi> }] : []),
     { title: t('school.students.joinedAt'), key: 'joinedAt', render: (_, row) => formatDateTime(row.joinedAt, language) },
     ...(canManage
@@ -156,6 +186,9 @@ export function SectionStudentsTab({ section, open, onChanged }: TabProps) {
                 <Typography.Text type="secondary">{t('school.students.selected', { n: selected.length })}</Typography.Text>
                 <Button icon={<SwapOutlined />} onClick={() => setMoving(selected)}>
                   {t('school.students.transfer')}
+                </Button>
+                <Button icon={<ArrowUpOutlined />} onClick={() => promote(selected)}>
+                  {t('school.year.promote')}
                 </Button>
               </>
             ) : null}
