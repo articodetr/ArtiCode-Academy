@@ -873,3 +873,31 @@ describe('AppLayout — the side menu as a drawer on a phone', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })
+
+describe('AppLayout — what the academy offers (UX-02, D-R214, TEST-395)', () => {
+  it('drops the «الدورات» group from the side menu once the academy says it offers the school only', async () => {
+    mockFetch((url) =>
+      url === '/api/academy' ? jsonResponse(200, makeAcademy({ settings: { ...makeAcademy().settings, offering: { kind: 'school' } } })) : new Promise<Response>(() => {}),
+    )
+    const admin = makeUser({ permissions: ['courses.read', 'classes.manage', 'enrollments.manage', 'certificates.read_all'] })
+    renderWithProviders(<AppLayout />, { auth: makeAuth({ user: admin }), route: '/' })
+
+    await waitFor(() => expect(menuLabels()).not.toContain(ar.nav.courses))
+    expect(menuLabels()).toContain(ar.nav.school)
+    expect(menuLabels()).not.toContain(ar.nav.enrollmentRequests)
+    expect(menuLabels()).not.toContain(ar.nav.certificates)
+  })
+
+  it('drops «دوراتي» and «شهاداتي» from a learner\'s horizontal bar too, keeping «مدرستي»', async () => {
+    mockFetch((url) =>
+      url === '/api/academy' ? jsonResponse(200, makeAcademy({ settings: { ...makeAcademy().settings, offering: { kind: 'school' } } })) : new Promise<Response>(() => {}),
+    )
+    const student = makeUser({ role: 'student', roles: ['student'], permissions: ['courses.read', 'schedule.read'] })
+    renderWithProviders(<AppLayout />, { auth: makeAuth({ user: student }), route: '/' })
+
+    const nav = screen.getByRole('navigation', { name: ar.nav.mainMenu })
+    await waitFor(() => expect(within(nav).queryByText(ar.nav.myClasses)).toBeNull())
+    expect(within(nav).queryByText(ar.nav.myCertificates)).toBeNull()
+    expect(within(nav).getByText(ar.nav.mySchool)).toBeInTheDocument()
+  })
+})

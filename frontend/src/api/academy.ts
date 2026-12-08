@@ -41,6 +41,16 @@ export interface CatalogSettings {
   publicBrowsing: boolean | null
 }
 
+/** UX-02 (D-R214): what the academy offers; the interface leaves the other side out of its menus and home pages. */
+export const ACADEMY_OFFERINGS = ['school', 'courses', 'both'] as const
+export type AcademyOffering = (typeof ACADEMY_OFFERINGS)[number]
+
+/** `OfferingSettingsDto` (UX-02). */
+export interface OfferingSettings {
+  /** `null` = both. */
+  kind: AcademyOffering | null
+}
+
 /** `AcademySettingsDto`: every known key, `null` when not set (an unreadable stored value reads as `null`). */
 export interface AcademySettings {
   scheduling: SchedulingSettings
@@ -50,6 +60,8 @@ export interface AcademySettings {
   learning: LearningSettings
   /** Since MOD-20; a server before it sends no `catalog` — read it through `publicBrowsingOf()`. */
   catalog: CatalogSettings
+  /** Since UX-02; a server before it sends no `offering` — read it through `offeringOf()`. */
+  offering?: OfferingSettings
 }
 
 /** `settings` of a PATCH, per key: absent = unchanged, `null` = clear, a value = replace. */
@@ -66,6 +78,9 @@ export interface AcademySettingsInput {
   }
   catalog?: {
     publicBrowsing?: boolean | null
+  }
+  offering?: {
+    kind?: AcademyOffering | null
   }
 }
 

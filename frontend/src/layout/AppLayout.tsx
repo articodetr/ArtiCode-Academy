@@ -12,6 +12,7 @@ import { LanguageSwitcher } from '../components/LanguageSwitcher'
 import { isLearnerOnly } from '../dashboard/learner.data'
 import { TABSEET_FONT_FAMILY } from '../learn/hub/hub.theme'
 import { HeaderBrand, SiderBrand } from './AcademyBrand'
+import { useAcademyOffering } from '../academy/useAcademy'
 import { navFor, navGroupsFor, navLabelKey } from './navigation'
 import type { NavItem, NavViewer } from './navigation'
 import { useIsPhone } from './useIsPhone'
@@ -142,6 +143,8 @@ function selectedPath(pathname: string, paths: string[]): string | undefined {
 export function AppLayout() {
   const { t } = useTranslation()
   const { user, logout } = useAuth()
+  // UX-02 (D-R214): what the academy offers leaves the other side out of the menu (the header reads the academy anyway).
+  const offering = useAcademyOffering()
   const location = useLocation()
   const navigate = useNavigate()
   const [collapsed, setCollapsed] = useState(false)
@@ -181,7 +184,8 @@ export function AppLayout() {
 
   // Entries by permission where the module has an API, by the role matrix elsewhere (MOD-03-T15).
   const learnerOnly = isLearnerOnly(user.roles)
-  const navItems = navFor(user)
+  const menuViewer = { ...user, offering }
+  const navItems = navFor(menuViewer)
   const selected = selectedPath(
     location.pathname,
     navItems.map((item) => item.path),
@@ -197,7 +201,7 @@ export function AppLayout() {
         theme="dark"
         mode="inline"
         inlineIndent={16}
-        items={sideMenuItems(user, rail, (key) => t(key))}
+        items={sideMenuItems(menuViewer, rail, (key) => t(key))}
         selectedKeys={selected ? [selected] : []}
         onClick={({ key }) => {
           onPick?.()
@@ -350,7 +354,7 @@ export function AppLayout() {
                   <Menu
                     mode="horizontal"
                     disabledOverflow
-                    items={sideMenuItems(user, false, (key) => t(key))}
+                    items={sideMenuItems(menuViewer, false, (key) => t(key))}
                     selectedKeys={selected ? [selected] : []}
                     onClick={({ key }) => navigate(key)}
                   />

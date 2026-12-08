@@ -10,6 +10,9 @@ import {
   planCatalogPatch,
   planCertificatesPatch,
   planLearningPatch,
+  planOfferingPatch,
+  offeringOf,
+  storedOfferingOf,
   planSchedulingPatch,
   publicBrowsingOf,
   sameDays,
@@ -142,5 +145,25 @@ describe('public catalog switch (MOD-20, D-R138 — mirror of settings.catalog.p
     expect(planCatalogPatch(false, true)).toEqual({ publicBrowsing: true })
     expect(planCatalogPatch(true, false)).toEqual({ publicBrowsing: null })
     expect(planCatalogPatch(true, undefined)).toBeNull()
+  })
+})
+
+describe('UX-02 (D-R214) — what the academy offers', () => {
+  it('reads the stored choice, `both` when none (or anything the server would not store) is there', () => {
+    expect(offeringOf(undefined)).toBe('both')
+    expect(offeringOf({ offering: { kind: null } })).toBe('both')
+    expect(offeringOf({ offering: { kind: 'school' } })).toBe('school')
+    expect(offeringOf({ offering: { kind: 'shop' } })).toBe('both')
+    expect(storedOfferingOf({ offering: { kind: 'courses' } })).toBe('courses')
+    expect(storedOfferingOf({})).toBeNull()
+  })
+
+  it('stores school or courses, clears the key for both, and sends nothing when the choice shows what is stored', () => {
+    expect(planOfferingPatch(null, 'both')).toBeNull()
+    expect(planOfferingPatch(null, 'school')).toEqual({ kind: 'school' })
+    expect(planOfferingPatch('school', 'courses')).toEqual({ kind: 'courses' })
+    expect(planOfferingPatch('school', 'both')).toEqual({ kind: null })
+    expect(planOfferingPatch('school', 'school')).toBeNull()
+    expect(planOfferingPatch('school', undefined)).toBeNull()
   })
 })

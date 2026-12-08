@@ -41,7 +41,8 @@ import { listUsers } from '../api/users'
 import { useAuth } from '../auth/auth-context'
 import { OPEN_PARAM } from '../common/useOpenFromSearch'
 import { useLocalized } from '../i18n/useLocalized'
-import { canAccess, navFor, navLabelKey, teachesOnly } from '../layout/navigation'
+import { useAcademyOffering } from '../academy/useAcademy'
+import { navFor, navLabelKey, showsEntry, teachesOnly } from '../layout/navigation'
 import { useUnreadCount } from '../notifications/useUnreadCount'
 import { localizedLabel, roleLabel } from '../users/users.format'
 import { PAGE_KEYWORDS, SEARCH_MIN_LENGTH, actionsFor, forgetRecent, matchScore, numberPart, queryKind, readRecent, rememberRecent } from './search.data'
@@ -100,9 +101,11 @@ export function GlobalSearch() {
   const inputRef = useRef<InputRef>(null)
   const listRef = useRef<HTMLUListElement>(null)
 
-  const viewer = user ? { role: user.role, roles: user.roles, permissions: user.permissions } : null
-  const can = (navKey: string) => (viewer ? canAccess(viewer, navKey) : false)
-  const pages = useMemo(() => (viewer ? navFor(viewer) : []), [viewer?.role, viewer?.roles.join(), viewer?.permissions.join()]) // eslint-disable-line react-hooks/exhaustive-deps
+  // UX-02 (D-R214): the side the academy does not offer is left out of the pages and the data groups.
+  const offering = useAcademyOffering()
+  const viewer = user ? { role: user.role, roles: user.roles, permissions: user.permissions, offering } : null
+  const can = (navKey: string) => (viewer ? showsEntry(viewer, navKey) : false)
+  const pages = useMemo(() => (viewer ? navFor(viewer) : []), [viewer?.role, viewer?.roles.join(), viewer?.permissions.join(), offering]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Ctrl/Cmd+K anywhere, «/» outside a text field.
   useEffect(() => {

@@ -9,7 +9,8 @@
 // made in another tab shows after the page is reloaded.
 import { useMemo, useSyncExternalStore } from 'react'
 import { getAcademy } from '../api/academy'
-import type { Academy } from '../api/academy'
+import type { Academy, AcademyOffering } from '../api/academy'
+import { offeringOf } from './academy.settings'
 
 export interface AcademyReading {
   academy: Academy | null
@@ -24,10 +25,13 @@ const INITIAL: AcademyReading = { academy: null, loading: true, error: null }
 let reading: AcademyReading = INITIAL
 let inFlight: AbortController | null = null
 const readers = new Set<() => void>()
+/** Passive watchers (useAcademyOffering): told of every change, they never start a read nor keep the row alive. */
+const watchers = new Set<() => void>()
 
 function publish(next: AcademyReading) {
   reading = next
   for (const reader of readers) reader()
+  for (const watcher of watchers) watcher()
 }
 
 /** Reads the academy (again); a read still in flight is abandoned. */
@@ -69,6 +73,7 @@ function subscribe(reader: () => void): () => void {
     inFlight?.abort()
     inFlight = null
     reading = INITIAL
+    for (const watcher of watchers) watcher()
   }
 }
 
@@ -77,4 +82,19 @@ const snapshot = () => reading
 export function useAcademy() {
   const current = useSyncExternalStore(subscribe, snapshot)
   return useMemo(() => ({ ...current, reload: load, replace }), [current])
+}
+
+function watch(watcher: () => void): () => void {
+  watchers.add(watcher)
+  return () => watchers.delete(watcher)
+}
+
+const offeringSnapshot = () => offeringOf(reading.academy?.settings)
+
+/**
+ * UX-02 (D-R214): what the academy offers, from the row a reader of the layout already loaded (the header reads it);
+ * `both` until it arrives, and wherever nothing reads it (a page test without the layout). Watching starts no request.
+ */
+export function useAcademyOffering(): AcademyOffering {
+  return useSyncExternalStore(watch, offeringSnapshot)
 }

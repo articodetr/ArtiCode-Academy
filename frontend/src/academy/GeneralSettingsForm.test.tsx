@@ -35,7 +35,7 @@ function mockAcademyApi({ academy = makeAcademy(), write }: Options = {}) {
   return { writes, fetchMock, gets: () => gets }
 }
 
-type SettingsPatch = { scheduling?: Record<string, unknown>; certificates?: Record<string, unknown>; learning?: Record<string, unknown>; catalog?: Record<string, unknown> }
+type SettingsPatch = { scheduling?: Record<string, unknown>; certificates?: Record<string, unknown>; learning?: Record<string, unknown>; catalog?: Record<string, unknown>; offering?: Record<string, unknown> }
 
 /** The MOD-20 keys as a freshly seeded academy holds them. */
 const UNSET_MOD20 = { learning: { videoCompletionPercent: null }, catalog: { publicBrowsing: null } }
@@ -47,6 +47,7 @@ function mergeSettings(current: AcademySettings, patch: SettingsPatch | undefine
     certificates: { ...current.certificates, ...(patch?.certificates ?? {}) } as AcademySettings['certificates'],
     learning: { ...current.learning, ...(patch?.learning ?? {}) } as AcademySettings['learning'],
     catalog: { ...current.catalog, ...(patch?.catalog ?? {}) } as AcademySettings['catalog'],
+    ...(current.offering || patch?.offering ? { offering: { kind: null, ...current.offering, ...(patch?.offering ?? {}) } as AcademySettings['offering'] } : {}),
   }
 }
 
@@ -420,3 +421,37 @@ describe('GeneralSettingsForm — learning and the public catalog (MOD-20)', () 
     expect(browsingSwitch()).toBeDisabled()
   })
 })
+
+describe('GeneralSettingsForm — what the academy offers (UX-02, D-R214, TEST-395)', () => {
+  const choice = (label: string) => within(fieldOf(ar.settings.offering.label)).getByLabelText(label) as HTMLInputElement
+
+  it('shows «الاثنان» when nothing is stored, and saves «مدرسة» as settings.offering.kind alone, then shows the answer', async () => {
+    const api = mockAcademyApi()
+    renderForm()
+
+    await screen.findByLabelText(ar.settings.academyNameAr)
+    expect(screen.getByText(ar.settings.offering.intro)).toBeInTheDocument()
+    expect(choice(ar.settings.offering.kinds.both)).toBeChecked()
+    fireEvent.click(choice(ar.settings.offering.kinds.school))
+    fireEvent.click(saveButton())
+
+    await waitFor(() => expect(api.writes).toHaveLength(1))
+    expect(api.writes[0]).toEqual({ settings: { offering: { kind: 'school' } } })
+    expect(await screen.findByText(ar.settings.saved)).toBeInTheDocument()
+    await waitFor(() => expect(choice(ar.settings.offering.kinds.school)).toBeChecked())
+  })
+
+  it('clears the key (null) when «الاثنان» is chosen again', async () => {
+    const api = mockAcademyApi({ academy: makeAcademy({ settings: { ...makeAcademy().settings, offering: { kind: 'courses' } } }) })
+    renderForm()
+
+    await screen.findByLabelText(ar.settings.academyNameAr)
+    expect(choice(ar.settings.offering.kinds.courses)).toBeChecked()
+    fireEvent.click(choice(ar.settings.offering.kinds.both))
+    fireEvent.click(saveButton())
+
+    await waitFor(() => expect(api.writes).toHaveLength(1))
+    expect(api.writes[0]).toEqual({ settings: { offering: { kind: null } } })
+  })
+})
+

@@ -17,6 +17,7 @@ import {
   videoCompletionPercentSchema,
   weekStartsOnSchema,
   workingDaysSchema,
+  offeringKindSchema,
 } from './academy.settings.js';
 
 /** Every known key unset. */
@@ -26,10 +27,11 @@ const EMPTY = {
   learning: { videoCompletionPercent: null },
   catalog: { publicBrowsing: null },
   selfRegistration: { enabled: null },
+  offering: { kind: null },
 };
 
 describe('academy settings (TEST-068)', () => {
-  it('knows exactly the six keys, in a fixed order', () => {
+  it('knows exactly the seven keys, in a fixed order', () => {
     expect(SETTINGS_FIELDS.map((entry) => entry.field)).toEqual([
       'settings.scheduling.weekStartsOn',
       'settings.scheduling.workingDays',
@@ -37,6 +39,7 @@ describe('academy settings (TEST-068)', () => {
       'settings.learning.videoCompletionPercent',
       'settings.catalog.publicBrowsing',
       'settings.selfRegistration.enabled',
+      'settings.offering.kind',
     ]);
   });
 
@@ -55,7 +58,7 @@ describe('academy settings (TEST-068)', () => {
 
   it('reads every known key, null when unset or unreadable, and never throws on a corrupt column', () => {
     expect(readSettings({})).toEqual(EMPTY);
-    expect(Object.keys(readSettings({}))).toEqual(['scheduling', 'certificates', 'learning', 'catalog', 'selfRegistration']);
+    expect(Object.keys(readSettings({}))).toEqual(['scheduling', 'certificates', 'learning', 'catalog', 'selfRegistration', 'offering']);
     expect(readSettings({ scheduling: { weekStartsOn: 6, workingDays: [4, 0] } })).toEqual({ ...EMPTY, scheduling: { weekStartsOn: 6, workingDays: [0, 4] } });
     expect(readSettings({ scheduling: { weekStartsOn: 'sat', workingDays: [] } })).toEqual(EMPTY);
     for (const stored of [null, 'text', 42, [], { scheduling: 'x' }, { scheduling: [1] }, { learning: 'x', catalog: [true] }]) {
@@ -134,6 +137,16 @@ describe('academy settings (TEST-068)', () => {
     expect(isSelfRegistrationOpen(readSettings({}))).toBe(false);
     expect(isSelfRegistrationOpen(readSettings({ selfRegistration: { enabled: false } }))).toBe(false);
     expect(isSelfRegistrationOpen(readSettings({ selfRegistration: { enabled: 'true' } }))).toBe(false);
+  });
+
+  it('UX-02 (D-R214) — the academy offers school, courses or both; null = both; anything else reads as null', () => {
+    for (const value of ['school', 'courses', 'both']) expect(offeringKindSchema.safeParse(value).success, value).toBe(true);
+    for (const value of ['School', '', 'all', null, true, ['school']]) expect(offeringKindSchema.safeParse(value).success, JSON.stringify(value)).toBe(false);
+    expect(readSettings({}).offering.kind).toBeNull();
+    expect(readSettings({ offering: { kind: 'school' } }).offering.kind).toBe('school');
+    expect(readSettings({ offering: { kind: 'shop' } }).offering.kind).toBeNull();
+    expect(settingsPatchEntries({ offering: { kind: 'courses' } })).toEqual([['settings.offering.kind', 'courses']]);
+    expect(applySettingsChanges({ offering: { kind: 'school' } }, [['settings.offering.kind', null]])).toEqual({});
   });
 
   it('compares values by content', () => {

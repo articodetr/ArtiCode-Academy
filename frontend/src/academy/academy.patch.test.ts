@@ -22,6 +22,7 @@ describe('settingsFormValuesOf', () => {
       serialPrefix: '',
       videoCompletionPercent: null,
       publicBrowsing: false,
+      offering: 'both',
     })
   })
 })

@@ -20,6 +20,7 @@ import { academyTimeZoneOf } from '../../common/timeZone'
 import { SERVER_STATUS_PERMISSION, ServerStatusCard } from '../../components/ServerStatusCard'
 import { useLocalized } from '../../i18n/useLocalized'
 import { canAccess } from '../../layout/navigation'
+import { useNavViewer } from '../../layout/useNavViewer'
 import { addDays, calendarDateIn } from '../../timetable/timetable.dates'
 import { deviceTimeZone } from '../../timetable/timetable.settings'
 import { RECENT_NOTIFICATIONS } from '../DashboardCards'
@@ -48,7 +49,9 @@ export function AdminDashboardHome() {
   const today = calendarDateIn(zone, now)
 
   const canReadOverview = REPORT_KEYS.some((key) => hasPermission(key))
-  const canReadPending = hasPermission('enrollments.manage')
+  // UX-02 (D-R214): a school-only academy has no enrollment requests to count (the «الدورات» side is left out).
+  const viewer = useNavViewer()
+  const canReadPending = hasPermission('enrollments.manage') && viewer?.offering !== 'school'
   const canReadLessons = hasPermission('lessons.read')
 
   const overview = useLoad<ReportsOverview>('overview', canReadOverview, (signal) => getReportsOverview(signal))
@@ -68,7 +71,7 @@ export function AdminDashboardHome() {
   const refreshing = reads.some((read) => read.loading)
   const refresh = () => reads.forEach((read) => read.retry())
 
-  const actions = user ? quickActionsFor(user, hasPermission) : []
+  const actions = viewer ? quickActionsFor(viewer, hasPermission) : []
 
   return (
     <div className="admin-home">

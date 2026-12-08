@@ -20,7 +20,7 @@ import { Card, Col, Empty, Row, Statistic, Table, Tag, Typography } from 'antd'
 import type { TableProps } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { useAcademy } from '../academy/useAcademy'
+import { useAcademy, useAcademyOffering } from '../academy/useAcademy'
 import type { AcademyClass } from '../api/classes'
 import type { Lesson } from '../api/lessons'
 import { listMyNotifications } from '../api/notifications'
@@ -36,6 +36,7 @@ import { CardContent, CardFailure, RECENT_NOTIFICATIONS, RecentNotifications } f
 import { formatMoney, labelIn } from '../dashboard/dashboard.data'
 import { loadActiveClasses, loadLessonsBetween } from '../dashboard/dashboard.load'
 import { LearnerHome } from '../dashboard/LearnerHome'
+import { TeacherSubjects } from '../dashboard/TeacherSubjects'
 import { isLearnerOnly } from '../dashboard/learner.data'
 import { useLoad } from '../dashboard/useLoad'
 import type { Reloadable } from '../dashboard/useLoad'
@@ -80,14 +81,18 @@ function TeacherDashboard() {
 
   const canReadOverview = REPORT_KEYS.some((key) => hasPermission(key))
   const canReadLessons = hasPermission('lessons.read')
-  const canReadClasses = hasPermission('classes.read')
+  // UX-02/UX-03 (D-R214, D-R215): the teacher starts with «موادي» unless the academy offers courses only; the classes
+  // card (the training courses' classes) is left out when it offers the school only.
+  const offering = useAcademyOffering()
+  const canReadClasses = hasPermission('classes.read') && offering !== 'school'
   // A card links to its page only when the menu would open it for this viewer.
   const linkTo = (navKey: string, path: string, label: string) => (user && canAccess(user, navKey) ? <Link to={path}>{label}</Link> : undefined)
 
   const overview = useLoad<ReportsOverview>('overview', canReadOverview, (signal) => getReportsOverview(signal))
   // «Today» is the academy's day, so the lessons wait for API-035 before their first read.
   const lessons = useLoad<Lesson[]>(`lessons:${today}:${zone}`, canReadLessons && !academyLoading, (signal) => loadLessonsBetween(today, addDays(today, 1), zone, signal))
-  const classes = useLoad<AcademyClass[]>('classes', canReadClasses, loadActiveClasses)
+  // Both wait for API-035: what the academy offers decides whether they are read at all (UX-02).
+  const classes = useLoad<AcademyClass[]>('classes', canReadClasses && !academyLoading, loadActiveClasses)
   const notifications = useLoad('notifications', true, (signal) => listMyNotifications({ limit: RECENT_NOTIFICATIONS }, signal))
 
   return (
@@ -98,6 +103,8 @@ function TeacherDashboard() {
       />
 
       {hasPermission(SERVER_STATUS_PERMISSION) ? <ServerStatusCard /> : null}
+
+      {!academyLoading && offering !== 'courses' ? <TeacherSubjects /> : null}
 
       {canReadOverview ? <OverviewCards overview={overview} withMoney={hasPermission('reports.financial.view')} /> : null}
 
