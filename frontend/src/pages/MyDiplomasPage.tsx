@@ -11,6 +11,7 @@ import type { DiplomaStanding, MyDiplomas } from '../api/diplomas'
 import { useAuth } from '../auth/auth-context'
 import { PageHeader } from '../components/PageHeader'
 import { useLoad } from '../dashboard/useLoad'
+import { DiplomaCover } from '../diplomas/DiplomaCover'
 import { DiplomaTranscriptTable } from '../diplomas/DiplomaTranscriptTable'
 import { COURSE_STATE_COLORS, EXPLORE_DIPLOMAS_PATH, ENROLLMENT_STATUS_COLORS, diplomaFailureKey, progressPercent, studyPath } from '../diplomas/diplomas.view'
 import { useLocalized } from '../i18n/useLocalized'
@@ -113,6 +114,7 @@ function DiplomaCard({ item, readOnly, onChanged, language }: { item: DiplomaSta
 
   return (
     <Card
+      cover={<DiplomaCover id={item.diploma.id} diploma={item} ratio="16 / 4" />}
       data-testid={`my-diploma-${item.id}`}
       title={
         <Space wrap>

@@ -26,6 +26,14 @@ describe('CatalogDiplomaPage (TSK-098 — a diploma as a course series)', () => 
     expect(screen.getByText(ar.diplomas.catalog.page.howCertificate)).toBeInTheDocument()
   })
 
+  it('puts the diploma’s photo behind its band, or a course’s photo when it has none', async () => {
+    const course = makeCatalogDiploma().courses[0]!
+    mockFetch(() => jsonResponse(200, makeCatalogDiploma({ coverImageUrl: null, courses: [{ ...course, coverImageUrl: 'https://img.example/course.jpg' }] })))
+    render()
+    const band = await screen.findByTestId('course-band-photo')
+    expect(band.getAttribute('style')).toContain('https://img.example/course.jpg')
+  })
+
   it('joins an open batch after a confirmation and leads to «دبلوماتي»', async () => {
     const posts: string[] = []
     mockFetch((url, init) => {

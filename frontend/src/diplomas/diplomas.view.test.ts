@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '../api/client'
 import { makeDiplomaDetail } from '../test/diplomas'
-import { diplomaFailureKey, isDiplomaGone, mayOpenDiplomas, moveCourse, planDiplomaPatch, progressPercent, sameOrder, studyPath, transcriptPath } from './diplomas.view'
+import { diplomaFailureKey, diplomaPhotoOf, isDiplomaGone, mayOpenDiplomas, moveCourse, planDiplomaPatch, progressPercent, sameOrder, studyPath, transcriptPath } from './diplomas.view'
 
 const apiError = (status: number, code?: string) => new ApiError(status, 'x', code ? { code } : undefined)
 
@@ -44,5 +44,14 @@ describe('diplomas.view (TSK-098)', () => {
     // The fee plan travels only for a holder of fee_plans.manage.
     expect(planDiplomaPatch(diploma, { ...same, feePlanId: 'p1' }, false)).toBeNull()
     expect(planDiplomaPatch(diploma, { ...same, feePlanId: 'p1' }, true)).toEqual({ enrollmentFeePlanId: 'p1' })
+  })
+
+  it('takes the diploma’s own photo, else the first photo of its courses, else none', () => {
+    const course = (coverImageUrl: string | null) => ({ coverImageUrl })
+    expect(diplomaPhotoOf({ coverImageUrl: 'https://img.example/d.jpg', courses: [course('https://img.example/c.jpg')] })).toBe('https://img.example/d.jpg')
+    expect(diplomaPhotoOf({ coverImageUrl: null, courses: [course(null), course('https://img.example/c2.jpg')] })).toBe('https://img.example/c2.jpg')
+    // An address the page may not load (javascript:) is never used.
+    expect(diplomaPhotoOf({ coverImageUrl: 'javascript:alert(1)', courses: [course(null)] })).toBeNull()
+    expect(diplomaPhotoOf({ coverImageUrl: null, courses: [] })).toBeNull()
   })
 })

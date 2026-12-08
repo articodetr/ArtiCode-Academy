@@ -10,6 +10,7 @@ import { changeDiplomaStatus, deleteDiploma, getDiploma } from '../api/diplomas'
 import type { DiplomaAction, DiplomaDetail } from '../api/diplomas'
 import { useAuth } from '../auth/auth-context'
 import { PageHeader } from '../components/PageHeader'
+import { DiplomaCover } from '../diplomas/DiplomaCover'
 import { useLoad } from '../dashboard/useLoad'
 import { DiplomaBatchesPanel } from '../diplomas/DiplomaBatchesPanel'
 import { DiplomaCoursesPanel } from '../diplomas/DiplomaCoursesPanel'
@@ -123,7 +124,7 @@ export function DiplomaPage() {
         }
       />
       {actionError ? <Alert type="error" showIcon title={actionError} closable onClose={() => setActionError(null)} style={{ marginBottom: 16 }} /> : null}
-      <Card style={{ marginBottom: 16 }}>
+      <Card style={{ marginBottom: 16 }} cover={<DiplomaCover id={diploma.id} diploma={diploma} ratio="16 / 3" />}>
         <Descriptions size="small" column={{ xs: 1, sm: 2, md: 4 }}>
           <Descriptions.Item label={t('diplomas.columns.status')}>
             <Tag color={DIPLOMA_STATUS_COLORS[diploma.status]}>{t(`diplomas.status.${diploma.status}`)}</Tag>

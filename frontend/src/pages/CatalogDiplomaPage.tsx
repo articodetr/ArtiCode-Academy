@@ -16,7 +16,8 @@ import { useAuth } from '../auth/auth-context'
 import '../catalog/catalogCourse.css'
 import { useLoad } from '../dashboard/useLoad'
 import { DiplomaTranscriptTable } from '../diplomas/DiplomaTranscriptTable'
-import { EXPLORE_DIPLOMAS_PATH, diplomaFailureKey, isDiplomaGone } from '../diplomas/diplomas.view'
+import '../diplomas/diplomas.css'
+import { EXPLORE_DIPLOMAS_PATH, diplomaFailureKey, diplomaPhotoOf, isDiplomaGone } from '../diplomas/diplomas.view'
 import { useLocalized } from '../i18n/useLocalized'
 import { CourseEnrollCard, CoursePageLayout } from '../publicCatalog/CoursePageLayout'
 import type { CoursePageSection } from '../publicCatalog/CoursePageLayout'
@@ -130,6 +131,7 @@ export function CatalogDiplomaPage() {
           aside={<EnrollCard diploma={diploma} onChanged={() => setVersion((value) => value + 1)} />}
           sections={sections}
           navLabel={name}
+          bandPhoto={diplomaPhotoOf(diploma)}
         />
       </div>
     </ConfigProvider>
@@ -165,7 +167,7 @@ function EnrollCard({ diploma, onChanged }: { diploma: CatalogDiploma; onChanged
     })
 
   return (
-    <CourseEnrollCard courseId={diploma.id} coverUrl={diploma.coverImageUrl} testId="diploma-enroll-card">
+    <CourseEnrollCard courseId={diploma.id} coverUrl={diplomaPhotoOf(diploma)} testId="diploma-enroll-card">
       <Descriptions
         className="catalog-course__facts"
         size="small"

@@ -12,6 +12,7 @@ import type { Diploma } from '../api/diplomas'
 import { useAuth } from '../auth/auth-context'
 import { PageHeader } from '../components/PageHeader'
 import { useLoad } from '../dashboard/useLoad'
+import { DiplomaCover } from '../diplomas/DiplomaCover'
 import { DiplomaFormModal } from '../diplomas/DiplomaFormModal'
 import { DIPLOMA_KEYS, DIPLOMA_STATUS_COLORS, diplomaFailureKey } from '../diplomas/diplomas.view'
 import { useLocalized } from '../i18n/useLocalized'
@@ -67,19 +68,22 @@ export function DiplomasPage() {
               key: 'name',
               title: t('diplomas.columns.name'),
               render: (_, row) => (
-                <Space orientation="vertical" size={0}>
-                  <a
-                    href={`/diplomas/${row.id}`}
-                    onClick={(event) => {
-                      event.preventDefault()
-                      open(row.id)
-                    }}
-                  >
-                    {localizedLabel(row.name, language)}
-                  </a>
-                  <bdi dir="ltr" style={{ color: 'var(--ant-color-text-secondary)', fontSize: 12 }}>
-                    {row.code}
-                  </bdi>
+                <Space size={12} align="center">
+                  <DiplomaCover id={row.id} diploma={row} ratio="4 / 3" style={{ width: 64, borderRadius: 6, flex: 'none' }} />
+                  <Space orientation="vertical" size={0}>
+                    <a
+                      href={`/diplomas/${row.id}`}
+                      onClick={(event) => {
+                        event.preventDefault()
+                        open(row.id)
+                      }}
+                    >
+                      {localizedLabel(row.name, language)}
+                    </a>
+                    <bdi dir="ltr" style={{ color: 'var(--ant-color-text-secondary)', fontSize: 12 }}>
+                      {row.code}
+                    </bdi>
+                  </Space>
                 </Space>
               ),
             },

@@ -7,11 +7,11 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { listCatalogDiplomas } from '../api/diplomas'
 import type { CatalogDiploma } from '../api/diplomas'
-import { coverSrc } from '../catalog/catalog.view'
 import { useLoad } from '../dashboard/useLoad'
 import { useLocalized } from '../i18n/useLocalized'
 import { money } from '../school/schoolYear.view'
 import { localizedLabel } from '../users/users.format'
+import { DiplomaCover } from './DiplomaCover'
 import { catalogDiplomaPath } from './diplomas.view'
 
 export function CatalogDiplomas() {
@@ -29,7 +29,6 @@ export function CatalogDiplomas() {
     <section aria-label={t('diplomas.explore.title')}>
       <Row gutter={[16, 16]}>
         {items.map((diploma) => {
-          const cover = coverSrc(diploma.coverImageUrl)
           const open = () => void navigate(catalogDiplomaPath(diploma.id))
           return (
             <Col key={diploma.id} xs={24} md={12} xl={8}>
@@ -37,7 +36,7 @@ export function CatalogDiplomas() {
                 hoverable
                 onClick={open}
                 data-testid={`catalog-diploma-${diploma.id}`}
-                cover={cover ? <img src={cover} alt="" style={{ aspectRatio: '16 / 7', objectFit: 'cover' }} /> : undefined}
+                cover={<DiplomaCover id={diploma.id} diploma={diploma} />}
               >
                 <Space orientation="vertical" size={8} style={{ width: '100%' }}>
                   <Typography.Title level={5} style={{ margin: 0 }}>

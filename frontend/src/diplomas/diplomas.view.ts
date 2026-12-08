@@ -1,6 +1,7 @@
 // TSK-098 — pure rules of the diploma screens (the office's «الدبلومات», the catalog section, «دبلوماتي» and the
 // transcript). Every number is the server's; nothing here computes a grade. Unit-tested in diplomas.view.test.ts.
 import { ApiError } from '../api/client'
+import { coverSrc } from '../catalog/catalog.view'
 import type { BatchStatus, CourseState, DiplomaDetail, DiplomaEnrollmentStatus, DiplomaInput, DiplomaStatus } from '../api/diplomas'
 
 /** The keys of the office's three areas (no new permission key — D-R226). */
@@ -127,4 +128,24 @@ export function planDiplomaPatch(diploma: DiplomaDetail, values: DiplomaFormValu
   if (values.sequential !== diploma.sequential) patch.sequential = values.sequential
   if (pricing && (values.feePlanId ?? null) !== (diploma.feePlan?.id ?? null)) patch.enrollmentFeePlanId = values.feePlanId ?? null
   return Object.keys(patch).length > 0 ? patch : null
+}
+
+/** What a diploma's photo is read from: its own cover, then its courses' (in their order). */
+export interface DiplomaPhotoSource {
+  coverImageUrl: string | null
+  courses: ReadonlyArray<{ coverImageUrl: string | null }>
+}
+
+/**
+ * A diploma's background photo: its own cover, else the first photo among its courses — a diploma is a series of
+ * those courses — else null (the plate). Only an address the page may load (`coverSrc()`).
+ */
+export function diplomaPhotoOf(diploma: DiplomaPhotoSource): string | null {
+  const own = coverSrc(diploma.coverImageUrl)
+  if (own) return own
+  for (const course of diploma.courses) {
+    const photo = coverSrc(course.coverImageUrl)
+    if (photo) return photo
+  }
+  return null
 }
