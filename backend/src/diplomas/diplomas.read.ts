@@ -34,6 +34,8 @@ export const DIPLOMA_SELECT = {
           code: true,
           name: true,
           coverImageUrl: true,
+          description: true,
+          durationHours: true,
           _count: { select: { syllabusItems: { where: { isPublished: true } } } },
         },
       },
@@ -52,6 +54,8 @@ export function toDiplomaCourses(row: DiplomaRow): DiplomaCourseDto[] {
     coverImageUrl: link.course.coverImageUrl,
     position: link.position,
     lessonCount: link.course._count.syllabusItems,
+    description: link.course.description === null ? null : text(link.course.description),
+    durationHours: link.course.durationHours === null ? null : Number(link.course.durationHours),
   }));
 }
 

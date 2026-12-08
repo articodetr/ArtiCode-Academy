@@ -286,6 +286,12 @@ export class DiplomaCourseDto {
 
   @ApiProperty({ description: 'Published lessons of its curriculum' })
   lessonCount: number;
+
+  @ApiProperty({ type: () => LocalizedTextDto, nullable: true, description: 'The course’s own description — the catalog’s diploma page shows it' })
+  description: LocalizedText | null;
+
+  @ApiProperty({ type: Number, nullable: true, description: 'The course’s duration in hours, as stored' })
+  durationHours: number | null;
 }
 
 export class DiplomaTeacherRefDto {
