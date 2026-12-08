@@ -90,11 +90,11 @@ export function everyLessonLocked(workspace: LearningWorkspace): boolean {
 }
 
 /** The kinds the learner reads or opens: nothing measures them, so «إكمال الدرس» completes them (D-R178). */
-const BUTTON_KINDS: ReadonlySet<LearningItemKind> = new Set(['text', 'pdf', 'image', 'file'])
+const BUTTON_KINDS: ReadonlySet<LearningItemKind> = new Set(['text', 'pdf', 'image', 'file', 'interactive'])
 
 /**
  * True for a lesson the learner completes with «إكمال الدرس» (API-234): a
- * text, PDF, image or file the server completes by the explicit action. A
+ * text, PDF, image, file or interactive activity (D-R213) the server completes by the explicit action. A
  * video, an audio and a live lesson never do, whatever their mode — they
  * complete by being played or attended.
  */

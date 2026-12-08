@@ -16,11 +16,13 @@ const DONE = makeProgress({ state: 'completed', completedAt: DONE_AT, completion
 const HINT = 'في المعاينة لا يُسجَّل إكمال الدرس ولا يُحفظ أي تقدّم.'
 
 /** The lessons completed with the button, one of each kind, with the content the server sends for it. */
-const BUTTON_LESSONS: Record<'text' | 'pdf' | 'image' | 'file', Partial<LearningItem>> = {
+const BUTTON_LESSONS: Record<'text' | 'pdf' | 'image' | 'file' | 'interactive', Partial<LearningItem>> = {
   text: { kind: 'text', content: { body: { ar: 'نص الدرس' } } },
   pdf: { kind: 'pdf', content: { url: 'https://files.example.org/guide.pdf' } },
   image: { kind: 'image', content: { url: 'https://files.example.org/map.png', alt: { ar: 'خريطة' } } },
   file: { kind: 'file', content: { url: 'https://files.example.org/sheet.docx', fileName: 'sheet.docx' } },
+  // D-R213: an activity on another site completes by the button too.
+  interactive: { kind: 'interactive', content: { url: 'https://wordwall.net/play/1/2/3', note: null } },
 }
 
 const YOUTUBE: Partial<LearningItem> = {

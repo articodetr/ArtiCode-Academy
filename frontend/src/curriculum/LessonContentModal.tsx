@@ -79,10 +79,10 @@ export function LessonContentModal({ courseId, item, title, onSaved, onClose }: 
   const httpsRule: Rule = {
     validator: (_, value: string | undefined) => (!value?.trim() || isHttpsUrl(value) ? Promise.resolve() : Promise.reject(new Error(t('curriculum.content.validation.https')))),
   }
-  /** TSK-092: an audio, PDF, picture or file lesson and an attachment may also name a file uploaded for the course; a video stays a link. */
+  /** TSK-092: an audio, PDF, picture or file lesson and an attachment may also name a file uploaded for the course; a video and an interactive activity (D-R213) stay links. */
   const contentUrlRule: Rule = {
     validator: (_, value: string | undefined) =>
-      !value?.trim() || isHttpsUrl(value) || (kind !== 'video' && isOwnMediaPath(value)) ? Promise.resolve() : Promise.reject(new Error(t('curriculum.content.validation.https'))),
+      !value?.trim() || isHttpsUrl(value) || (kind !== 'video' && kind !== 'interactive' && isOwnMediaPath(value)) ? Promise.resolve() : Promise.reject(new Error(t('curriculum.content.validation.https'))),
   }
   const resourceUrlRule: Rule = {
     validator: (_, value: string | undefined) =>
@@ -342,9 +342,9 @@ export function LessonContentModal({ courseId, item, title, onSaved, onClose }: 
           </Form.Item>
         ) : null}
 
-        {kind === 'live' ? (
+        {kind === 'live' || kind === 'interactive' ? (
           <>
-            <Form.Item name="noteAr" label={t('curriculum.content.noteAr')} extra={t('curriculum.content.plainText')} rules={[textMax(CONTENT_TEXT_MAX)]}>
+            <Form.Item name="noteAr" label={t(kind === 'interactive' ? 'curriculum.content.activityNoteAr' : 'curriculum.content.noteAr')} extra={t('curriculum.content.plainText')} rules={[textMax(CONTENT_TEXT_MAX)]}>
               <Input.TextArea rows={4} />
             </Form.Item>
             <Form.Item hidden name="noteEn" label={t('curriculum.content.noteEn')} dependencies={['noteAr']} rules={[textMax(CONTENT_TEXT_MAX), arabicFirst(['noteAr'])]}>

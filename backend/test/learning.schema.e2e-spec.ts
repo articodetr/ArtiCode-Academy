@@ -134,7 +134,7 @@ describe.skipIf(!available)('database schema — MOD-20 curriculum and learning 
     expect(names.indexOf(MIGRATION)).toBeGreaterThan(names.indexOf(PREVIOUS_MIGRATION));
     expect(migrations.rows.every((row) => row.ok)).toBe(true);
     const enumValues = async (name: string) => (await pool.query<{ v: string }>(`SELECT unnest(enum_range(NULL::${name}))::text AS v`)).rows.map((row) => row.v);
-    expect(await enumValues('learning_item_kind')).toEqual(['text', 'video', 'audio', 'pdf', 'image', 'file', 'live']);
+    expect(await enumValues('learning_item_kind')).toEqual(['text', 'video', 'audio', 'pdf', 'image', 'file', 'live', 'interactive']);
     expect(await enumValues('learning_status')).toEqual(['in_progress', 'completed']);
     expect(await enumValues('learning_completion_source')).toEqual(['manual', 'playback']);
 

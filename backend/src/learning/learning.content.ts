@@ -19,7 +19,7 @@ import { OWN_MEDIA_PATH_PATTERN } from '../media/media.rules.js';
 import { z } from 'zod';
 import type { LearningItemKind } from '../generated/prisma/client.js';
 
-export const LEARNING_ITEM_KINDS = ['text', 'video', 'audio', 'pdf', 'image', 'file', 'live'] as const satisfies readonly LearningItemKind[];
+export const LEARNING_ITEM_KINDS = ['text', 'video', 'audio', 'pdf', 'image', 'file', 'live', 'interactive'] as const satisfies readonly LearningItemKind[];
 
 export const VIDEO_PROVIDERS = ['file', 'youtube', 'vimeo'] as const;
 export type VideoProvider = (typeof VIDEO_PROVIDERS)[number];
@@ -168,7 +168,18 @@ export interface LiveContent {
   note: LocalizedValue | null;
 }
 
-export type LessonContent = TextContent | VideoContent | AudioContent | PdfContent | ImageContent | FileContent | LiveContent;
+/**
+ * D-R213 (CH-0449): an interactive activity hosted elsewhere (Wordwall,
+ * LearningApps, a Google Form …) — the academy builds no activity. The
+ * learner opens the https link in a new tab (most such sites refuse to be
+ * framed) and marks the lesson complete; `note` tells them what to do there.
+ */
+export interface InteractiveContent {
+  url: string;
+  note: LocalizedValue | null;
+}
+
+export type LessonContent = TextContent | VideoContent | AudioContent | PdfContent | ImageContent | FileContent | LiveContent | InteractiveContent;
 
 export interface LessonResource {
   title: LocalizedValue;
@@ -225,6 +236,11 @@ const liveInput = z
   .strict()
   .transform((value): LiveContent => ({ note: value.note ?? null }));
 
+const interactiveInput = z
+  .object({ url: httpsUrl, note: localized(TEXT_BODY_MAX).nullable().optional() })
+  .strict()
+  .transform((value): InteractiveContent => ({ url: value.url, note: value.note ?? null }));
+
 const CONTENT_SCHEMAS: Record<LearningItemKind, z.ZodType<LessonContent>> = {
   text: textInput,
   video: videoInput,
@@ -233,6 +249,7 @@ const CONTENT_SCHEMAS: Record<LearningItemKind, z.ZodType<LessonContent>> = {
   image: imageInput,
   file: fileInput,
   live: liveInput,
+  interactive: interactiveInput,
 };
 
 export const resourcesSchema = z

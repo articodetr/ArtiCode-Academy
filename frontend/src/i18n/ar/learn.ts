@@ -47,6 +47,7 @@ export const learn = {
     image: 'صورة',
     file: 'ملف',
     live: 'حصة مباشرة',
+    interactive: 'نشاط تفاعلي',
   },
   states: {
     not_started: 'لم يبدأ',
@@ -106,6 +107,10 @@ export const learn = {
     documentHint: 'يفتح المستند في نافذة جديدة.',
     openDocument: 'فتح المستند',
     fileTitle: 'ملف الدرس',
+    // D-R213: an interactive activity on another site.
+    openActivity: 'افتح النشاط',
+    activityHint: 'هذا الدرس نشاط تفاعلي على موقع آخر.',
+    activityAfter: 'يُفتح النشاط في تبويب جديد. حين تنتهي منه ارجع إلى هنا واضغط «إكمال الدرس».',
     download: 'تنزيل الملف',
     fileFallbackName: 'الملف',
     newTab: '(يفتح في نافذة جديدة)',

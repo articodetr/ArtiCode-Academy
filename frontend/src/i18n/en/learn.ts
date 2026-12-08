@@ -43,6 +43,7 @@ export const learn: typeof arLearn = {
     image: 'Image',
     file: 'File',
     live: 'Live session',
+    interactive: 'Interactive activity',
   },
   states: {
     not_started: 'Not started',
@@ -101,6 +102,9 @@ export const learn: typeof arLearn = {
     documentHint: 'The document opens in a new tab.',
     openDocument: 'Open the document',
     fileTitle: 'Lesson file',
+    openActivity: 'Open the activity',
+    activityHint: 'This lesson is an interactive activity on another site.',
+    activityAfter: 'The activity opens in a new tab. When you are done, come back here and press «Complete lesson».',
     download: 'Download the file',
     fileFallbackName: 'File',
     newTab: '(opens in a new tab)',

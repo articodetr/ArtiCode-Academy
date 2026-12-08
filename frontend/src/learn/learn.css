@@ -744,6 +744,23 @@ a.learn-csession__lesson {
   border-radius: 8px;
 }
 
+/* D-R213: an interactive activity — its note, the button that opens it in a new tab, and what to do after. */
+.learn-activity {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.learn-activity p {
+  margin: 0;
+}
+
+.learn-activity__after {
+  color: #5c5c5c;
+  font-size: 13px;
+}
+
 .learn-attachment {
   display: flex;
   flex-wrap: wrap;

@@ -4,6 +4,7 @@
 // accessible name, as no text beside it does.
 import {
   CheckCircleFilled,
+  ExperimentOutlined,
   FileOutlined,
   FilePdfOutlined,
   FileTextOutlined,
@@ -29,6 +30,8 @@ export function KindIcon({ kind }: { kind: LearningItemKind }) {
       return <FileOutlined {...props} />
     case 'live':
       return <VideoCameraOutlined {...props} />
+    case 'interactive':
+      return <ExperimentOutlined {...props} />
     default:
       return <FileTextOutlined {...props} />
   }

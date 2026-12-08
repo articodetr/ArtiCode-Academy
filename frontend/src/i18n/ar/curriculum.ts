@@ -128,6 +128,8 @@ export const curriculum = {
     image: 'صورة',
     file: 'ملف',
     live: 'حصة مباشرة',
+    // D-R213: an activity on another site, opened in a new tab.
+    interactive: 'نشاط تفاعلي',
   },
   completion: {
     manual: 'يُكمَل بزر «إكمال الدرس»',
@@ -163,6 +165,7 @@ export const curriculum = {
       image: 'صورة مع نص بديل يصفها، ويُكمل الطالب الدرس بزر «إكمال الدرس».',
       file: 'ملف يُنزّله الطالب، ثم يُكمل الدرس بزر «إكمال الدرس».',
       live: 'حصة مباشرة تُكمَل بحضور جلسة تغطي هذا الدرس.',
+      interactive: 'رابط نشاط على موقع آخر (Wordwall أو LearningApps أو نموذج Google …) يفتحه الطالب في تبويب جديد، ثم يُكمل الدرس بزر «إكمال الدرس».',
     },
     provider: 'مصدر الفيديو',
     providers: {
@@ -182,6 +185,7 @@ export const curriculum = {
       pdf: 'رابط ملف PDF يبدأ بـ https://',
       image: 'رابط الصورة يبدأ بـ https://',
       file: 'رابط الملف يبدأ بـ https://',
+      interactive: 'رابط النشاط على موقعه (Wordwall أو LearningApps أو نموذج Google …) يبدأ بـ https:// — يفتحه الطالب في تبويب جديد',
     },
     // PORTAL-04-MINUTES: typed in minutes (12.5 = 12 دقيقة و30 ثانية); stored in seconds.
     durationMinutes: 'المدة (بالدقائق)',
@@ -206,6 +210,7 @@ export const curriculum = {
     altHint: 'يصف الصورة لمن لا يراها.',
     fileName: 'اسم الملف (اختياري)',
     noteAr: 'ملاحظة الحصة (عربي، اختيارية)',
+    activityNoteAr: 'ماذا يفعل الطالب في النشاط (عربي، اختياري)',
     noteEn: 'ملاحظة الحصة (إنجليزي)',
     resources: 'المرفقات',
     resourcesHint: 'روابط للتحميل أو القراءة، حتى {{max}} رابطاً.',
@@ -395,6 +400,7 @@ export const publicCatalog = {
     image: 'صورة',
     file: 'ملف',
     live: 'حصة مباشرة',
+    interactive: 'نشاط تفاعلي',
   },
   // The ordinal of a level (D-R130); a level past the tenth shows its number.
   // 404 catalog_not_public: the academy keeps its catalog for signed-in users (D-R138).

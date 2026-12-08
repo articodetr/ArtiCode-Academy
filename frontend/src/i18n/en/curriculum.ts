@@ -121,6 +121,7 @@ export const curriculum: typeof arCurriculum = {
     image: 'Image',
     file: 'File',
     live: 'Live session',
+    interactive: 'Interactive activity',
   },
   completion: {
     manual: 'Completed with “Complete lesson”',
@@ -156,6 +157,7 @@ export const curriculum: typeof arCurriculum = {
       image: 'An image with a text that describes it; the learner completes the lesson with “Complete lesson”.',
       file: 'A file the learner downloads, then completes with “Complete lesson”.',
       live: 'A live session completed by attending a session that covers this lesson.',
+      interactive: 'A link to an activity on another site (Wordwall, LearningApps, a Google Form …) the learner opens in a new tab, then completes with «Complete lesson».',
     },
     provider: 'Video source',
     providers: {
@@ -175,6 +177,7 @@ export const curriculum: typeof arCurriculum = {
       pdf: 'A link to the PDF starting with https://',
       image: 'A link to the image starting with https://',
       file: 'A link to the file starting with https://',
+      interactive: 'The activity’s link on its own site (Wordwall, LearningApps, a Google Form …), starting with https:// — the learner opens it in a new tab',
     },
     durationMinutes: 'Length (minutes)',
     durationRequiredHint: 'Required: completion is measured against it.',
@@ -198,6 +201,7 @@ export const curriculum: typeof arCurriculum = {
     altHint: 'Describes the image to those who cannot see it.',
     fileName: 'File name (optional)',
     noteAr: 'Session note (Arabic, optional)',
+    activityNoteAr: 'What the learner does in the activity (Arabic, optional)',
     noteEn: 'Session note (English)',
     resources: 'Resources',
     resourcesHint: 'Links to download or read, up to {{max}}.',
@@ -369,6 +373,7 @@ export const publicCatalog = {
     image: 'Image',
     file: 'File',
     live: 'Live session',
+    interactive: 'Interactive activity',
   },
   closed: {
     title: 'The academy does not show its courses to visitors',
