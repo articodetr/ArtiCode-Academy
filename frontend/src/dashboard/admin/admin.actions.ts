@@ -17,7 +17,7 @@ import {
   SafetyCertificateTwoTone,
 } from '@ant-design/icons'
 import { CREATE_COURSE, createLink } from '../../common/useCreateFromLink'
-import { canAccess } from '../../layout/navigation'
+import { showsEntry } from '../../layout/navigation'
 import type { NavViewer } from '../../layout/navigation'
 import { paymentsViewOf } from '../../payments/payments.format'
 
@@ -54,22 +54,22 @@ interface QuickActionRule extends QuickAction {
 
 const RULES: readonly QuickActionRule[] = [
   // /users needs users.read (the menu's gate); creating needs users.create — the page's add button (API-014).
-  { key: 'addStudent', to: createLink('/users', 'student'), icon: IdcardTwoTone, allowed: (viewer, has) => canAccess(viewer, 'users') && has('users.create') },
-  { key: 'addTeacher', to: createLink('/users', 'teacher'), icon: ContactsTwoTone, allowed: (viewer, has) => canAccess(viewer, 'users') && has('users.create') },
+  { key: 'addStudent', to: createLink('/users', 'student'), icon: IdcardTwoTone, allowed: (viewer, has) => showsEntry(viewer, 'users') && has('users.create') },
+  { key: 'addTeacher', to: createLink('/users', 'teacher'), icon: ContactsTwoTone, allowed: (viewer, has) => showsEntry(viewer, 'users') && has('users.create') },
   // /courses needs courses.read; creating needs courses.manage (API-044).
-  { key: 'createCourse', to: createLink('/courses', CREATE_COURSE), icon: BookTwoTone, allowed: (viewer, has) => canAccess(viewer, 'courses') && has('courses.manage') },
+  { key: 'createCourse', to: createLink('/courses', CREATE_COURSE), icon: BookTwoTone, allowed: (viewer, has) => showsEntry(viewer, 'courses') && has('courses.manage') },
   // No «classes» card since 2026-11-26: classes are an internal mechanism, not a section of the interface. A course's
   // teachers are assigned from its drawer on /courses (its teachers tab writes its classes' teachers — API-056, which
   // needs classes.teachers.assign, and the classes are read with classes.read).
-  { key: 'assignTeacher', to: '/courses', icon: InteractionTwoTone, allowed: (viewer, has) => canAccess(viewer, 'courses') && has('classes.teachers.assign') && has('classes.read') },
-  { key: 'lessons', to: '/lessons', icon: PlayCircleTwoTone, allowed: (viewer) => canAccess(viewer, 'lessons') },
-  { key: 'schedule', to: '/schedule', icon: CalendarTwoTone, allowed: (viewer) => canAccess(viewer, 'schedule') },
-  { key: 'enrollmentRequests', to: '/enrollment-requests', icon: ReconciliationTwoTone, allowed: (viewer) => canAccess(viewer, 'enrollmentRequests') },
-  { key: 'assignments', to: '/assignments', icon: FileTextTwoTone, allowed: (viewer) => canAccess(viewer, 'assignments') },
-  { key: 'exams', to: '/exams', icon: CarryOutTwoTone, allowed: (viewer) => canAccess(viewer, 'exams') },
+  { key: 'assignTeacher', to: '/courses', icon: InteractionTwoTone, allowed: (viewer, has) => showsEntry(viewer, 'courses') && has('classes.teachers.assign') && has('classes.read') },
+  { key: 'lessons', to: '/lessons', icon: PlayCircleTwoTone, allowed: (viewer) => showsEntry(viewer, 'lessons') },
+  { key: 'schedule', to: '/schedule', icon: CalendarTwoTone, allowed: (viewer) => showsEntry(viewer, 'schedule') },
+  { key: 'enrollmentRequests', to: '/enrollment-requests', icon: ReconciliationTwoTone, allowed: (viewer) => showsEntry(viewer, 'enrollmentRequests') },
+  { key: 'assignments', to: '/assignments', icon: FileTextTwoTone, allowed: (viewer) => showsEntry(viewer, 'assignments') },
+  { key: 'exams', to: '/exams', icon: CarryOutTwoTone, allowed: (viewer) => showsEntry(viewer, 'exams') },
   // The office view of /payments (an invoice read key); a learner's «my invoices» is not an admin action.
-  { key: 'payments', to: '/payments', icon: CreditCardTwoTone, allowed: (viewer, has) => canAccess(viewer, 'payments') && paymentsViewOf(has) === 'office' },
-  { key: 'certificates', to: '/certificates', icon: SafetyCertificateTwoTone, allowed: (viewer) => canAccess(viewer, 'certificates') },
+  { key: 'payments', to: '/payments', icon: CreditCardTwoTone, allowed: (viewer, has) => showsEntry(viewer, 'payments') && paymentsViewOf(has) === 'office' },
+  { key: 'certificates', to: '/certificates', icon: SafetyCertificateTwoTone, allowed: (viewer) => showsEntry(viewer, 'certificates') },
 ]
 
 /** The actions this viewer may use, in the spec's order. */

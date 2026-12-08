@@ -21,6 +21,7 @@ import { MY_GRADES_PERMISSIONS, listMyGrades } from '../api/myGrades'
 import type { MyGradeItem } from '../api/myGrades'
 import { listMyLessons } from '../api/myLessons'
 import type { MyLessonItem } from '../api/myLessons'
+import { useAcademyOffering } from '../academy/useAcademy'
 import { useAuth } from '../auth/auth-context'
 import { dayStartIn } from '../common/timeZone'
 import { useLocalized } from '../i18n/useLocalized'
@@ -34,6 +35,7 @@ import { formatScore, learnersOf, nextLessonOf, resultsOf, todoOf } from './lear
 import type { ResultRow, TodoItem } from './learner.data'
 import { ExamsPanel } from './LearnerExams'
 import { LessonsPanel } from './LearnerLessons'
+import { LearnerSchool } from './LearnerSchool'
 import { MaterialsPanel } from './LearnerMaterials'
 import { Loading, Panel } from './LearnerPanel'
 import type { DayContext, StudentName } from './LearnerPanel'
@@ -64,6 +66,7 @@ export function LearnerHome({ day, greeting, dateLine }: { day: DayContext; gree
   const { user, hasPermission } = useAuth()
   const [params, setParams] = useSearchParams()
   const { unread } = useUnreadCount()
+  const offering = useAcademyOffering()
   const localized = (text: Parameters<typeof labelIn>[0]) => labelIn(text, language)
 
   // CH-0402: a student's school subjects live in «مدرستي», so the «دوراتي» panel lists their courses, as the «دوراتي»
@@ -148,6 +151,9 @@ export function LearnerHome({ day, greeting, dateLine }: { day: DayContext; gree
         </div>
       ) : null}
 
+      {/* UX-03 (D-R215): the learner starts with «مدرستي» — unless the academy offers courses only (UX-02). */}
+      {offering !== 'courses' ? <LearnerSchool studentId={studentId} /> : null}
+
       <div className="lh-main">
         <LessonsPanel lessons={lessons} day={day} showStudent={showStudent} studentName={studentName} studies={isStudent} />
         <div className="lh-column">
@@ -169,6 +175,8 @@ export function LearnerHome({ day, greeting, dateLine }: { day: DayContext; gree
           )}
         </Panel>
 
+        {/* UX-02 (D-R214): a school-only academy has no «دوراتي» to list. */}
+        {offering !== 'school' ? (
         <Panel title={t('dashboard.learner.classes')} extra={<Link to="/my-classes">{t('dashboard.learner.allClasses')}</Link>}>
           <Loading loaded={courseClasses}>
             {(items) => {
@@ -193,6 +201,7 @@ export function LearnerHome({ day, greeting, dateLine }: { day: DayContext; gree
             }}
           </Loading>
         </Panel>
+        ) : null}
       </div>
     </div>
   )

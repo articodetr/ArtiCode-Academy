@@ -56,6 +56,15 @@ export const publicBrowsingSchema = z.boolean();
 export const selfRegistrationEnabledSchema = z.boolean();
 
 /**
+ * UX-02 (D-R214): what the academy offers — `school` (grades, sections and subjects only), `courses` (training courses
+ * only) or `both`; `null` = both. The interface uses it to leave the other side out of the menus, the search and the
+ * home pages; the server serves every route as before (it is no permission).
+ */
+export const ACADEMY_OFFERINGS = ['school', 'courses', 'both'] as const;
+export type AcademyOffering = (typeof ACADEMY_OFFERINGS)[number];
+export const offeringKindSchema = z.enum(ACADEMY_OFFERINGS);
+
+/**
  * Every known key with its dotted name (used in the audit `fields`) and its
  * path in the stored object, in the fixed order of the audit metadata.
  */
@@ -66,6 +75,7 @@ export const SETTINGS_FIELDS = [
   { field: 'settings.learning.videoCompletionPercent', domain: 'learning', key: 'videoCompletionPercent', schema: videoCompletionPercentSchema },
   { field: 'settings.catalog.publicBrowsing', domain: 'catalog', key: 'publicBrowsing', schema: publicBrowsingSchema },
   { field: 'settings.selfRegistration.enabled', domain: 'selfRegistration', key: 'enabled', schema: selfRegistrationEnabledSchema },
+  { field: 'settings.offering.kind', domain: 'offering', key: 'kind', schema: offeringKindSchema },
 ] as const;
 
 export type SettingsField = (typeof SETTINGS_FIELDS)[number]['field'];
@@ -95,6 +105,11 @@ export interface SelfRegistrationSettings {
   enabled: boolean | null;
 }
 
+export interface OfferingSettings {
+  /** null = both. */
+  kind: AcademyOffering | null;
+}
+
 /** The settings as the API returns them: every known key, `null` when not set. */
 export interface AcademySettings {
   scheduling: SchedulingSettings;
@@ -102,6 +117,7 @@ export interface AcademySettings {
   learning: LearningSettings;
   catalog: CatalogSettings;
   selfRegistration: SelfRegistrationSettings;
+  offering: OfferingSettings;
 }
 
 /** A validated PATCH of the settings: absent = unchanged, `null` = clear, a value = replace. */
@@ -122,6 +138,9 @@ export interface SettingsPatch {
   selfRegistration?: {
     enabled?: boolean | null;
   };
+  offering?: {
+    kind?: AcademyOffering | null;
+  };
 }
 
 type JsonObject = Record<string, unknown>;
@@ -133,7 +152,7 @@ function asObject(value: unknown): JsonObject {
 /** The stored jsonb → every known key (lenient: anything that fails its schema reads as null). */
 export function readSettings(stored: unknown): AcademySettings {
   const root = asObject(stored);
-  const out: Record<string, Record<string, unknown>> = { scheduling: {}, certificates: {}, learning: {}, catalog: {}, selfRegistration: {} };
+  const out: Record<string, Record<string, unknown>> = { scheduling: {}, certificates: {}, learning: {}, catalog: {}, selfRegistration: {}, offering: {} };
   for (const { domain, key, schema } of SETTINGS_FIELDS) {
     const parsed = schema.safeParse(asObject(root[domain])[key]);
     (out[domain] ??= {})[key] = parsed.success ? parsed.data : null;

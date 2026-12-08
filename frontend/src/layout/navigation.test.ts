@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Role } from '../auth/roles'
-import { NAV_GROUPS, NAV_ITEMS, canAccess, navFor, navGroupsFor, navLabelKey, teachesOnly } from './navigation'
+import { NAV_GROUPS, NAV_ITEMS, canAccess, hiddenByOffering, navFor, navGroupsFor, navLabelKey, showsEntry, teachesOnly } from './navigation'
 import type { NavViewer } from './navigation'
 
 /** The MOD-03/MOD-04/MOD-05/MOD-06/MOD-07/MOD-08/MOD-09/MOD-10/MOD-14 keys the seeded system roles hold (backend/src/authorization/system-roles.ts). */
@@ -612,5 +612,43 @@ describe('«طلابي» (CH-0370)', () => {
     expect(canAccess({ role: 'admin', roles: ['academy_admin'], permissions: ['classes.manage', 'enrollments.read'] }, 'myStudents')).toBe(false)
     expect(canAccess({ role: 'student', roles: ['student'], permissions: [] }, 'myStudents')).toBe(false)
     expect(canAccess({ role: 'guardian', roles: ['guardian'], permissions: [] }, 'myStudents')).toBe(false)
+  })
+})
+
+describe('UX-02 (D-R214) — what the academy offers arranges the menu', () => {
+  const keysOf = (v: NavViewer) => navFor(v).map((item) => item.key)
+  const courseKeys = NAV_GROUPS.find((group) => group.key === 'courses')!.items
+  const schoolKeys = NAV_GROUPS.find((group) => group.key === 'school')!.items
+
+  it('changes nothing when the academy offers both or has not said (null = both)', () => {
+    const admin = viewer('admin')
+    expect(keysOf({ ...admin, offering: 'both' })).toEqual(keysOf(admin))
+    expect(keysOf({ ...admin, offering: undefined })).toEqual(keysOf(admin))
+  })
+
+  it('leaves the «الدورات» group out for a school-only academy, and the «المدرسة» group for a courses-only one — for every role', () => {
+    for (const role of ['admin', 'teacher', 'student', 'guardian'] as const) {
+      const base = viewer(role)
+      const school = keysOf({ ...base, offering: 'school' })
+      const courses = keysOf({ ...base, offering: 'courses' })
+      expect(school.filter((key) => courseKeys.includes(key)), role).toEqual([])
+      expect(courses.filter((key) => schoolKeys.includes(key)), role).toEqual([])
+      // Everything else stays: only the other side's group goes.
+      expect(school, role).toEqual(keysOf(base).filter((key) => !courseKeys.includes(key)))
+      expect(courses, role).toEqual(keysOf(base).filter((key) => !schoolKeys.includes(key)))
+    }
+    expect(navGroupsFor({ ...viewer('admin'), offering: 'school' }).map((group) => group.key)).not.toContain('courses')
+    expect(navGroupsFor({ ...viewer('admin'), offering: 'courses' }).map((group) => group.key)).not.toContain('school')
+  })
+
+  it('keeps the pages open by their address (canAccess ignores it) while the shortcuts follow it (showsEntry)', () => {
+    const admin = { ...viewer('admin'), offering: 'school' as const }
+    expect(canAccess(admin, 'courses')).toBe(true)
+    expect(showsEntry(admin, 'courses')).toBe(false)
+    expect(showsEntry(admin, 'certificates')).toBe(false)
+    expect(showsEntry(admin, 'payments')).toBe(true)
+    expect(showsEntry(admin, 'school')).toBe(true)
+    expect(showsEntry({ ...admin, offering: 'courses' }, 'school')).toBe(false)
+    expect(hiddenByOffering('courses', undefined)).toBe(false)
   })
 })

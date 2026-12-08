@@ -83,6 +83,7 @@ describe('AcademyService', () => {
       learning: { videoCompletionPercent: null },
       catalog: { publicBrowsing: null },
       selfRegistration: { enabled: null },
+      offering: { kind: null },
     });
 
     const same = await service.update({ currency: 'SAR', name: { ar: 'أكاديمية آرتي كود', en: 'ArtiCode Academy' }, logoUrl: null }, CALLER, CTX);

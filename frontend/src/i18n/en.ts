@@ -581,6 +581,16 @@ export const en: Translation = {
     },
   },
   dashboard: {
+    // UX-03 (D-R215): the start of each role's home — the teacher's subjects, the learner's school.
+    homes: {
+      teacherSubjects: 'My subjects',
+      allSubjects: 'All my subjects',
+      mySchool: 'My school',
+      openSchool: 'Open my school',
+      noSubjects: 'No subjects in the section yet',
+      progress: '{{percent}}% done',
+      noProgress: 'No required lessons yet',
+    },
     welcome: 'Welcome, {{name}}',
     subtitle: 'Overview of academy activity',
     // The staff home (the classic layout): every card reads the server and shows only to a holder of the keys behind
@@ -3535,6 +3545,13 @@ export const en: Translation = {
       videoCompletionPercent: 'Share played to complete a lesson',
       videoCompletionHint: 'A whole number from {{min}} to {{max}}. Leave it empty to use {{default}}%.',
       invalid: 'Enter a whole number from {{min}} to {{max}}, or leave it empty.',
+    },
+    // UX-02 (D-R214): what the academy offers.
+    offering: {
+      title: 'Academy type',
+      intro: 'Choose what the academy offers: “School” hides the “Courses” group from the menus, the search and the home pages, and “Courses” hides the “School” group. No data is deleted; changing it back shows them again.',
+      label: 'The academy offers',
+      kinds: { school: 'School', courses: 'Courses', both: 'Both' },
     },
     // MOD-20 (D-R138): the public catalog for visitors (/explore).
     catalog: {

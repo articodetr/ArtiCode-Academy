@@ -10,12 +10,14 @@ import {
   MatchesSchema,
   publicBrowsingSchema,
   selfRegistrationEnabledSchema,
+  ACADEMY_OFFERINGS,
+  offeringKindSchema,
   serialPrefixSchema,
   videoCompletionPercentSchema,
   weekStartsOnSchema,
   workingDaysSchema,
 } from './academy.settings.js';
-import type { AcademySettings } from './academy.settings.js';
+import type { AcademyOffering, AcademySettings } from './academy.settings.js';
 import { PublicHomepageImagesDto } from './homepage-images.dto.js';
 import type { HomepageImageKey } from './homepage-images.settings.js';
 
@@ -97,6 +99,20 @@ export class SelfRegistrationSettingsPatchDto {
   enabled?: boolean | null;
 }
 
+/** `settings.offering` of a PATCH (UX-02, D-R214): absent = unchanged, `null` = clear (both). */
+export class OfferingSettingsPatchDto {
+  @ApiPropertyOptional({
+    enum: ACADEMY_OFFERINGS,
+    nullable: true,
+    example: 'school',
+    description: 'What the academy offers: `school`, `courses` or `both` — the interface leaves the other side out of its menus and home pages; null clears it (both)',
+  })
+  @ValidateIf((dto: OfferingSettingsPatchDto) => dto.kind !== undefined && dto.kind !== null)
+  @Transform(rawValue)
+  @MatchesSchema(offeringKindSchema, 'settings.offering.kind must be school, courses, both or null')
+  kind?: AcademyOffering | null;
+}
+
 /** `settings` of a PATCH: the known domains only (unknown keys are 400 through forbidNonWhitelisted). */
 export class AcademySettingsPatchDto {
   @ApiPropertyOptional({ type: SchedulingSettingsPatchDto })
@@ -133,6 +149,13 @@ export class AcademySettingsPatchDto {
   @ValidateNested()
   @Type(() => SelfRegistrationSettingsPatchDto)
   selfRegistration?: SelfRegistrationSettingsPatchDto;
+
+  @ApiPropertyOptional({ type: OfferingSettingsPatchDto })
+  @ValidateIf((dto: AcademySettingsPatchDto) => dto.offering !== undefined)
+  @IsObject({ message: 'settings.offering must be an object' })
+  @ValidateNested()
+  @Type(() => OfferingSettingsPatchDto)
+  offering?: OfferingSettingsPatchDto;
 }
 
 /** Upper bound of the logo URL in a request (`logo_url` is unbounded text). */
@@ -340,6 +363,11 @@ export class SelfRegistrationSettingsDto {
   enabled: boolean | null;
 }
 
+export class OfferingSettingsDto {
+  @ApiProperty({ enum: ACADEMY_OFFERINGS, nullable: true, example: null, description: 'What the academy offers (UX-02): school, courses or both; null = both' })
+  kind: AcademyOffering | null;
+}
+
 export class AcademySettingsDto {
   @ApiProperty({ type: SchedulingSettingsDto })
   scheduling: SchedulingSettingsDto;
@@ -355,4 +383,7 @@ export class AcademySettingsDto {
 
   @ApiProperty({ type: SelfRegistrationSettingsDto })
   selfRegistration: SelfRegistrationSettingsDto;
+
+  @ApiProperty({ type: OfferingSettingsDto })
+  offering: OfferingSettingsDto;
 }

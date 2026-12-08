@@ -7,15 +7,17 @@
 // under `settings.certificates` in the same body, and since MOD-20 the playback
 // threshold under `settings.learning` and the public catalog switch under
 // `settings.catalog`; nothing changed → null.
-import type { Academy, AcademyLocale, AcademySettingsInput, LocalizedLabel, UpdateAcademyInput } from '../api/academy'
+import type { Academy, AcademyLocale, AcademyOffering, AcademySettingsInput, LocalizedLabel, UpdateAcademyInput } from '../api/academy'
 import {
   planCatalogPatch,
   planCertificatesPatch,
   planLearningPatch,
+  planOfferingPatch,
   planSchedulingPatch,
   publicBrowsingOf,
   schedulingFormValuesOf,
   serialPrefixOf,
+  storedOfferingOf,
   videoCompletionPercentOf,
 } from './academy.settings'
 import type { SchedulingFormValues } from './academy.settings'
@@ -29,6 +31,8 @@ export interface GeneralSettingsFormValues extends SchedulingFormValues {
   videoCompletionPercent?: number | null
   /** `settings.catalog.publicBrowsing` as a switch: off = not set. */
   publicBrowsing?: boolean
+  /** `settings.offering.kind` (UX-02): `both` = not set. */
+  offering?: AcademyOffering
   nameAr: string
   nameEn?: string
   nameTr?: string
@@ -58,6 +62,7 @@ export function settingsFormValuesOf(academy: Academy): GeneralSettingsFormValue
     serialPrefix: text(serialPrefixOf(academy.settings)),
     videoCompletionPercent: videoCompletionPercentOf(academy.settings),
     publicBrowsing: publicBrowsingOf(academy.settings) === true,
+    offering: storedOfferingOf(academy.settings) ?? 'both',
   }
 }
 
@@ -121,6 +126,8 @@ export function planAcademyPatch(current: Academy, values: GeneralSettingsFormVa
   if (learning) settings.learning = learning
   const catalog = planCatalogPatch(publicBrowsingOf(current.settings), values.publicBrowsing)
   if (catalog) settings.catalog = catalog
+  const offering = planOfferingPatch(storedOfferingOf(current.settings), values.offering)
+  if (offering) settings.offering = offering
   if (Object.keys(settings).length > 0) body.settings = settings
 
   return Object.keys(body).length === 0 ? null : body

@@ -9,10 +9,10 @@
 // (`settings.learning.videoCompletionPercent`, D-R134) and the public catalog
 // switch (`settings.catalog.publicBrowsing`, D-R138).
 import { ReloadOutlined } from '@ant-design/icons'
-import { Alert, App, AutoComplete, Button, Card, Checkbox, Flex, Form, Input, InputNumber, Select, Skeleton, Space, Switch, Typography } from 'antd'
+import { Alert, App, AutoComplete, Button, Card, Checkbox, Flex, Form, Input, InputNumber, Radio, Select, Skeleton, Space, Switch, Typography } from 'antd'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ACADEMY_LOCALES, updateAcademy } from '../api/academy'
+import { ACADEMY_LOCALES, ACADEMY_OFFERINGS, updateAcademy } from '../api/academy'
 import type { Academy } from '../api/academy'
 import { useAuth } from '../auth/auth-context'
 import { useLocalized } from '../i18n/useLocalized'
@@ -178,6 +178,15 @@ function AcademyForm({ academy, canManage, onSaved }: AcademyFormProps) {
         rules={[{ validator: (_, value: string | undefined) => (!value?.trim() || E164_PATTERN.test(value.trim()) ? Promise.resolve() : Promise.reject(new Error(t('settings.validation.phone')))) }]}
       >
         <Input dir="ltr" placeholder="+966500000000" />
+      </Form.Item>
+
+      {/* UX-02 (D-R214): what the academy offers decides what the menus and the home pages show. */}
+      <Typography.Title level={5} style={{ marginTop: 8 }}>
+        {t('settings.offering.title')}
+      </Typography.Title>
+      <Typography.Paragraph type="secondary">{t('settings.offering.intro')}</Typography.Paragraph>
+      <Form.Item name="offering" label={t('settings.offering.label')}>
+        <Radio.Group name="academy-offering" optionType="button" options={ACADEMY_OFFERINGS.map((kind) => ({ value: kind, label: t(`settings.offering.kinds.${kind}`) }))} />
       </Form.Item>
 
       <Typography.Title level={5} style={{ marginTop: 8 }}>

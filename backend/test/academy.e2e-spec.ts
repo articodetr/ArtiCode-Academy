@@ -182,13 +182,14 @@ describe.skipIf(!available)('MOD-02/MOD-14 academy settings (e2e, TEST-036)', ()
     expect(res.body.updatedAt).toBe(original.updatedAt.toISOString());
     for (const key of collectKeys(res.body)) expect(key).not.toMatch(SENSITIVE_KEY);
     // TEST-068: every known settings key, null when unset — never the raw jsonb.
-    expect(Object.keys(res.body.settings)).toEqual(['scheduling', 'certificates', 'learning', 'catalog', 'selfRegistration']);
+    expect(Object.keys(res.body.settings)).toEqual(['scheduling', 'certificates', 'learning', 'catalog', 'selfRegistration', 'offering']);
     expect(Object.keys(res.body.settings.scheduling).sort()).toEqual(['weekStartsOn', 'workingDays']);
     // TEST-248 (MOD-20): the two learning keys.
     expect(Object.keys(res.body.settings.learning)).toEqual(['videoCompletionPercent']);
     expect(Object.keys(res.body.settings.catalog)).toEqual(['publicBrowsing']);
     // TEST-320 (PORTAL-03): the self-registration switch.
     expect(Object.keys(res.body.settings.selfRegistration)).toEqual(['enabled']);
+    expect(Object.keys(res.body.settings.offering)).toEqual(['kind']);
     expect(res.body).not.toHaveProperty('platformAcademyId');
     expect(res.body).not.toHaveProperty('singleton');
 
@@ -490,6 +491,26 @@ describe.skipIf(!available)('MOD-02/MOD-14 academy settings (e2e, TEST-036)', ()
       { fields: ['settings.selfRegistration.enabled'] },
       { fields: ['settings.selfRegistration.enabled'] },
     ]);
+  });
+
+  it('UX-02 (TEST-394, D-R214) — settings.offering.kind: school, courses or both for the manager only, one event per change, null clears', async () => {
+    await api().patch(ACADEMY).set(bearer('manager')).send({ settings: { offering: { kind: null } } }).expect(200);
+    const m = await mark();
+    try {
+      for (const kind of ['School', 'all', '', 1, true, []]) {
+        await api().patch(ACADEMY).set(bearer('manager')).send({ settings: { offering: { kind } } }).expect(400);
+      }
+      expect((await api().patch(ACADEMY).set(bearer('reader')).send({ settings: { offering: { kind: 'school' } } })).status).toBe(403);
+      const school = await api().patch(ACADEMY).set(bearer('manager')).send({ settings: { offering: { kind: 'school' } } }).expect(200);
+      expect(school.body.settings.offering).toEqual({ kind: 'school' });
+      await api().patch(ACADEMY).set(bearer('manager')).send({ settings: { offering: { kind: 'school' } } }).expect(200); // same value: nothing
+      // Every signed-in user reads it (API-035) — the menus and home pages follow it.
+      expect((await api().get(ACADEMY).set(bearer('reader')).expect(200)).body.settings.offering).toEqual({ kind: 'school' });
+    } finally {
+      const cleared = await api().patch(ACADEMY).set(bearer('manager')).send({ settings: { offering: { kind: null } } }).expect(200);
+      expect(cleared.body.settings.offering).toEqual({ kind: null });
+    }
+    expect((await eventsSince(m)).map((event) => event.metadata)).toEqual([{ fields: ['settings.offering.kind'] }, { fields: ['settings.offering.kind'] }]);
   });
 
   it(

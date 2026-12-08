@@ -148,6 +148,16 @@ export const reports = {
 }
 
 export const dashboard = {
+  // UX-03 (D-R215): the start of each role's home — the teacher's «موادي», the learner's «مدرستي».
+  homes: {
+    teacherSubjects: 'موادي الدراسية',
+    allSubjects: 'كل موادي',
+    mySchool: 'مدرستي',
+    openSchool: 'افتح مدرستي',
+    noSubjects: 'لم تُضف مواد إلى الشعبة بعد',
+    progress: 'أُنجز {{percent}}٪',
+    noProgress: 'لا دروس مطلوبة بعد',
+  },
   welcome: 'مرحباً، {{name}}',
   subtitle: 'نظرة عامة على نشاط الأكاديمية',
   // The staff home (the classic layout): every card reads the server and shows only to a holder of the keys behind

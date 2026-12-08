@@ -1261,3 +1261,58 @@
     width: 100%;
   }
 }
+
+/* UX-03 (D-R215): «مدرستي» heads the learner's home — a student's subjects, or one block per child for a guardian. */
+.lh-school {
+  margin-bottom: 14px;
+}
+
+.lh-school__student + .lh-school__student {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--c-line);
+}
+
+.lh-school__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.lh-school__name small {
+  color: var(--c-muted);
+  font-weight: 400;
+}
+
+.lh-school__subjects {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lh-school__subject {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius);
+  color: var(--c-ink);
+}
+
+.lh-school__subject:hover,
+.lh-school__subject:focus-visible {
+  border-color: var(--c-mark);
+  background: var(--c-mark-soft);
+}
+
+.lh-school__subject-name {
+  font-weight: 600;
+}

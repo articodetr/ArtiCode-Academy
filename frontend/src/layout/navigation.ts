@@ -30,6 +30,7 @@ import {
   TeamOutlined,
   TrophyOutlined,
 } from '@ant-design/icons'
+import type { AcademyOffering } from '../api/academy'
 import { ROLES } from '../auth/roles'
 import type { Role } from '../auth/roles'
 
@@ -41,6 +42,12 @@ export interface NavViewer {
   roles: readonly string[]
   /** Permission keys granted through the roles (ADR-023). */
   permissions: readonly string[]
+  /**
+   * UX-02 (D-R214): what the academy offers — `school` leaves the «الدورات» group out of the menu, `courses` the
+   * «المدرسة» group; absent or `both` = everything. It only arranges the menu (`navFor()`, `showsEntry()`): the
+   * route guard (`canAccess()`) ignores it, so a page of the hidden side still opens by its address.
+   */
+  offering?: AcademyOffering
 }
 
 interface NavItemBase {
@@ -284,9 +291,23 @@ export function sees(item: NavItem, viewer: NavViewer): boolean {
   return viewer.role !== null && item.roles.includes(viewer.role)
 }
 
-/** The menu's entries for this viewer: those they may open, less the ones kept out of their menu (`inMenu`). */
+/** The menu group an academy that offers only one side leaves out (UX-02, D-R214). */
+const GROUP_HIDDEN_BY: Partial<Record<AcademyOffering, NavGroupKey>> = { school: 'courses', courses: 'school' }
+
+/** True when the academy's offering leaves this entry out of the menus, the search and the home pages. */
+export function hiddenByOffering(navKey: string, offering: AcademyOffering | undefined): boolean {
+  const hidden = offering ? GROUP_HIDDEN_BY[offering] : undefined
+  return hidden !== undefined && (NAV_GROUPS.find((group) => group.key === hidden)?.items.includes(navKey) ?? false)
+}
+
+/** The menu's entries for this viewer: those they may open, less the ones kept out of their menu (`inMenu`) or the academy's (UX-02). */
 export function navFor(viewer: NavViewer): NavItem[] {
-  return NAV_ITEMS.filter((item) => (item.inMenu !== 'teacherOnly' || teachesOnly(viewer)) && sees(item, viewer))
+  return NAV_ITEMS.filter((item) => (item.inMenu !== 'teacherOnly' || teachesOnly(viewer)) && !hiddenByOffering(item.key, viewer.offering) && sees(item, viewer))
+}
+
+/** A shortcut to an entry (a dashboard card, a search group): the viewer may open it AND the academy offers its side. */
+export function showsEntry(viewer: NavViewer, navKey: string): boolean {
+  return !hiddenByOffering(navKey, viewer.offering) && canAccess(viewer, navKey)
 }
 
 /** The role keys of a teacher-only viewer: a teacher, possibly also a student or a guardian, and nothing else (J-F70..J-F72). */

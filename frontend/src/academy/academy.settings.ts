@@ -8,7 +8,8 @@
 // D-R51) — the same rules, in the same single PATCH (at the end of this file).
 // Since MOD-20 also `settings.learning.videoCompletionPercent` (D-R134) and
 // `settings.catalog.publicBrowsing` (D-R138), at the very end.
-import type { AcademySettingsInput, SchedulingSettings, Weekday } from '../api/academy'
+import { ACADEMY_OFFERINGS } from '../api/academy'
+import type { AcademyOffering, AcademySettingsInput, SchedulingSettings, Weekday } from '../api/academy'
 
 /** 0 = Sunday … 6 = Saturday. */
 export const WEEKDAYS: readonly Weekday[] = [0, 1, 2, 3, 4, 5, 6]
@@ -184,4 +185,27 @@ export function planCatalogPatch(current: boolean | null, checked: boolean | und
   if (checked === undefined) return null
   if (checked === (current === true)) return null
   return { publicBrowsing: checked ? true : null }
+}
+
+// --- What the academy offers (UX-02, D-R214) ---
+
+/** The stored choice, or `null` (not set = both); anything the server would not store reads as not set. */
+export function storedOfferingOf(settings: unknown): AcademyOffering | null {
+  const value = domainOf(settings, 'offering')?.kind
+  return typeof value === 'string' && (ACADEMY_OFFERINGS as readonly string[]).includes(value) ? (value as AcademyOffering) : null
+}
+
+/** What the academy offers: the stored choice, `both` when none is stored (or the academy is not read yet). */
+export function offeringOf(settings: unknown): AcademyOffering {
+  return storedOfferingOf(settings) ?? 'both'
+}
+
+/**
+ * The `settings.offering` PATCH for the choice: `school`/`courses` are stored, `both` clears the key (it is the
+ * default, so the academy never stores it); `null` when the choice shows what is stored — and for a form without it.
+ */
+export function planOfferingPatch(current: AcademyOffering | null, value: AcademyOffering | undefined): { kind: AcademyOffering | null } | null {
+  if (value === undefined) return null
+  if (value === (current ?? 'both')) return null
+  return { kind: value === 'both' ? null : value }
 }
