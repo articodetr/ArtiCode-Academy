@@ -167,6 +167,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   // TSK-098 (roadmap §4x): «الدبلومات» for the office — any of the three keys its tabs act with (diplomas, batches,
   // students); «دبلوماتي» for the learners by the server role keys, like «دوراتي».
   { key: 'diplomas', path: '/diplomas', labelKey: 'nav.diplomas', icon: createElement(DeploymentUnitOutlined), permissions: ['courses.manage', 'classes.manage', 'enrollments.manage'], module: 'TSK-098' },
+  // «استكشف الدبلومات» — the diplomas' own catalog, apart from the courses' (a diploma is a series, not a course).
+  { key: 'exploreDiplomas', path: '/catalog/diplomas', labelKey: 'nav.exploreDiplomas', icon: createElement(CompassOutlined), roleKeys: ['student', 'guardian'], module: 'TSK-098' },
   { key: 'myDiplomas', path: '/my-diplomas', labelKey: 'nav.myDiplomas', icon: createElement(DeploymentUnitOutlined), roleKeys: ['student', 'guardian'], module: 'TSK-098' },
   // MOD-19: the office's requests (API-224/225) — the one key every read requires; teachers hold it not (seed).
   { key: 'enrollmentRequests', path: '/enrollment-requests', labelKey: 'nav.enrollmentRequests', icon: createElement(SolutionOutlined), permissions: ['enrollments.manage'], module: 'MOD-19' },
@@ -354,7 +356,7 @@ export const NAV_GROUPS: readonly NavGroupDefinition[] = [
   { key: 'school', labelKey: 'nav.groups.school', items: ['school', 'mySubjects', 'mySchool'] },
   { key: 'courses', labelKey: 'nav.groups.courses', items: ['courses', 'enrollmentRequests', 'classes', 'myClasses', 'catalog', 'certificates', 'myCertificates'] },
   // TSK-098: the diplomas — the third side beside the school and the courses (a courses-only academy keeps them).
-  { key: 'diplomas', labelKey: 'nav.groups.diplomas', items: ['diplomas', 'myDiplomas'] },
+  { key: 'diplomas', labelKey: 'nav.groups.diplomas', items: ['diplomas', 'exploreDiplomas', 'myDiplomas'] },
   { key: 'mine', labelKey: 'nav.groups.mine', items: ['myAssignments', 'myExams', 'myGrades'] },
   // A guardian's «حصص أبنائي» sits by the timetable: both are about when.
   { key: 'academics', labelKey: 'nav.groups.academics', items: ['myStudents', 'lessons', 'schedule', 'myLessons'] },

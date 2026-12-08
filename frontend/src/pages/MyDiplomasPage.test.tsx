@@ -4,6 +4,7 @@ import { ar } from '../i18n/ar'
 import { ENROLLMENT_ID, makeMyDiplomas, makeStanding } from '../test/diplomas'
 import { jsonResponse, mockFetch } from '../test/http'
 import { makeAuth, makeUser, renderWithProviders } from '../test/render'
+import { LocationProbe } from '../test/LocationProbe'
 import { MyDiplomasPage } from './MyDiplomasPage'
 
 const student = makeAuth({ user: makeUser({ id: 'st-1', role: 'student', roles: ['student'], permissions: [] }) })
@@ -58,8 +59,21 @@ describe('MyDiplomasPage (TSK-098)', () => {
 
   it('invites a student without a diploma to the catalog', async () => {
     mockFetch(() => jsonResponse(200, makeMyDiplomas({ items: [] })))
-    renderWithProviders(<MyDiplomasPage />, { auth: student, route: '/my-diplomas' })
+    renderWithProviders(<MyDiplomasPage />, { auth: student, route: '/my-diplomas', routes: { '/catalog/diplomas': <LocationProbe /> } })
     expect(await screen.findByText(ar.diplomas.mine.empty)).toBeInTheDocument()
-    expect(screen.getByText(ar.diplomas.mine.explore)).toBeInTheDocument()
+    // Both the empty state and the header lead to «استكشف الدبلومات», apart from the courses' catalog.
+    fireEvent.click(screen.getAllByText(ar.diplomas.explore.open)[0]!.closest('button')!)
+    expect(await screen.findByTestId('location')).toHaveTextContent('/catalog/diplomas')
+  })
+
+  it('keeps each diploma’s own transcript inside its card, with a printable copy', async () => {
+    mockFetch(() => jsonResponse(200, makeMyDiplomas()))
+    renderWithProviders(<MyDiplomasPage />, { auth: student, route: '/my-diplomas', routes: { '/diploma-transcript/:id': <LocationProbe /> } })
+    const card = await screen.findByTestId(`my-diploma-${ENROLLMENT_ID}`)
+    fireEvent.click(within(card).getByText(ar.diplomas.transcriptSection))
+    const table = await within(card).findByTestId('diploma-transcript-inline')
+    expect(within(table).getAllByRole('row').length).toBeGreaterThan(2)
+    fireEvent.click(within(table).getByText(ar.diplomas.transcriptPrint).closest('button')!)
+    expect(await screen.findByTestId('location')).toHaveTextContent(`/diploma-transcript/${ENROLLMENT_ID}`)
   })
 })

@@ -11,6 +11,8 @@ import { StudentLessonsRedirect } from '../lessons/StudentLessonsRedirect'
 import { AssignmentsPage } from '../pages/AssignmentsPage'
 import { AuditLogPage } from '../pages/AuditLogPage'
 import { CatalogCoursePage } from '../pages/CatalogCoursePage'
+import { ExploreDiplomasPage } from '../pages/ExploreDiplomasPage'
+import { CatalogDiplomaPage } from '../pages/CatalogDiplomaPage'
 import { CatalogPage } from '../pages/CatalogPage'
 import { EnrollmentRequestsPage } from '../pages/EnrollmentRequestsPage'
 import { LearnPage } from '../pages/LearnPage'
@@ -149,6 +151,8 @@ const router = createBrowserRouter([
       { path: 'my-classes', element: guarded('myClasses', <MyClassesPage />) }, // `student`/`guardian` role keys (J-F04, API-060 — ownership)
       { path: 'my-classes/:classId', element: guarded('myClasses', <MyClassLessonsPage />) }, // J-F62: one class's lessons (API-101 with classId)
       { path: 'catalog', element: guarded('catalog', <CatalogPage />) }, // MOD-19: `student`/`guardian` role keys (API-219 reads with courses.read)
+      { path: 'catalog/diplomas', element: guarded('exploreDiplomas', <ExploreDiplomasPage />) }, // TSK-098: the diplomas' own catalog
+      { path: 'catalog/diplomas/:diplomaId', element: guarded('catalog', <CatalogDiplomaPage />) }, // TSK-098: a diploma as a course series
       { path: 'catalog/:courseId', element: guarded('catalog', <CatalogCoursePage />) }, // MOD-19: API-220/221
       // MOD-21: «مدرستي» — the student's own section and its subjects (GET /api/me/school — ownership). An address of the
       // former page (`?section=…`, folded into «دوراتي» in J-F61) still goes there; so does /my-courses, which the stored

@@ -452,9 +452,9 @@ describe('navFor', () => {
     // MOD-19 (CH-0302): «explore courses» right after «my classes», by the same server role keys. MOD-21: «مدرستي» — the
     // student's own section — comes before «دوراتي», for the `student` key alone (a guardian is in no section).
     // CH-0402: «دروسي» is a guardian's page only — a student's lessons are in «مدرستي», «دوراتي» and the timetable.
-    expect(keysFor(viewer('student'))).toEqual(['dashboard', 'mySchool', 'myClasses', 'catalog', 'myDiplomas', 'schedule', 'myAssignments', 'myExams', 'myGrades', 'myCertificates', 'payments', 'notifications'])
+    expect(keysFor(viewer('student'))).toEqual(['dashboard', 'mySchool', 'myClasses', 'catalog', 'exploreDiplomas', 'myDiplomas', 'schedule', 'myAssignments', 'myExams', 'myGrades', 'myCertificates', 'payments', 'notifications'])
     // CH-0442: a guardian follows their children's «مدرستي» too.
-    expect(keysFor(viewer('guardian'))).toEqual(['dashboard', 'mySchool', 'myClasses', 'catalog', 'myDiplomas', 'schedule', 'myLessons', 'myAssignments', 'myExams', 'myGrades', 'myCertificates', 'payments', 'notifications'])
+    expect(keysFor(viewer('guardian'))).toEqual(['dashboard', 'mySchool', 'myClasses', 'catalog', 'exploreDiplomas', 'myDiplomas', 'schedule', 'myLessons', 'myAssignments', 'myExams', 'myGrades', 'myCertificates', 'payments', 'notifications'])
   })
 
   it('opens the school to classes.manage, «موادي الدراسية» to the teacher key and «مدرستي» to the student and guardian keys (MOD-21, CH-0442)', () => {

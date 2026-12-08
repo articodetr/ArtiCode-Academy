@@ -73,8 +73,8 @@ export function makeCatalogDiploma(overrides: Partial<CatalogDiploma> = {}): Cat
     sequential: true,
     feePlan: null,
     courses: [
-      { id: COURSE_IDS[0], code: 'CRS-00001', name: { ar: 'أساسيات البرمجة' }, coverImageUrl: null, position: 1, lessonCount: 4 },
-      { id: COURSE_IDS[1], code: 'CRS-00002', name: { ar: 'تصميم الواجهات' }, coverImageUrl: null, position: 2, lessonCount: 3 },
+      { id: COURSE_IDS[0], code: 'CRS-00001', name: { ar: 'أساسيات البرمجة' }, coverImageUrl: null, position: 1, lessonCount: 4, description: { ar: 'المتغيرات والشروط والحلقات.' }, durationHours: 12 },
+      { id: COURSE_IDS[1], code: 'CRS-00002', name: { ar: 'تصميم الواجهات' }, coverImageUrl: null, position: 2, lessonCount: 3, description: null, durationHours: null },
     ],
     batches: [{ id: BATCH_ID, code: 'BAT-00001', name: 'دفعة يناير', startsOn: '2027-01-10', status: 'open', seatsLeft: 5 }],
     myEnrollmentId: null,

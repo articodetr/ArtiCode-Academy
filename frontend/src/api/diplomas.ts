@@ -34,6 +34,9 @@ export interface DiplomaCourse {
   position: number
   /** Published lessons. */
   lessonCount: number
+  /** The course's own description (the catalog's diploma page shows it). */
+  description: LocalizedLabel | null
+  durationHours: number | null
 }
 
 export interface DiplomaTeacherRef {
@@ -289,6 +292,11 @@ export function getDiplomaTranscript(id: string, signal?: AbortSignal): Promise<
 
 export function listCatalogDiplomas(signal?: AbortSignal): Promise<{ items: CatalogDiploma[] }> {
   return apiRequest<{ items: CatalogDiploma[] }>(DIPLOMA_CATALOG_PATH, { signal })
+}
+
+/** API-400 — one published diploma of the catalog (`courses.read`). */
+export function getCatalogDiploma(id: string, signal?: AbortSignal): Promise<CatalogDiploma> {
+  return apiRequest<CatalogDiploma>(`${DIPLOMA_CATALOG_PATH}/${encodeURIComponent(id)}`, { signal })
 }
 
 export function joinDiplomaBatch(batchId: string): Promise<DiplomaEnrollment> {

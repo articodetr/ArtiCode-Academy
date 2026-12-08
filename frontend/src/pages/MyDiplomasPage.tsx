@@ -2,8 +2,8 @@
 // their state (passed, studying now, waiting, locked until the previous one is passed), the server's average and band,
 // the waiting invoice of a request (cancellable by the student), the certificate and the transcript. A guardian reads a
 // linked child's (`?student=`), read only. API-402/403; every number is the server's.
-import { FileTextOutlined, ReloadOutlined, SafetyCertificateOutlined } from '@ant-design/icons'
-import { Alert, App, Button, Card, Col, Empty, List, Progress, Row, Select, Skeleton, Space, Tag, Typography } from 'antd'
+import { ReloadOutlined, SafetyCertificateOutlined } from '@ant-design/icons'
+import { Alert, App, Button, Card, Col, Collapse, Empty, List, Progress, Row, Select, Skeleton, Space, Tag, Typography } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router'
 import { cancelMyDiplomaRequest, getMyDiplomas } from '../api/diplomas'
@@ -11,7 +11,8 @@ import type { DiplomaStanding, MyDiplomas } from '../api/diplomas'
 import { useAuth } from '../auth/auth-context'
 import { PageHeader } from '../components/PageHeader'
 import { useLoad } from '../dashboard/useLoad'
-import { COURSE_STATE_COLORS, ENROLLMENT_STATUS_COLORS, diplomaFailureKey, progressPercent, studyPath, transcriptPath } from '../diplomas/diplomas.view'
+import { DiplomaTranscriptTable } from '../diplomas/DiplomaTranscriptTable'
+import { COURSE_STATE_COLORS, EXPLORE_DIPLOMAS_PATH, ENROLLMENT_STATUS_COLORS, diplomaFailureKey, progressPercent, studyPath } from '../diplomas/diplomas.view'
 import { useLocalized } from '../i18n/useLocalized'
 import { money, percentText } from '../school/schoolYear.view'
 import { displayNameOf, formatDateTime, localizedLabel } from '../users/users.format'
@@ -34,7 +35,12 @@ export function MyDiplomasPage() {
       <PageHeader
         title={t('diplomas.mine.title')}
         subtitle={isStudent ? t('diplomas.mine.subtitle') : t('diplomas.mine.subtitleGuardian')}
-        extra={<Button icon={<ReloadOutlined />} onClick={loaded.retry} aria-label={t('diplomas.refresh')} />}
+        extra={
+          <Space>
+            {isStudent ? <Button onClick={() => void navigate(EXPLORE_DIPLOMAS_PATH)}>{t('diplomas.explore.open')}</Button> : null}
+            <Button icon={<ReloadOutlined />} onClick={loaded.retry} aria-label={t('diplomas.refresh')} />
+          </Space>
+        }
       />
       {data && data.students.length > 1 ? (
         <Space style={{ marginBottom: 16 }}>
@@ -64,7 +70,7 @@ export function MyDiplomasPage() {
         <Card>
           <Empty description={readOnly ? t('diplomas.mine.emptyGuardian') : t('diplomas.mine.empty')}>
             {isStudent ? (
-              <Button type="primary" onClick={() => void navigate('/catalog#diplomas')}>
+              <Button type="primary" onClick={() => void navigate(EXPLORE_DIPLOMAS_PATH)}>
                 {t('diplomas.mine.explore')}
               </Button>
             ) : null}
@@ -120,11 +126,6 @@ function DiplomaCard({ item, readOnly, onChanged, language }: { item: DiplomaSta
           {item.certificate ? (
             <Button icon={<SafetyCertificateOutlined />} onClick={() => void navigate(`/my-certificates/${encodeURIComponent(item.certificate!.id)}/print`)}>
               {t('diplomas.mine.certificate')}
-            </Button>
-          ) : null}
-          {item.status !== 'pending' && item.status !== 'cancelled' ? (
-            <Button icon={<FileTextOutlined />} onClick={() => void navigate(transcriptPath(item.id))}>
-              {t('diplomas.mine.transcript')}
             </Button>
           ) : null}
         </Space>
@@ -220,6 +221,13 @@ function DiplomaCard({ item, readOnly, onChanged, language }: { item: DiplomaSta
           )
         }}
       />
+      {/* The diploma's own transcript, inside it (the printable copy is a button away). */}
+      {item.status !== 'pending' && item.status !== 'cancelled' ? (
+        <Collapse
+          style={{ marginTop: 12 }}
+          items={[{ key: 'transcript', label: t('diplomas.transcriptSection'), children: <DiplomaTranscriptTable standing={item} /> }]}
+        />
+      ) : null}
     </Card>
   )
 }

@@ -90,6 +90,17 @@ export function studyPath(courseId: string, classId: string | null): string | nu
   return classId ? `/learn/${encodeURIComponent(courseId)}` : null
 }
 
+/** «استكشف الدبلومات» — the diplomas' own catalog, apart from the courses' (ExploreDiplomasPage). */
+export const EXPLORE_DIPLOMAS_PATH = '/catalog/diplomas'
+
+/** «دبلوماتي» — the learner's diplomas, each with its own transcript (MyDiplomasPage). */
+export const MY_DIPLOMAS_PATH = '/my-diplomas'
+
+/** The diploma's page in the catalog (CatalogDiplomaPage). */
+export function catalogDiplomaPath(diplomaId: string): string {
+  return `/catalog/diplomas/${encodeURIComponent(diplomaId)}`
+}
+
 export function transcriptPath(diplomaEnrollmentId: string): string {
   return `/diploma-transcript/${encodeURIComponent(diplomaEnrollmentId)}`
 }

@@ -11,6 +11,7 @@ import {
   BellOutlined,
   BookOutlined,
   ClockCircleOutlined,
+  DeploymentUnitOutlined,
   FileDoneOutlined,
   FileTextOutlined,
   FormOutlined,
@@ -31,10 +32,13 @@ import { listCertificates } from '../api/certificates'
 import { listAssignments } from '../api/assignments'
 import { listClasses } from '../api/classes'
 import { listCourses } from '../api/courses'
+import { getMyDiplomas, listCatalogDiplomas, listDiplomas } from '../api/diplomas'
 import { listExams } from '../api/exams'
 import { listInvoices } from '../api/invoices'
 import { listLessons } from '../api/lessons'
 import { listMyAssignments } from '../api/myAssignments'
+import { listMyLessons } from '../api/myLessons'
+import type { MyLessonItem } from '../api/myLessons'
 import { listPayments } from '../api/payments'
 import { REPORT_KEYS, getReportsOverview } from '../api/reports'
 import { listUsers } from '../api/users'
@@ -42,6 +46,8 @@ import { useAuth } from '../auth/auth-context'
 import { OPEN_PARAM } from '../common/useOpenFromSearch'
 import { useLocalized } from '../i18n/useLocalized'
 import { useAcademyOffering } from '../academy/useAcademy'
+import { MY_DIPLOMAS_PATH, catalogDiplomaPath } from '../diplomas/diplomas.view'
+import { classContentPath, courseLessonContentPath, MY_LESSONS_PATH } from '../lessons/classContent'
 import { navFor, navLabelKey, showsEntry, teachesOnly } from '../layout/navigation'
 import { useUnreadCount } from '../notifications/useUnreadCount'
 import { localizedLabel, roleLabel } from '../users/users.format'
@@ -49,7 +55,7 @@ import { PAGE_KEYWORDS, SEARCH_MIN_LENGTH, actionsFor, forgetRecent, matchScore,
 import type { QueryKind, RecentEntry } from './search.data'
 import './search.css'
 
-type Group = 'recent' | 'suggested' | 'pages' | 'users' | 'courses' | 'lessons' | 'assignments' | 'exams' | 'invoices' | 'receipts' | 'certificates'
+type Group = 'recent' | 'suggested' | 'pages' | 'diplomas' | 'users' | 'courses' | 'lessons' | 'assignments' | 'exams' | 'invoices' | 'receipts' | 'certificates'
 
 interface Result {
   key: string
@@ -64,6 +70,7 @@ const GROUP_ICONS: Record<Group, ReactNode> = {
   recent: <ClockCircleOutlined />,
   suggested: <ThunderboltOutlined />,
   pages: <AppstoreOutlined />,
+  diplomas: <DeploymentUnitOutlined />,
   users: <UserOutlined />,
   courses: <BookOutlined />,
   lessons: <PlayCircleOutlined />,
@@ -82,7 +89,7 @@ function remoteOrder(kind: QueryKind): Group[] {
   if (kind === 'receipt') return ['receipts']
   if (kind === 'serial') return ['certificates', 'invoices', 'receipts']
   if (kind === 'email') return ['users']
-  return ['users', 'courses', 'lessons', 'assignments', 'exams', 'certificates', 'invoices', 'receipts']
+  return ['diplomas', 'users', 'courses', 'lessons', 'assignments', 'exams', 'certificates', 'invoices', 'receipts']
 }
 
 export function GlobalSearch() {
@@ -99,6 +106,17 @@ export function GlobalSearch() {
   /** Live counts that rank the suggestions (what waits most comes first); read when the panel opens. */
   const [signals, setSignals] = useState<Partial<Record<string, number>>>({})
   const inputRef = useRef<InputRef>(null)
+  // Lists the server cannot search by text (the diplomas, a learner's own sessions): read once per opening, filtered here.
+  const listCache = useRef(new Map<string, Promise<unknown>>())
+  const cachedList = <T,>(key: string, load: () => Promise<T>): Promise<T> => {
+    let entry = listCache.current.get(key) as Promise<T> | undefined
+    if (!entry) {
+      entry = load()
+      entry.catch(() => listCache.current.delete(key))
+      listCache.current.set(key, entry)
+    }
+    return entry
+  }
   const listRef = useRef<HTMLUListElement>(null)
 
   // UX-02 (D-R214): the side the academy does not offer is left out of the pages and the data groups.
@@ -127,6 +145,7 @@ export function GlobalSearch() {
   useEffect(() => {
     if (!open || !user) return
     setRecent(readRecent(user.id))
+    listCache.current = new Map()
     setQuery('')
     setActive(0)
     const controller = new AbortController()
@@ -188,6 +207,32 @@ export function GlobalSearch() {
             list.items.map((item) => ({ key: `k:${item.id}`, group: 'courses', title: localizedLabel(item.name, language), subtitle: localizedLabel(item.course.name, language), path: openPath('/classes', item.id), icon: GROUP_ICONS.courses })),
           )
       }
+      // TSK-098: the diplomas themselves — the office opens a diploma's page, a learner the diploma's page in the catalog
+      // (a course series). Neither list searches by text, so the whole list is read once per opening and matched here.
+      const byScore = <T,>(rows: readonly T[], texts: (row: T) => string[]) =>
+        rows
+          .map((row) => ({ row, score: Math.max(...texts(row).map((text) => matchScore(trimmed, text))) }))
+          .filter((entry) => entry.score > 0)
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 5)
+          .map((entry) => entry.row)
+      const diplomaTexts = (row: { code: string; name: { ar: string; en?: string | null }; courses: { name: { ar: string; en?: string | null } }[] }) => [
+        row.code,
+        row.name.ar,
+        row.name.en ?? '',
+        ...row.courses.flatMap((course) => [course.name.ar, course.name.en ?? '']),
+      ]
+      if (can('diplomas')) {
+        readers.diplomas = () =>
+          cachedList('diplomas', () => listDiplomas()).then((list) =>
+            byScore(list.items, diplomaTexts).map((item) => ({ key: `d:${item.id}`, group: 'diplomas', title: localizedLabel(item.name, language), subtitle: [item.code, t('diplomas.coursesCount', { count: item.courses.length }), t(`diplomas.status.${item.status}`)].join(' · '), path: `/diplomas/${encodeURIComponent(item.id)}`, icon: GROUP_ICONS.diplomas })),
+          )
+      } else if (can('catalog')) {
+        readers.diplomas = () =>
+          cachedList('catalog-diplomas', () => listCatalogDiplomas()).then((list) =>
+            byScore(list.items, diplomaTexts).map((item) => ({ key: `d:${item.id}`, group: 'diplomas', title: localizedLabel(item.name, language), subtitle: t('diplomas.catalog.page.series', { count: item.courses.length }), path: catalogDiplomaPath(item.id), icon: GROUP_ICONS.diplomas })),
+          )
+      }
       // Titles of lessons, assignments and exams (`q`, CH-0226), each through the class visibility of its list.
       const day = (iso: string | null, zone: string) =>
         iso ? new Intl.DateTimeFormat(language === 'ar' ? 'ar-u-nu-latn' : language, { day: 'numeric', month: 'short', timeZone: zone }).format(new Date(iso)) : ''
@@ -195,6 +240,52 @@ export function GlobalSearch() {
         readers.lessons = () =>
           listLessons({ q: trimmed.slice(0, 100), limit: 5, order: 'desc' }, signal).then((list) =>
             list.items.map((item) => ({ key: `l:${item.id}`, group: 'lessons', title: localizedLabel(item.title, language), subtitle: [item.class.code, day(item.startsAt, item.timeZone)].filter(Boolean).join(' · '), path: openPath('/lessons', item.id), icon: GROUP_ICONS.lessons })),
+          )
+      }
+      // A learner's own sessions (API-101 — the student's, and a guardian's children's): the sessions list has no text
+      // search, so the last 60 days and what is coming are read once per opening and matched by the session's own title,
+      // its curriculum lesson and its course — never by its class name (a diploma's batch class is named after the
+      // diploma, so «دبلوم» would list sessions). A student opens the content of the class (or the lesson itself), and a
+      // session of a diploma's course opens «دبلوماتي» — the diploma, never «دوراتي»; a guardian their children's sessions page.
+      if (!readers.lessons && user && (user.roles.includes('student') || user.roles.includes('guardian'))) {
+        const from = new Date(Date.now() - 60 * 24 * 3600 * 1000).toISOString()
+        const sessionPath = (item: MyLessonItem, diplomaClasses: Map<string, string>) => {
+          if (item.relation !== 'self') return MY_LESSONS_PATH
+          if (diplomaClasses.has(item.class.id)) return MY_DIPLOMAS_PATH
+          return item.syllabusItem ? courseLessonContentPath(item.class.course.id, item.syllabusItem.id) : classContentPath(item.class.id)
+        }
+        readers.lessons = () =>
+          Promise.all([
+            cachedList('my-lessons', () => listMyLessons({ from, limit: 100, order: 'asc' })),
+            // The batch classes of the student's own diplomas (class id → diploma name); a guardian needs none.
+            user.roles.includes('student')
+              ? cachedList('my-diploma-classes', () =>
+                  getMyDiplomas().then((mine) => {
+                    const classes = new Map<string, string>()
+                    for (const standing of mine.items) {
+                      for (const course of standing.courses) if (course.classId) classes.set(course.classId, localizedLabel(standing.diploma.name, language))
+                    }
+                    return classes
+                  }),
+                ).catch(() => new Map<string, string>())
+              : Promise.resolve(new Map<string, string>()),
+          ]).then(([list, diplomaClasses]) =>
+            byScore(list.items, (item) => [
+              item.title.ar,
+              item.title.en ?? '',
+              item.syllabusItem?.title.ar ?? '',
+              item.class.course.name.ar,
+              item.class.course.name.en ?? '',
+            ]).map((item) => ({
+              key: `m:${item.id}:${item.student.id}`,
+              group: 'lessons',
+              title: localizedLabel(item.title, language),
+              subtitle: [diplomaClasses.get(item.class.id), localizedLabel(item.class.course.name, language), day(item.startsAt, item.timeZone)]
+                .filter(Boolean)
+                .join(' · '),
+              path: sessionPath(item, diplomaClasses),
+              icon: GROUP_ICONS.lessons,
+            })),
           )
       }
       if (can('assignments')) {
