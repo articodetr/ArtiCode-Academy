@@ -148,16 +148,43 @@ export class CertificateVerificationStudentDto {
   fullNameLatin: string | null;
 }
 
+/** TSK-098: one course of a diploma certificate's snapshot. */
+export class CertificateSnapshotCourseDto {
+  @ApiProperty()
+  code: string;
+
+  @ApiProperty({ type: () => LocalizedTextDto })
+  name: LocalizedText;
+
+  @ApiProperty({ type: Number, nullable: true, example: 86.4 })
+  percent: number | null;
+
+  @ApiProperty({ type: () => LocalizedTextDto, nullable: true })
+  label: LocalizedText | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  letter: string | null;
+
+  @ApiProperty({ description: 'True when the course was passed before the diploma (D-R232)' })
+  priorCredit: boolean;
+}
+
 /** What is printed (D-R50): fixed at issuance, never changed by later edits. */
 export class CertificateSnapshotDto {
   @ApiProperty({ type: CertificateStudentDto, description: 'Without the id' })
   student: Omit<CertificateStudentDto, 'id'>;
 
-  @ApiProperty({ type: () => CertificateSnapshotRefDto, description: '{ code, name }' })
-  course: { code: string; name: LocalizedText };
+  @ApiProperty({ type: () => CertificateSnapshotRefDto, nullable: true, description: '{ code, name } — null on a diploma certificate' })
+  course: { code: string; name: LocalizedText } | null;
 
-  @ApiProperty({ type: () => CertificateSnapshotRefDto, description: '{ code, name }' })
-  class: { code: string; name: LocalizedText };
+  @ApiProperty({ type: () => CertificateSnapshotRefDto, nullable: true, description: '{ code, name } — null on a diploma certificate' })
+  class: { code: string; name: LocalizedText } | null;
+
+  @ApiProperty({ type: () => CertificateSnapshotRefDto, required: false, nullable: true, description: 'TSK-098: { code, name } of the diploma — on a diploma certificate only' })
+  diploma?: { code: string; name: LocalizedText } | null;
+
+  @ApiProperty({ type: () => CertificateSnapshotCourseDto, isArray: true, required: false, description: 'TSK-098: every course of the diploma with its final grade — on a diploma certificate only' })
+  courses?: CertificateSnapshotCourseDto[];
 
   @ApiProperty({ type: () => CertificateAcademySnapshotDto, description: '{ name } — the academy name at issuance' })
   academy: { name: LocalizedText };
@@ -185,14 +212,23 @@ export class CertificateDto {
   @ApiProperty({ enum: CertificateStatus })
   status: CertificateStatus;
 
-  @ApiProperty({ format: 'uuid' })
-  enrollmentId: string;
+  @ApiProperty({ enum: ['course', 'diploma'], description: 'TSK-098: a course certificate or a diploma certificate (D-R234)' })
+  kind: 'course' | 'diploma';
 
-  @ApiProperty({ type: CertificateRefDto })
-  class: CertificateRefDto;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true, description: 'The course enrollment; null on a diploma certificate' })
+  enrollmentId: string | null;
 
-  @ApiProperty({ type: CertificateRefDto })
-  course: CertificateRefDto;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true, description: 'TSK-098: the diploma enrollment; null on a course certificate' })
+  diplomaEnrollmentId: string | null;
+
+  @ApiProperty({ type: CertificateRefDto, nullable: true, description: 'Null on a diploma certificate' })
+  class: CertificateRefDto | null;
+
+  @ApiProperty({ type: CertificateRefDto, nullable: true, description: 'Null on a diploma certificate' })
+  course: CertificateRefDto | null;
+
+  @ApiProperty({ type: CertificateRefDto, nullable: true, description: 'TSK-098: the diploma; null on a course certificate' })
+  diploma: CertificateRefDto | null;
 
   @ApiProperty({ type: CertificateStudentDto, description: 'Identity only' })
   student: CertificateStudentDto;
@@ -336,8 +372,11 @@ export class CertificateVerificationDto {
   @ApiProperty({ type: () => CertificateVerificationStudentDto, description: '{ fullName, fullNameLatin }' })
   student: { fullName: string; fullNameLatin: string | null };
 
-  @ApiProperty({ type: () => CertificateSnapshotRefDto, description: '{ code, name }' })
-  course: { code: string; name: LocalizedText };
+  @ApiProperty({ type: () => CertificateSnapshotRefDto, nullable: true, description: '{ code, name } — null on a diploma certificate' })
+  course: { code: string; name: LocalizedText } | null;
+
+  @ApiProperty({ type: () => CertificateSnapshotRefDto, nullable: true, description: 'TSK-098: { code, name } of the diploma — null on a course certificate' })
+  diploma: { code: string; name: LocalizedText } | null;
 
   @ApiProperty({ type: CertificateGradeDto, nullable: true, description: 'Null for an automatic course-completion certificate' })
   grade: CertificateGradeDto | null;

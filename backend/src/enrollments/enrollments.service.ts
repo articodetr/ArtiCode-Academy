@@ -36,7 +36,7 @@ import {
   takesSeat,
 } from './enrollments.status.js';
 import { ROSTER_STUDENT_SELECT, toRosterStudentDto } from './roster-student.js';
-import { assertNotSchoolClass } from '../school/school.access.js';
+import { assertNotDiplomaClass, assertNotSchoolClass } from '../school/school.access.js';
 
 export const ENROLLMENTS_AUDIT_ACTIONS = {
   created: 'enrollments.created',
@@ -202,6 +202,7 @@ export class EnrollmentsService {
         if (!klass) throw classesError.classNotFound(classId);
         // MOD-21: a student joins a school class by being placed in its section.
         await assertNotSchoolClass(tx, classId);
+        await assertNotDiplomaClass(tx, classId);
         const student = await assertEnrollableStudent(tx, studentId);
         return this.writer.join(tx, klass, student, caller.id, 'admin', ctx);
       }));
@@ -242,6 +243,7 @@ export class EnrollmentsService {
       if (!current) throw classesError.enrollmentNotFound(id);
       // MOD-21: and leaves it by leaving the section (a transfer or a removal there).
       await assertNotSchoolClass(tx, classId);
+      await assertNotDiplomaClass(tx, classId);
       const to = nextEnrollmentStatus(input.action, current.status);
       if (to === null) throw enrollmentsError.invalidTransition(current.status, input.action, allowedEnrollmentActions(current.status));
 

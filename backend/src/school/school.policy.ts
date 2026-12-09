@@ -145,9 +145,13 @@ export function teachingRowWhere(userId: string): Prisma.ClassTeacherWhereInput 
 export const SCHOOL_SCOPES = ['include', 'exclude', 'only'] as const;
 export type SchoolScope = (typeof SCHOOL_SCOPES)[number];
 
+/** Classes that are not a course class of a diploma batch (TSK-098 — they belong to «My diplomas»). */
+export const NOT_DIPLOMA_CLASS = { diplomaBatchClasses: { none: {} } } as const satisfies Prisma.ClassWhereInput;
+
+/** `exclude` = the course classes alone: neither the school's nor a diploma batch's (TSK-098). */
 export function classScopeWhere(scope: SchoolScope | undefined): Prisma.ClassWhereInput {
   if (scope === 'only') return SCHOOL_CLASS;
-  if (scope === 'exclude') return NOT_SCHOOL_CLASS;
+  if (scope === 'exclude') return { AND: [NOT_SCHOOL_CLASS, NOT_DIPLOMA_CLASS] };
   return {};
 }
 

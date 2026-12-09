@@ -243,6 +243,7 @@ describe.skipIf(!available)('MOD-10 reading, revoking and verifying certificates
       revokedAt: null,
       student: { fullName: 'Test s1', fullNameLatin: 'Test s1 Latin' },
       course: { code: code('CRS'), name: { ar: 'دورة التحقق' } },
+      diploma: null,
       grade: { percent: 80, label: { ar: 'ناجح' }, letter: 'P' },
       academy: { name: expect.objectContaining({ ar: expect.any(String) }) },
     });

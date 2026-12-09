@@ -37,6 +37,7 @@ import { ReportsModule } from './reports/reports.module.js';
 import { RolesModule } from './roles/roles.module.js';
 import { ScheduleModule } from './schedule/schedule.module.js';
 import { SchoolModule } from './school/school.module.js';
+import { DiplomasModule } from './diplomas/diplomas.module.js';
 import { SubjectsModule } from './subjects/subjects.module.js';
 import { UsersModule } from './users/users.module.js';
 
@@ -73,6 +74,7 @@ import { UsersModule } from './users/users.module.js';
     // MOD-04-T02: course levels.
     LevelsModule,
     SchoolModule, // MOD-21: the school — grades, sections, the subjects of a section and its students.
+    DiplomasModule, // TSK-098: diplomas — several courses taught in batches, a transcript and a diploma certificate.
     MediaModule, // TSK-092: lesson files uploaded into the database (API-370/371).
     RecitationsModule, // TSK-094: the learner's recorded recitation (API-372..377).
     LibraryModule, // MOD-22: the curriculum library — textbooks linked to subjects × grades, and the books of a lesson.

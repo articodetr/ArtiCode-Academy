@@ -102,6 +102,11 @@ const TABLES = [
   'school_year_closings',
   'school_year_records',
   'school_year_classes',
+  'diplomas',
+  'diploma_courses',
+  'diploma_batches',
+  'diploma_batch_classes',
+  'diploma_enrollments',
 ] as const;
 
 // PostgreSQL SQLSTATE codes
@@ -182,7 +187,7 @@ describe.skipIf(!available)('database schema — first migration (e2e, TEST-007)
     return rows[0]!.id;
   }
 
-  it('records the applied migrations (first one first) and the 63 tables', async () => {
+  it('records the applied migrations (first one first) and the 68 tables', async () => {
     const migrations = await pool.query<{ migration_name: string; finished: boolean; rolled_back: boolean }>(
       `SELECT migration_name, finished_at IS NOT NULL AS finished, rolled_back_at IS NOT NULL AS rolled_back
          FROM _prisma_migrations ORDER BY started_at`,

@@ -1,7 +1,7 @@
 // TEST-360 (unit part) — MOD-21: the pure rules of the school structure, no database.
 import { describe, expect, it } from 'vitest';
 import { COURSE_CODE_PATTERN } from '../courses/courses.validation.js';
-import { classScopeWhere, distinct, hasRecords, isTaught, NOT_SCHOOL_CLASS, readableCourseWhere, SCHOOL_CLASS, schoolCode, sectionSubjectName, taughtClassWhere, teachingRowWhere, totalResults } from './school.policy.js';
+import { classScopeWhere, distinct, hasRecords, isTaught, NOT_DIPLOMA_CLASS, NOT_SCHOOL_CLASS, readableCourseWhere, SCHOOL_CLASS, schoolCode, sectionSubjectName, taughtClassWhere, teachingRowWhere, totalResults } from './school.policy.js';
 
 const on = { isActive: true };
 const off = { isActive: false };
@@ -66,7 +66,8 @@ describe('keeping the school apart from the courses (TEST-360)', () => {
   it('lists every class by default, the courses’ or the school’s alone when asked', () => {
     expect(classScopeWhere(undefined)).toEqual({});
     expect(classScopeWhere('include')).toEqual({});
-    expect(classScopeWhere('exclude')).toEqual(NOT_SCHOOL_CLASS);
+    // TSK-098: `exclude` leaves out a diploma batch's classes too.
+    expect(classScopeWhere('exclude')).toEqual({ AND: [NOT_SCHOOL_CLASS, NOT_DIPLOMA_CLASS] });
     expect(classScopeWhere('only')).toEqual(SCHOOL_CLASS);
   });
 

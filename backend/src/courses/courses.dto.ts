@@ -28,7 +28,7 @@ const COVER_URL_MESSAGE = 'coverImageUrl must be an absolute http(s) URL or an u
 /** TSK-092: a picture uploaded for the course (API-370), by its same-origin path — as the CHECK ck_courses_cover_image_url. */
 const OWN_COVER_PATTERN = /^\/api\/media\/[0-9a-f]{32}\.(png|jpg|webp)$/;
 /** An absolute http(s) URL, or an uploaded picture of the course. */
-function IsCoverUrl(): PropertyDecorator {
+export function IsCoverUrl(): PropertyDecorator {
   return ValidateBy({
     name: 'isCoverUrl',
     validator: {

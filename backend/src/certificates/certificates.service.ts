@@ -58,8 +58,10 @@ export const CERTIFICATE_SELECT = {
   issuedAt: true,
   revokedAt: true,
   revokeReason: true,
+  diplomaEnrollmentId: true,
   class: { select: { id: true, code: true, name: true } },
   course: { select: { id: true, code: true, name: true } },
+  diplomaEnrollment: { select: { batch: { select: { diploma: { select: { id: true, code: true, name: true } } } } } },
   student: { select: { id: true, fullName: true, fullNameLatin: true, displayName: true } },
   issuedBy: { select: { fullName: true } },
   revokedBy: { select: { fullName: true } },
@@ -77,15 +79,22 @@ function gradeOf(row: { percent: Prisma.Decimal | null; bandLabel: Prisma.JsonVa
   return { percent: Number(row.percent), label: localized(row.bandLabel, ''), letter: row.bandLetter };
 }
 
+function refOf(row: { id: string; code: string; name: Prisma.JsonValue } | null): CertificateDto['course'] {
+  return row ? { id: row.id, code: row.code, name: localized(row.name, row.code) } : null;
+}
+
 export function toCertificateDto(row: CertificateRow): CertificateDto {
   return {
     id: row.id,
     serial: row.serial,
     verificationCode: row.verificationCode,
     status: row.status,
+    kind: row.diplomaEnrollmentId ? 'diploma' : 'course',
     enrollmentId: row.enrollmentId,
-    class: { id: row.class.id, code: row.class.code, name: localized(row.class.name, row.class.code) },
-    course: { id: row.course.id, code: row.course.code, name: localized(row.course.name, row.course.code) },
+    diplomaEnrollmentId: row.diplomaEnrollmentId,
+    class: refOf(row.class),
+    course: refOf(row.course),
+    diploma: refOf(row.diplomaEnrollment?.batch.diploma ?? null),
     student: row.student,
     grade: gradeOf(row),
     snapshot: row.snapshot as unknown as CertificateDto['snapshot'],
@@ -107,9 +116,12 @@ function jsonObject(value: unknown): Record<string, unknown> | null {
  * notifications about one certificate name it alike whatever the course is
  * called later; the course's present name for a snapshot that holds none.
  */
-function printedCourseName(row: Pick<CertificateRow, 'snapshot' | 'course'>): LocalizedText {
-  const printed = jsonObject(jsonObject(row.snapshot)?.['course'])?.['name'];
-  return readLocalizedText(printed) ?? localized(row.course.name, row.course.code);
+function printedCourseName(row: Pick<CertificateRow, 'snapshot' | 'course' | 'diplomaEnrollment'>): LocalizedText {
+  // A diploma certificate (TSK-098) is named by its diploma.
+  const snapshot = jsonObject(row.snapshot);
+  const printed = jsonObject(snapshot?.['course'])?.['name'] ?? jsonObject(snapshot?.['diploma'])?.['name'];
+  const now = row.course ?? row.diplomaEnrollment?.batch.diploma ?? null;
+  return readLocalizedText(printed) ?? (now ? localized(now.name, now.code) : { ar: '' });
 }
 
 /**
@@ -352,7 +364,8 @@ export class CertificatesService {
       issuedAt: row.issuedAt.toISOString(),
       revokedAt: row.revokedAt ? row.revokedAt.toISOString() : null,
       student: { fullName: snapshot.student.fullName, fullNameLatin: snapshot.student.fullNameLatin ?? null },
-      course: snapshot.course,
+      course: snapshot.course ?? null,
+      diploma: snapshot.diploma ?? null,
       grade: gradeOf(row),
       academy: snapshot.academy,
     };
@@ -367,7 +380,8 @@ export class CertificatesService {
   /** The issued certificate of each enrollment of the class. */
   private async issuedOf(db: Db, classId: string): Promise<Map<string, { id: string; serial: string; issuedAt: string }>> {
     const rows = await db.certificate.findMany({ where: { classId, status: 'issued' }, select: { id: true, serial: true, issuedAt: true, enrollmentId: true } });
-    return new Map(rows.map((row) => [row.enrollmentId, { id: row.id, serial: row.serial, issuedAt: row.issuedAt.toISOString() }]));
+    // A class's certificates are course certificates, so each names its enrollment.
+    return new Map(rows.map((row) => [row.enrollmentId ?? '', { id: row.id, serial: row.serial, issuedAt: row.issuedAt.toISOString() }]));
   }
 
   /** Locks the class row (the MOD-05 lock, as a finalization). */
