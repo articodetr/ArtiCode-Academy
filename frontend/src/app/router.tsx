@@ -11,6 +11,8 @@ import { StudentLessonsRedirect } from '../lessons/StudentLessonsRedirect'
 import { AssignmentsPage } from '../pages/AssignmentsPage'
 import { AuditLogPage } from '../pages/AuditLogPage'
 import { CatalogCoursePage } from '../pages/CatalogCoursePage'
+import { ExploreDiplomasPage } from '../pages/ExploreDiplomasPage'
+import { CatalogDiplomaPage } from '../pages/CatalogDiplomaPage'
 import { CatalogPage } from '../pages/CatalogPage'
 import { EnrollmentRequestsPage } from '../pages/EnrollmentRequestsPage'
 import { LearnPage } from '../pages/LearnPage'
@@ -25,6 +27,9 @@ import { ClassPage } from '../pages/ClassPage'
 import { ClassesPage } from '../pages/ClassesPage'
 import { CoursesPage } from '../pages/CoursesPage'
 import { DashboardPage } from '../pages/DashboardPage'
+import { DiplomaPage } from '../pages/DiplomaPage'
+import { DiplomasPage } from '../pages/DiplomasPage'
+import { DiplomaTranscriptPage } from '../pages/DiplomaTranscriptPage'
 import { ExamsPage } from '../pages/ExamsPage'
 import { GoogleDonePage } from '../pages/GoogleDonePage'
 import { LessonsPage } from '../pages/LessonsPage'
@@ -33,6 +38,7 @@ import { MyAssignmentsPage } from '../pages/MyAssignmentsPage'
 import { MyCertificatesPage } from '../pages/MyCertificatesPage'
 import { MyClassLessonsPage } from '../pages/MyClassLessonsPage'
 import { MyClassesPage } from '../pages/MyClassesPage'
+import { MyDiplomasPage } from '../pages/MyDiplomasPage'
 import { MyExamsPage } from '../pages/MyExamsPage'
 import { MyGradesPage } from '../pages/MyGradesPage'
 import { MyLessonsPage } from '../pages/MyLessonsPage'
@@ -127,6 +133,8 @@ const router = createBrowserRouter([
   // TSK-097: a student's transcript — outside the layout so the paper carries the sheet alone; API-383 decides who reads it
   // (the student, a linked guardian, the office and the student's current teachers — anyone else sees «not found»).
   { path: '/transcript/:studentId', element: <RequireAuth><TranscriptPage /></RequireAuth> },
+  // TSK-098: a diploma transcript — API-404 decides who reads it
+  { path: '/diploma-transcript/:enrollmentId', element: <RequireAuth><DiplomaTranscriptPage /></RequireAuth> },
   {
     path: '/',
     element: (
@@ -143,11 +151,16 @@ const router = createBrowserRouter([
       { path: 'my-classes', element: guarded('myClasses', <MyClassesPage />) }, // `student`/`guardian` role keys (J-F04, API-060 — ownership)
       { path: 'my-classes/:classId', element: guarded('myClasses', <MyClassLessonsPage />) }, // J-F62: one class's lessons (API-101 with classId)
       { path: 'catalog', element: guarded('catalog', <CatalogPage />) }, // MOD-19: `student`/`guardian` role keys (API-219 reads with courses.read)
+      { path: 'catalog/diplomas', element: guarded('exploreDiplomas', <ExploreDiplomasPage />) }, // TSK-098: the diplomas' own catalog
+      { path: 'catalog/diplomas/:diplomaId', element: guarded('catalog', <CatalogDiplomaPage />) }, // TSK-098: a diploma as a course series
       { path: 'catalog/:courseId', element: guarded('catalog', <CatalogCoursePage />) }, // MOD-19: API-220/221
       // MOD-21: «مدرستي» — the student's own section and its subjects (GET /api/me/school — ownership). An address of the
       // former page (`?section=…`, folded into «دوراتي» in J-F61) still goes there; so does /my-courses, which the stored
       // notifications of the courses link to.
       { path: 'my-school', element: <MySchoolRoute /> },
+      { path: 'my-diplomas', element: guarded('myDiplomas', <MyDiplomasPage />) }, // TSK-098: `student`/`guardian` role keys (API-402)
+      { path: 'diplomas', element: guarded('diplomas', <DiplomasPage />) }, // TSK-098: the office
+      { path: 'diplomas/:diplomaId', element: guarded('diplomas', <DiplomaPage />) },
       // CH-0403: a subject's lessons show below its card in «مدرستي» (`?subject=<id>`); its former page redirects there.
       { path: 'my-school/:subjectId', element: <MySchoolSubjectRedirect /> },
       { path: 'my-courses', element: <ToMyClasses /> },

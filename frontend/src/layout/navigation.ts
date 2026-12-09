@@ -11,6 +11,7 @@ import {
   CalendarOutlined,
   CreditCardOutlined,
   DashboardOutlined,
+  DeploymentUnitOutlined,
   EnvironmentOutlined,
   FileDoneOutlined,
   FileTextOutlined,
@@ -163,6 +164,12 @@ export const NAV_ITEMS: readonly NavItem[] = [
   // (API-060 + API-222, ownership) for the learners — the server role keys, like «my classes»; enrolling oneself needs
   // `enrollments.self_enroll` and the `student` role, which the page reads from the server's `selfService`.
   { key: 'catalog', path: '/catalog', labelKey: 'nav.catalog', icon: createElement(CompassOutlined), roleKeys: ['student', 'guardian'], module: 'MOD-19' },
+  // TSK-098 (roadmap §4x): «الدبلومات» for the office — any of the three keys its tabs act with (diplomas, batches,
+  // students); «دبلوماتي» for the learners by the server role keys, like «دوراتي».
+  { key: 'diplomas', path: '/diplomas', labelKey: 'nav.diplomas', icon: createElement(DeploymentUnitOutlined), permissions: ['courses.manage', 'classes.manage', 'enrollments.manage'], module: 'TSK-098' },
+  // «استكشف الدبلومات» — the diplomas' own catalog, apart from the courses' (a diploma is a series, not a course).
+  { key: 'exploreDiplomas', path: '/catalog/diplomas', labelKey: 'nav.exploreDiplomas', icon: createElement(CompassOutlined), roleKeys: ['student', 'guardian'], module: 'TSK-098' },
+  { key: 'myDiplomas', path: '/my-diplomas', labelKey: 'nav.myDiplomas', icon: createElement(DeploymentUnitOutlined), roleKeys: ['student', 'guardian'], module: 'TSK-098' },
   // MOD-19: the office's requests (API-224/225) — the one key every read requires; teachers hold it not (seed).
   { key: 'enrollmentRequests', path: '/enrollment-requests', labelKey: 'nav.enrollmentRequests', icon: createElement(SolutionOutlined), permissions: ['enrollments.manage'], module: 'MOD-19' },
   // MOD-07 (J-F05): the schedule API is real — «my schedule» needs `schedule.read` (every seeded role holds it) and the
@@ -292,12 +299,12 @@ export function sees(item: NavItem, viewer: NavViewer): boolean {
 }
 
 /** The menu group an academy that offers only one side leaves out (UX-02, D-R214). */
-const GROUP_HIDDEN_BY: Partial<Record<AcademyOffering, NavGroupKey>> = { school: 'courses', courses: 'school' }
+const GROUP_HIDDEN_BY: Partial<Record<AcademyOffering, readonly NavGroupKey[]>> = { school: ['courses', 'diplomas'], courses: ['school'] }
 
 /** True when the academy's offering leaves this entry out of the menus, the search and the home pages. */
 export function hiddenByOffering(navKey: string, offering: AcademyOffering | undefined): boolean {
-  const hidden = offering ? GROUP_HIDDEN_BY[offering] : undefined
-  return hidden !== undefined && (NAV_GROUPS.find((group) => group.key === hidden)?.items.includes(navKey) ?? false)
+  const hidden = offering ? (GROUP_HIDDEN_BY[offering] ?? []) : []
+  return NAV_GROUPS.some((group) => hidden.includes(group.key) && group.items.includes(navKey))
 }
 
 /** The menu's entries for this viewer: those they may open, less the ones kept out of their menu (`inMenu`) or the academy's (UX-02). */
@@ -324,7 +331,7 @@ export function navLabelKey(item: NavItem, viewer: Pick<NavViewer, 'roles'>): st
 }
 
 /** The titled sections of the side menu («Admin Dashboard Modern Redesign», 2026-11-22). */
-export type NavGroupKey = 'home' | 'academy' | 'school' | 'courses' | 'mine' | 'academics' | 'assessment' | 'finance' | 'followUp' | 'system'
+export type NavGroupKey = 'home' | 'academy' | 'school' | 'courses' | 'diplomas' | 'mine' | 'academics' | 'assessment' | 'finance' | 'followUp' | 'system'
 
 interface NavGroupDefinition {
   key: NavGroupKey
@@ -348,6 +355,8 @@ export const NAV_GROUPS: readonly NavGroupDefinition[] = [
   // courses, their requests, classes and certificates (school subjects issue none) under «الدورات».
   { key: 'school', labelKey: 'nav.groups.school', items: ['school', 'mySubjects', 'mySchool'] },
   { key: 'courses', labelKey: 'nav.groups.courses', items: ['courses', 'enrollmentRequests', 'classes', 'myClasses', 'catalog', 'certificates', 'myCertificates'] },
+  // TSK-098: the diplomas — the third side beside the school and the courses (a courses-only academy keeps them).
+  { key: 'diplomas', labelKey: 'nav.groups.diplomas', items: ['diplomas', 'exploreDiplomas', 'myDiplomas'] },
   { key: 'mine', labelKey: 'nav.groups.mine', items: ['myAssignments', 'myExams', 'myGrades'] },
   // A guardian's «حصص أبنائي» sits by the timetable: both are about when.
   { key: 'academics', labelKey: 'nav.groups.academics', items: ['myStudents', 'lessons', 'schedule', 'myLessons'] },

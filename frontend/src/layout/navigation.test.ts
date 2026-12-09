@@ -109,7 +109,8 @@ describe('NAV_ITEMS', () => {
     const courses = NAV_ITEMS.find((item) => item.key === 'courses')!
     expect(courses.permissions).toEqual(['courses.read'])
     expect(keysFor(viewer(null, ['courses.read']))).toEqual(['dashboard', 'courses'])
-    expect(keysFor(viewer(null, ['courses.manage']))).toEqual(['dashboard'])
+    // courses.manage opens the diplomas (TSK-098).
+    expect(keysFor(viewer(null, ['courses.manage']))).toEqual(['dashboard', 'diplomas'])
     expect(canAccess(viewer('student', []), 'courses')).toBe(false)
   })
 
@@ -118,7 +119,7 @@ describe('NAV_ITEMS', () => {
     expect(schedule.permissions).toEqual(['schedule.read', 'schedule.manage', 'classes.manage'])
     expect(keysFor(viewer(null, ['schedule.read']))).toEqual(['dashboard', 'schedule'])
     // classes.manage also opens the school (MOD-21).
-    expect(keysFor(viewer(null, ['classes.manage']))).toEqual(['dashboard', 'school', 'schedule'])
+    expect(keysFor(viewer(null, ['classes.manage']))).toEqual(['dashboard', 'school', 'diplomas', 'schedule'])
     // schedule.manage also opens the rooms tab (J-F06).
     expect(keysFor(viewer(null, ['schedule.manage']))).toEqual(['dashboard', 'schedule', 'rooms'])
     expect(canAccess(viewer('student', []), 'schedule')).toBe(false)
@@ -132,8 +133,8 @@ describe('NAV_ITEMS', () => {
     // A custom role holding classes.manage without classes.read would get 403 on the list — the route stays closed
     // (classes.manage does open the academy schedule — J-F05).
     // classes.manage also opens the school (MOD-21).
-    expect(keysFor(viewer(null, ['classes.manage']))).toEqual(['dashboard', 'school', 'schedule'])
-    expect(keysFor(viewer(null, ['classes.manage', 'classes.teachers.assign']))).toEqual(['dashboard', 'school', 'schedule'])
+    expect(keysFor(viewer(null, ['classes.manage']))).toEqual(['dashboard', 'school', 'diplomas', 'schedule'])
+    expect(keysFor(viewer(null, ['classes.manage', 'classes.teachers.assign']))).toEqual(['dashboard', 'school', 'diplomas', 'schedule'])
     expect(canAccess(viewer(null, ['classes.manage']), 'classes')).toBe(false)
     expect(keysFor(viewer(null, ['classes.teachers.assign']))).toEqual(['dashboard'])
     expect(canAccess(viewer('student'), 'classes')).toBe(false)
@@ -435,11 +436,11 @@ describe('navFor', () => {
 
   it('keeps the role matrix of the system roles for the screens without a server contract — AC3', () => {
     // academy.settings.manage also opens the homepage images tab, right after the settings, and the grade schemes tab (J-F44), right after the rooms tab.
-    expect(keysFor(viewer('admin'))).toEqual(['dashboard', 'users', 'roles', 'courses', 'school', 'schedule', 'lessons', 'assignments', 'exams', 'certificates', 'payments', 'notifications', 'reports', 'audit', 'settings', 'homepageImages', 'rooms', 'gradeSchemes'])
+    expect(keysFor(viewer('admin'))).toEqual(['dashboard', 'users', 'roles', 'courses', 'school', 'diplomas', 'schedule', 'lessons', 'assignments', 'exams', 'certificates', 'payments', 'notifications', 'reports', 'audit', 'settings', 'homepageImages', 'rooms', 'gradeSchemes'])
     // Staff gain the courses entry (MOD-04-T05) and the lessons entry (J-F09): the seed grants them courses.read and lessons.read;
     // and the certificates entry (J-F51): the seed grants them certificates.issue, which opens the list too (D-R57).
     // MOD-21: «الفصول الدراسية» follows classes.manage, which the seed grants admins and staff.
-    expect(keysFor(viewer('staff'))).toEqual(['dashboard', 'users', 'courses', 'school', 'schedule', 'lessons', 'certificates', 'payments', 'notifications', 'reports'])
+    expect(keysFor(viewer('staff'))).toEqual(['dashboard', 'users', 'courses', 'school', 'diplomas', 'schedule', 'lessons', 'certificates', 'payments', 'notifications', 'reports'])
     // Students and guardians gain «my classes» (J-F04) and «my lessons» (J-F11): ownership, by their server role keys.
     // Learner-only viewers lose the staff lessons entry (`exceptRoleKeysOnly`) although students hold lessons.read: the
     // lessons list showed them nothing — their own lessons are in «my lessons» (API-101), their classes in «my classes».
@@ -451,9 +452,9 @@ describe('navFor', () => {
     // MOD-19 (CH-0302): «explore courses» right after «my classes», by the same server role keys. MOD-21: «مدرستي» — the
     // student's own section — comes before «دوراتي», for the `student` key alone (a guardian is in no section).
     // CH-0402: «دروسي» is a guardian's page only — a student's lessons are in «مدرستي», «دوراتي» and the timetable.
-    expect(keysFor(viewer('student'))).toEqual(['dashboard', 'mySchool', 'myClasses', 'catalog', 'schedule', 'myAssignments', 'myExams', 'myGrades', 'myCertificates', 'payments', 'notifications'])
+    expect(keysFor(viewer('student'))).toEqual(['dashboard', 'mySchool', 'myClasses', 'catalog', 'exploreDiplomas', 'myDiplomas', 'schedule', 'myAssignments', 'myExams', 'myGrades', 'myCertificates', 'payments', 'notifications'])
     // CH-0442: a guardian follows their children's «مدرستي» too.
-    expect(keysFor(viewer('guardian'))).toEqual(['dashboard', 'mySchool', 'myClasses', 'catalog', 'schedule', 'myLessons', 'myAssignments', 'myExams', 'myGrades', 'myCertificates', 'payments', 'notifications'])
+    expect(keysFor(viewer('guardian'))).toEqual(['dashboard', 'mySchool', 'myClasses', 'catalog', 'exploreDiplomas', 'myDiplomas', 'schedule', 'myLessons', 'myAssignments', 'myExams', 'myGrades', 'myCertificates', 'payments', 'notifications'])
   })
 
   it('opens the school to classes.manage, «موادي الدراسية» to the teacher key and «مدرستي» to the student and guardian keys (MOD-21, CH-0442)', () => {
@@ -542,7 +543,7 @@ describe('NAV_GROUPS and navGroupsFor (the grouped side menu, 2026-11-22)', () =
 
   it('lists the sections in the spec’s order, the landing page alone and without a heading', () => {
     // CH-0446: «المدرسة» and «الدورات» are two groups of their own, right after the academy's.
-    expect(NAV_GROUPS.map((group) => group.key)).toEqual(['home', 'academy', 'school', 'courses', 'mine', 'academics', 'assessment', 'finance', 'followUp', 'system'])
+    expect(NAV_GROUPS.map((group) => group.key)).toEqual(['home', 'academy', 'school', 'courses', 'diplomas', 'mine', 'academics', 'assessment', 'finance', 'followUp', 'system'])
     expect(NAV_GROUPS[0]).toEqual({ key: 'home', labelKey: null, items: ['dashboard'] })
     for (const group of NAV_GROUPS.slice(1)) expect(group.labelKey).toBe(`nav.groups.${group.key}`)
   })
@@ -575,6 +576,7 @@ describe('NAV_GROUPS and navGroupsFor (the grouped side menu, 2026-11-22)', () =
       ['academy', ['users']],
       ['school', ['school']],
       ['courses', ['courses', 'enrollmentRequests', 'certificates']],
+      ['diplomas', ['diplomas']],
       ['academics', ['lessons', 'schedule']],
       ['assessment', ['assignments', 'exams']],
       ['finance', ['payments']],
@@ -619,6 +621,8 @@ describe('UX-02 (D-R214) — what the academy offers arranges the menu', () => {
   const keysOf = (v: NavViewer) => navFor(v).map((item) => item.key)
   const courseKeys = NAV_GROUPS.find((group) => group.key === 'courses')!.items
   const schoolKeys = NAV_GROUPS.find((group) => group.key === 'school')!.items
+  // TSK-098: the diplomas are built from courses, so a school-only academy hides them too.
+  const diplomaKeys = NAV_GROUPS.find((group) => group.key === 'diplomas')!.items
 
   it('changes nothing when the academy offers both or has not said (null = both)', () => {
     const admin = viewer('admin')
@@ -631,10 +635,10 @@ describe('UX-02 (D-R214) — what the academy offers arranges the menu', () => {
       const base = viewer(role)
       const school = keysOf({ ...base, offering: 'school' })
       const courses = keysOf({ ...base, offering: 'courses' })
-      expect(school.filter((key) => courseKeys.includes(key)), role).toEqual([])
+      expect(school.filter((key) => courseKeys.includes(key) || diplomaKeys.includes(key)), role).toEqual([])
       expect(courses.filter((key) => schoolKeys.includes(key)), role).toEqual([])
       // Everything else stays: only the other side's group goes.
-      expect(school, role).toEqual(keysOf(base).filter((key) => !courseKeys.includes(key)))
+      expect(school, role).toEqual(keysOf(base).filter((key) => !courseKeys.includes(key) && !diplomaKeys.includes(key)))
       expect(courses, role).toEqual(keysOf(base).filter((key) => !schoolKeys.includes(key)))
     }
     expect(navGroupsFor({ ...viewer('admin'), offering: 'school' }).map((group) => group.key)).not.toContain('courses')

@@ -114,6 +114,7 @@ export const nav = {
     academy: 'إدارة الأكاديمية',
     school: 'المدرسة',
     courses: 'الدورات',
+    diplomas: 'الدبلومات',
     mine: 'صفحاتي',
     academics: 'الشؤون التعليمية',
     assessment: 'التقييم',
@@ -133,6 +134,10 @@ export const nav = {
   mySubjects: 'موادي الدراسية',
   mySchool: 'مدرستي',
   myClasses: 'دوراتي',
+  // TSK-098: the office's diplomas and the learner's.
+  diplomas: 'الدبلومات',
+  exploreDiplomas: 'استكشف الدبلومات',
+  myDiplomas: 'دبلوماتي',
   // MOD-19: the learner's catalog and courses, the office's requests.
   catalog: 'استكشف الدورات',
   myCourses: 'دوراتي',

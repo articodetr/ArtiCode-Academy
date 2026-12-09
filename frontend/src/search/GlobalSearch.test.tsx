@@ -5,6 +5,9 @@ import { jsonResponse, mockFetch } from '../test/http'
 import { makeAuth, makeUser, renderWithProviders } from '../test/render'
 import { makeAssignment, makeAssignmentList } from '../test/assignments'
 import { makeLesson } from '../test/lessons'
+import { CLASS_ID, makeCatalogDiploma, makeDiplomaDetail, makeMyDiplomas } from '../test/diplomas'
+import { makeMyLesson, makeMyLessonList } from '../test/myLessons'
+import { LocationProbe } from '../test/LocationProbe'
 import { makeListItem } from '../test/users'
 import { GlobalSearch } from './GlobalSearch'
 
@@ -139,5 +142,69 @@ describe('GlobalSearch (redesign)', () => {
     fireEvent.change(await screen.findByLabelText(ar.search.placeholder), { target: { value: 'الحلقات' } })
     expect(await screen.findByText('الحلقات التكرارية')).toBeInTheDocument()
     expect(urls.some((url) => url.startsWith('/api/lessons?') && url.includes(`q=${encodeURIComponent('الحلقات')}`))).toBe(true)
+  })
+
+  it('finds a diploma itself — by its name, in English too, or by one of its courses — and opens its page (TSK-098)', async () => {
+    mockFetch((url) => {
+      const path = new URL(url, 'http://localhost').pathname
+      if (path === '/api/diplomas') return jsonResponse(200, { items: [makeDiplomaDetail({ name: { ar: 'دبلوم تطوير الويب', en: 'Web development diploma' } })] })
+      return jsonResponse(200, { items: [], nextCursor: null })
+    })
+    renderWithProviders(<GlobalSearch />, { auth: makeAuth({ user: makeUser({ permissions: ['courses.manage'] }) }), route: '/', routes: { '/diplomas/:diplomaId': <LocationProbe /> } })
+    fireEvent.click(screen.getByLabelText(ar.search.open))
+    const input = await screen.findByLabelText(ar.search.placeholder)
+    fireEvent.change(input, { target: { value: 'diploma' } })
+    expect(await screen.findByText('دبلوم تطوير الويب')).toBeInTheDocument()
+    // «diploma» is no longer a word of the certificates page.
+    expect(screen.queryByText(ar.nav.certificates)).not.toBeInTheDocument()
+    fireEvent.change(input, { target: { value: 'تصميم الواجهات' } })
+    fireEvent.click(await screen.findByText('دبلوم تطوير الويب'))
+    expect(await screen.findByTestId('location')).toHaveTextContent(/^\/diplomas\//)
+  })
+
+  it('gives a student the catalog’s diploma page and their own sessions, read once per opening (TSK-098)', async () => {
+    const urls: string[] = []
+    mockFetch((url) => {
+      urls.push(url)
+      const path = new URL(url, 'http://localhost').pathname
+      if (path === '/api/catalog/diplomas') return jsonResponse(200, { items: [makeCatalogDiploma()] })
+      if (path === '/api/me/lessons') return jsonResponse(200, makeMyLessonList([makeMyLesson({ id: 'ml-1', title: { ar: 'حصة المتغيرات' } })]))
+      if (path === '/api/me/notifications/unread-count') return jsonResponse(200, { unread: 0 })
+      return jsonResponse(200, { items: [], nextCursor: null })
+    })
+    renderWithProviders(<GlobalSearch />, { auth: makeAuth({ user: makeUser({ role: 'student', roles: ['student'], permissions: ['courses.read', 'lessons.read'] }) }), route: '/', routes: { '/catalog/diplomas/:diplomaId': <LocationProbe /> } })
+    fireEvent.click(screen.getByLabelText(ar.search.open))
+    const input = await screen.findByLabelText(ar.search.placeholder)
+    fireEvent.change(input, { target: { value: 'المتغيرات' } })
+    expect(await screen.findByText('حصة المتغيرات')).toBeInTheDocument()
+    fireEvent.change(input, { target: { value: 'دبلوم' } })
+    fireEvent.click(await screen.findByText('دبلوم تطوير الويب'))
+    expect(await screen.findByTestId('location')).toHaveTextContent(/^\/catalog\/diplomas\//)
+    expect(urls.filter((url) => url.startsWith('/api/me/lessons'))).toHaveLength(1)
+    expect(urls.filter((url) => url.startsWith('/api/catalog/diplomas'))).toHaveLength(1)
+  })
+
+  it('keeps a diploma’s sessions apart: never matched by the batch class name, and opened in «دبلوماتي» (TSK-098)', async () => {
+    const base = makeMyLesson()
+    const diplomaClass = { ...base.class, id: CLASS_ID, name: { ar: 'أساسيات البرمجة — دبلوم تطوير الويب — دفعة ديسمبر' } }
+    mockFetch((url) => {
+      const path = new URL(url, 'http://localhost').pathname
+      if (path === '/api/catalog/diplomas') return jsonResponse(200, { items: [] })
+      if (path === '/api/me/diplomas') return jsonResponse(200, makeMyDiplomas())
+      if (path === '/api/me/lessons') return jsonResponse(200, makeMyLessonList([makeMyLesson({ id: 'ml-2', title: { ar: 'حصة الحلقات' }, class: diplomaClass })]))
+      if (path === '/api/me/notifications/unread-count') return jsonResponse(200, { unread: 0 })
+      return jsonResponse(200, { items: [], nextCursor: null })
+    })
+    renderWithProviders(<GlobalSearch />, { auth: makeAuth({ user: makeUser({ role: 'student', roles: ['student'], permissions: ['courses.read', 'lessons.read'] }) }), route: '/', routes: { '/my-diplomas': <LocationProbe /> } })
+    fireEvent.click(screen.getByLabelText(ar.search.open))
+    const input = await screen.findByLabelText(ar.search.placeholder)
+    // «دبلوم» names the batch class only: no session is listed for it.
+    fireEvent.change(input, { target: { value: 'دبلوم' } })
+    await waitFor(() => expect(screen.queryByText('حصة الحلقات')).toBeNull())
+    fireEvent.change(input, { target: { value: 'الحلقات' } })
+    const row = await screen.findByText('حصة الحلقات')
+    expect(screen.getByText(/دبلوم تطوير الويب ·/)).toBeInTheDocument()
+    fireEvent.click(row)
+    expect(await screen.findByTestId('location')).toHaveTextContent('/my-diplomas')
   })
 })

@@ -1,0 +1,40 @@
+/* TSK-098 — a diploma's background photo (DiplomaCover) and the diploma page's band photo. The plate tints are the
+   course cards' own (publicCatalog.css `.public-card__placeholder--t*`), so a diploma without a photo looks like a
+   course without one. */
+.diploma-cover {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  overflow: hidden;
+  background: var(--diploma-tint-bg, #e0f4f4);
+}
+
+.diploma-cover--t0 { --diploma-tint-bg: #e0f4f4; --diploma-tint-mark: rgba(3, 144, 146, 0.45); }
+.diploma-cover--t1 { --diploma-tint-bg: #e7f4ef; --diploma-tint-mark: rgba(26, 127, 90, 0.45); }
+.diploma-cover--t2 { --diploma-tint-bg: #fcf1de; --diploma-tint-mark: rgba(176, 110, 18, 0.45); }
+.diploma-cover--t3 { --diploma-tint-bg: #efecfa; --diploma-tint-mark: rgba(94, 75, 182, 0.45); }
+.diploma-cover--t4 { --diploma-tint-bg: #e6f3f6; --diploma-tint-mark: rgba(23, 117, 139, 0.45); }
+
+.diploma-cover__mark {
+  font-size: 40px;
+  color: var(--diploma-tint-mark, rgba(3, 144, 146, 0.45));
+}
+
+.diploma-cover__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The diploma page's band: the photo under a dark turquoise veil, so the white title keeps its contrast. The inline
+   `--diploma-band-photo` is the photo's url(). It beats the band's own gradients (catalogCourse.css) by specificity. */
+.catalog-course .course-page__band.diploma-band {
+  background-image:
+    linear-gradient(rgba(2, 62, 66, 0.78), rgba(2, 62, 66, 0.86)),
+    var(--diploma-band-photo);
+  background-size: cover;
+  background-position: center;
+}

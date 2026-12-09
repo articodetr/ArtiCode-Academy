@@ -33,6 +33,7 @@ import { myStudents } from './ar/teaching'
 import { classPage } from './ar/classPage'
 import { library } from './ar/library'
 import { school } from './ar/school'
+import { diplomas } from './ar/diplomas'
 
 export const ar = {
   common,
@@ -81,6 +82,8 @@ export const ar = {
   school,
   // MOD-22: the curriculum library.
   library,
+  // TSK-098: diplomas.
+  diplomas,
   // MOD-19 (roadmap §4p): the catalog, «my courses» and the office's enrollment requests.
   catalog,
   myCourses,

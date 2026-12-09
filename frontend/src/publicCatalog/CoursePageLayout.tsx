@@ -2,7 +2,7 @@
 // course's title, badges and short text, the enrollment card beside it and running into the white area below, and the
 // sections under a bar of links. It holds no rule of its own: each page hands in what the server said and its own
 // enrollment controls. A section with no data is simply not handed in, and the bar shows only with two or more.
-import type { MouseEvent, ReactNode } from 'react'
+import type { MouseEvent, ReactNode, CSSProperties } from 'react'
 import { useEffect, useState } from 'react'
 import { CourseBadges } from './CourseBadges'
 import { CardMedia } from './PublicCourseCard'
@@ -31,13 +31,20 @@ export interface CoursePageLayoutProps {
   aside: ReactNode
   sections: readonly CoursePageSection[]
   navLabel: string
+  /** A photo under the band (a diploma's page — `diplomas.css` `.diploma-band`); absent = the plain band. */
+  bandPhoto?: string | null
 }
 
-export function CoursePageLayout({ variant, title, back, badges, meta, summary, status, aside, sections, navLabel }: CoursePageLayoutProps) {
+export function CoursePageLayout({ variant, title, back, badges, meta, summary, status, aside, sections, navLabel, bandPhoto }: CoursePageLayoutProps) {
   return (
     <div className={`course-page course-page--${variant}`}>
       <div className="course-page__grid">
-        <div className="course-page__band" aria-hidden="true" />
+        <div
+          className={bandPhoto ? 'course-page__band diploma-band' : 'course-page__band'}
+          style={bandPhoto ? ({ '--diploma-band-photo': `url("${bandPhoto.replace(/["\\\n\r]/g, encodeURIComponent)}")` } as CSSProperties) : undefined}
+          aria-hidden="true"
+          data-testid={bandPhoto ? 'course-band-photo' : undefined}
+        />
         <header className="course-page__hero">
           {back ? <div className="course-page__back">{back}</div> : null}
           <h1 className="course-page__title">

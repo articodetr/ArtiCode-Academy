@@ -97,7 +97,7 @@ type MenuItems = NonNullable<MenuProps['items']>
  * since J-F66; «واجباتي», «اختباراتي» and «درجاتي» since J-F67 (Jallal's request — a lesson's exam opens from its
  * row in «مدرستي»/«دوراتي» — in «دروسي» too until CH-0402 — and «اختباراتي» from the exam popup and the timetable).
  */
-const LEARNER_MENU_HIDDEN: ReadonlySet<string> = new Set(['catalog', 'myAssignments', 'myExams', 'myGrades'])
+const LEARNER_MENU_HIDDEN: ReadonlySet<string> = new Set(['catalog', 'exploreDiplomas', 'myAssignments', 'myExams', 'myGrades'])
 
 /**
  * The side menu's entries — those of `navFor()`. A learner-only viewer (a student or a guardian and nothing

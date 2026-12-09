@@ -16,6 +16,7 @@ export const search = {
     recent: 'عمليات بحث سابقة',
     suggested: 'مقترحات',
     pages: 'الصفحات',
+    diplomas: 'الدبلومات',
     users: 'الأشخاص',
     courses: 'الدورات',
     lessons: 'الحصص',

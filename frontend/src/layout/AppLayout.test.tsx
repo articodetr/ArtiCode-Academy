@@ -552,6 +552,8 @@ describe('AppLayout — the grouped side menu (Admin Dashboard Modern Redesign, 
       // CH-0446: the training courses are a group of their own («الدورات»), apart from the school.
       // No «classes» entry although the viewer holds classes.read: classes are an internal mechanism (2026-11-26).
       [ar.nav.groups.courses, [ar.nav.courses, ar.nav.enrollmentRequests, ar.nav.certificates]],
+      // TSK-098: the diplomas, the third side.
+      [ar.nav.groups.diplomas, [ar.nav.diplomas]],
       [ar.nav.groups.academics, [ar.nav.lessons, ar.nav.schedule]],
       [ar.nav.groups.assessment, [ar.nav.assignments, ar.nav.exams]],
       [ar.nav.groups.finance, [ar.nav.payments]],
@@ -568,7 +570,7 @@ describe('AppLayout — the grouped side menu (Admin Dashboard Modern Redesign, 
     renderShell(makeUser({ role: 'teacher', roles: ['teacher', 'guardian'], permissions: ['users.read', 'classes.read', 'lessons.read', 'schedule.read'] }))
     const menu = siderMenu()
     // CH-0446: «المدرسة» and «الدورات» first, then their own pages, then the teaching sections.
-    expect(headings(menu)).toEqual([ar.nav.groups.school, ar.nav.groups.courses, ar.nav.groups.mine, ar.nav.groups.academics, ar.nav.groups.followUp])
+    expect(headings(menu)).toEqual([ar.nav.groups.school, ar.nav.groups.courses, ar.nav.groups.diplomas, ar.nav.groups.mine, ar.nav.groups.academics, ar.nav.groups.followUp])
     expect(labelsIn(menu)).not.toContain(ar.nav.users)
     // J-F72: «الفصول والمجموعات» reads «فصولي» for a teacher (J-F72, CH-0375).
     const academics = sections(menu).find(([heading]) => heading === ar.nav.groups.academics)!
@@ -609,7 +611,7 @@ describe('AppLayout — the grouped side menu (Admin Dashboard Modern Redesign, 
     // J-F67: «واجباتي», «اختباراتي» and «درجاتي» are off the learner's menu (their pages stay).
     // MOD-21: «مدرستي» comes before «دوراتي». CH-0402: no «دروسي» — a guardian's page only.
     // CH-0446: in the order of the groups — «مدرستي», then the courses («دوراتي», «شهاداتي»), then the rest.
-    const flat = [ar.nav.dashboard, ar.nav.mySchool, ar.nav.myClasses, ar.nav.myCertificates, ar.nav.schedule, ar.nav.notifications]
+    const flat = [ar.nav.dashboard, ar.nav.mySchool, ar.nav.myClasses, ar.nav.myCertificates, ar.nav.myDiplomas, ar.nav.schedule, ar.nav.notifications]
 
     expect(document.querySelector('.app-sider')).toBeNull()
     expect(document.querySelector('.ant-layout-sider')).toBeNull()
@@ -627,8 +629,8 @@ describe('AppLayout — the grouped side menu (Admin Dashboard Modern Redesign, 
     expect(labelsIn(menu)).toEqual(flat)
     expect(labelsIn(menu)).not.toContain(ar.nav.catalog)
     expect(menu.querySelector('.ant-menu-item-group')).toBeNull()
-    // CH-0446: no headings, but a divider between groups — dashboard | school | courses | timetable | notifications.
-    expect(menu.querySelectorAll('.ant-menu-item-divider')).toHaveLength(4)
+    // CH-0446: no headings, but a divider between groups — dashboard | school | courses | diplomas | timetable | notifications.
+    expect(menu.querySelectorAll('.ant-menu-item-divider')).toHaveLength(5)
 
     const selected = menu.querySelectorAll('.ant-menu-item-selected')
     expect(selected).toHaveLength(1)
@@ -715,9 +717,9 @@ describe('AppLayout — the grouped side menu (Admin Dashboard Modern Redesign, 
     await waitFor(() => expect(sider()).toHaveClass('ant-layout-sider-collapsed'))
     const menu = siderMenu()
     expect(menu.querySelector('.ant-menu-item-group-title')).toBeNull()
-    // The same entries in the same order, a divider between two sections (eight sections, seven dividers).
+    // The same entries in the same order, a divider between two sections (nine sections, eight dividers).
     expect(labelsIn(menu)).toEqual(expanded)
-    expect(menu.querySelectorAll('.ant-menu-item-divider')).toHaveLength(7)
+    expect(menu.querySelectorAll('.ant-menu-item-divider')).toHaveLength(8)
     expect(menu.firstElementChild).toHaveTextContent(ar.nav.dashboard)
     expect(menu.children[1]).toHaveClass('ant-menu-item-divider')
     const rail = within(sider()).getByRole('button', { name: ar.nav.expandMenu })
