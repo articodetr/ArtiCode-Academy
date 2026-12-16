@@ -1,14 +1,17 @@
-/* The academy's public home page (/home — PORTAL-04, #208) inside the public shell (publicCatalog.css, whose custom
-   properties — --pub-* — it uses). One long page of full-width bands after the owner's reference picture, whose colours
-   were sampled from it; each band centres its own content in `.public-home__container` (the shell's main runs in
-   `bleed` mode here). */
-
+/* The academy's public home page (/home — TSK-099), inside PublicShell: full-width bands whose content sits in the
+   shell's centred column. The colours and the typeface are the shell's tokens (publicCatalog.css). Two shapes come back
+   through the page, both taken from the pictures themselves (the tooling of the book covers, the carved book rest, the
+   arches of the classroom): the eight-point star lattice — an ornament band, a faint ground, the frame of the
+   certificate — and the pointed doorway of the three steps. HomeNotice (the last part of «Programs») is also used by
+   /explore and /explore/diplomas, outside `.public-home`. */
 .public-home {
-  background: var(--pub-surface);
+  --home-radius: 24px;
+  overflow-wrap: anywhere;
 }
 
+/* An anchor (`/home#about`) lands under the floating header. */
 .public-home [id] {
-  scroll-margin-top: 88px;
+  scroll-margin-top: 84px;
 }
 
 .public-home__container {
@@ -19,122 +22,231 @@
   box-sizing: border-box;
 }
 
-.public-home img {
-  display: block;
-  max-width: 100%;
+/* ---------- Shared: headings, lines, buttons ---------- */
+
+.public-home__section {
+  padding: 92px 0;
 }
 
-.public-home__highlight {
-  color: var(--pub-primary);
+/* A section that continues the one above it (the diplomas after the programs). */
+.public-home__section--after {
+  padding-top: 0;
 }
 
-/* ---------- Welcome band ---------- */
+.public-home__section--soft {
+  background: #edf5f5;
+}
 
+.public-home__section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px 40px;
+  margin-bottom: 38px;
+}
+
+.public-home .public-home__section-title {
+  margin: 0;
+  color: var(--pub-ink);
+  font-size: clamp(26px, 3vw, 38px);
+  font-weight: 800;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.public-home__section-subtitle {
+  max-width: 60ch;
+  margin: 10px 0 0;
+  color: var(--pub-detail);
+  font-size: 17px;
+  line-height: 1.8;
+}
+
+/* Every button of the page is a pill of one height. The filled one takes the darker turquoise: white on it is 4.9:1. */
+.public-home .ant-btn-lg {
+  height: 48px;
+  padding-inline: 26px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.public-home .ant-btn-primary {
+  background: var(--pub-primary-strong);
+}
+
+.public-home .ant-btn-primary:not(:disabled):hover,
+.public-home .ant-btn-primary:not(:disabled):active {
+  background: #03666c;
+}
+
+.public-home .public-home__all.ant-btn {
+  flex: none;
+  border-color: var(--pub-primary-strong);
+  color: var(--pub-primary-strong);
+}
+
+.public-home .public-home__all.ant-btn:not(:disabled):hover {
+  background: var(--pub-primary-strong);
+  color: #fff;
+}
+
+/* On a picture or on the dark ground. */
+.public-home .public-home__glass-button.ant-btn {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.public-home .public-home__glass-button.ant-btn:not(:disabled):hover {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.24);
+  color: #fff;
+}
+
+.public-home .public-home__light-button.ant-btn {
+  flex: none;
+  border-color: #fff;
+  background: #fff;
+  color: var(--pub-deep);
+}
+
+.public-home .public-home__light-button.ant-btn:not(:disabled):hover {
+  border-color: var(--pub-primary-soft);
+  background: var(--pub-primary-soft);
+  color: var(--pub-deep);
+}
+
+.public-home__hero .ant-btn:focus-visible,
+.public-home__story .ant-btn:focus-visible,
+.public-home__cta-band .ant-btn:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+/* ---------- The opening ---------- */
+
+/* The picture fills the first screen but for the ornament band under it; the words stand at its foot. */
 .public-home__hero {
   position: relative;
-  overflow: hidden;
-  background: linear-gradient(180deg, #f4f8fb 0%, #f1f8fa 78%, #ffffff 100%);
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  min-height: clamp(580px, calc(100vh - 48px), 900px);
+  min-height: clamp(580px, calc(100svh - 48px), 900px);
+  padding: 132px 0 60px;
+  box-sizing: border-box;
+  overflow: clip;
+  background: var(--pub-deep);
+  color: #fff;
 }
 
-/* A fine grid that fades away from the words. */
-.public-home__hero::before {
-  content: '';
+.public-home__hero-figure {
   position: absolute;
   inset: 0;
-  background-image:
-    linear-gradient(rgba(3, 144, 146, 0.075) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(3, 144, 146, 0.075) 1px, transparent 1px);
-  background-size: 30px 30px;
-  -webkit-mask-image: linear-gradient(90deg, #000 0%, transparent 62%);
-  mask-image: linear-gradient(90deg, #000 0%, transparent 62%);
-  pointer-events: none;
+  z-index: -1;
 }
 
-[dir='rtl'] .public-home__hero::before {
-  -webkit-mask-image: linear-gradient(270deg, #000 0%, transparent 62%);
-  mask-image: linear-gradient(270deg, #000 0%, transparent 62%);
+.public-home__hero-figure img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 38%;
+  animation: public-home-settle 1.8s cubic-bezier(0.22, 0.7, 0.2, 1) both;
+}
+
+/* Two shades of the page's dark turquoise over the whole picture: under the header and at the foot. */
+.public-home__hero-figure::after {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, rgba(7, 41, 45, 0.8) 0, rgba(7, 41, 45, 0.7) 72px, rgba(7, 41, 45, 0) 210px),
+    linear-gradient(to top, rgba(7, 41, 45, 0.9) 0%, rgba(7, 41, 45, 0.36) 30%, rgba(7, 41, 45, 0) 60%);
+  content: '';
+}
+
+@keyframes public-home-settle {
+  from {
+    transform: scale(1.07);
+  }
+  to {
+    transform: none;
+  }
 }
 
 .public-home__hero-grid {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
-  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
   gap: 40px;
-  padding-top: 44px;
-  padding-bottom: 76px;
+}
+
+/* A third shade stands behind the words and is always as tall as they are: white text keeps 4.5:1 there over any
+   picture, a white one included. It fades towards the far side, where the picture stays clear. */
+.public-home__hero-grid::before {
+  --home-reading-side: to right;
+  position: absolute;
+  inset-block: -150px -60px;
+  inset-inline: calc(50% - 50vw);
+  z-index: -1;
+  background: linear-gradient(to top, rgba(7, 41, 45, 0.78) calc(100% - 150px), rgba(7, 41, 45, 0) 100%);
+  -webkit-mask: linear-gradient(var(--home-reading-side), #000 54%, rgba(0, 0, 0, 0.18) 80%);
+  mask: linear-gradient(var(--home-reading-side), #000 54%, rgba(0, 0, 0, 0.18) 80%);
+  content: '';
+}
+
+[dir='rtl'] .public-home__hero-grid::before {
+  --home-reading-side: to left;
 }
 
 .public-home__hero-text {
-  min-width: 0;
+  max-width: 690px;
 }
 
-/* The welcome line in the academy's name; the slot keeps its height while the name loads. */
-.public-home__eyebrow-slot {
+.public-home__welcome-slot {
   min-height: 30px;
-  margin-bottom: 14px;
 }
 
-.public-home__eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  max-width: 100%;
+.public-home__welcome {
   margin: 0;
-  padding: 3px 14px;
-  border: 1px solid #a9dfe1;
-  border-radius: 999px;
-  background: #e9f7f8;
-  color: var(--pub-primary-strong);
-  font-size: 13px;
+  color: #f0dfba;
+  font-size: 18px;
   font-weight: 600;
-  line-height: 1.7;
-  overflow-wrap: anywhere;
+  line-height: 1.6;
 }
 
-.public-home__eyebrow-dot {
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--pub-accent);
-}
-
-.public-home__eyebrow-skeleton.ant-skeleton-element .ant-skeleton-input {
+.public-home__welcome-skeleton.ant-skeleton-element .ant-skeleton-input {
   width: 220px;
-  min-width: 0;
   border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
 }
 
 .public-home .public-home__hero-title {
-  max-width: 600px;
-  margin: 0 0 14px;
-  color: var(--pub-ink);
-  font-size: clamp(34px, 3.85vw, 54px);
+  margin: 8px 0 0;
+  color: #fff;
+  font-size: clamp(32px, 4vw, 54px);
   font-weight: 700;
-  line-height: 1.24;
-  letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
+  line-height: 1.18;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
 
+/* Cairo draws smaller and taller than Poppins; Arabic letters are joined, so they are never spaced. */
 [dir='rtl'] .public-home .public-home__hero-title {
+  font-size: clamp(34px, 4.7vw, 64px);
   font-weight: 800;
-  line-height: 1.42;
+  line-height: 1.32;
   letter-spacing: 0;
 }
 
-.public-home .public-home__hero-title .public-home__highlight {
-  display: block;
-  color: var(--pub-highlight);
-}
-
-.public-home .public-home__hero-subtitle {
-  max-width: 520px;
-  margin: 0 0 22px;
-  color: var(--pub-muted);
-  font-size: 16px;
+.public-home__hero-subtitle {
+  max-width: 54ch;
+  margin: 14px 0 26px;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 18px;
   line-height: 1.8;
-  text-wrap: pretty;
 }
 
 /* The search box, whose button is the visitor's main action. */
@@ -142,17 +254,16 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  max-width: 540px;
-  padding: 4px;
-  border: 1px solid #dfe9ec;
-  border-radius: 6px;
-  background: var(--pub-surface);
-  box-shadow: 0 5px 18px rgba(4, 124, 131, 0.1);
+  max-width: 580px;
+  padding: 5px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.28);
 }
 
 .public-home__search:focus-within {
-  border-color: var(--pub-primary);
-  box-shadow: 0 0 0 3px rgba(3, 144, 146, 0.16);
+  outline: 3px solid var(--pub-brass);
+  outline-offset: 2px;
 }
 
 .public-home__search .ant-input-affix-wrapper {
@@ -161,15 +272,16 @@
 }
 
 .public-home__search-icon {
+  margin-inline-end: 4px;
+  color: var(--pub-muted);
+}
+
+.public-home__search input::placeholder {
   color: var(--pub-muted);
 }
 
 .public-home__search .ant-btn {
   flex: none;
-  height: 42px;
-  padding-inline: 22px;
-  border-radius: 4px;
-  font-weight: 600;
 }
 
 /* The actions keep their height while the session or the catalog state is still unknown: nothing moves when they appear. */
@@ -177,414 +289,91 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  min-height: 46px;
+  min-height: 48px;
 }
 
 .public-home__hero-actions--empty {
   display: none;
 }
 
-.public-home__hero-actions .ant-btn-lg {
-  height: 46px;
-  padding-inline: 24px;
-  border-radius: 5px;
-  font-weight: 600;
-}
-
 .public-home__hero-note {
-  margin: 9px 0 0;
-  color: var(--pub-muted);
-  font-size: 12.5px;
-}
-
-/* Four small facts under the search: the server's figures, or plain words without them. */
-.public-home__indicators {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  max-width: 580px;
-  margin: 20px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.public-home__indicator {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.public-home__indicator-icon {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 7px;
-  background: #dcf1f2;
-  color: var(--pub-primary);
-  font-size: 16px;
-}
-
-.public-home__indicator-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  color: var(--pub-muted);
-  font-size: 11.5px;
-  font-weight: 500;
-  line-height: 1.4;
-}
-
-.public-home__indicator-text strong {
-  color: var(--pub-ink);
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.25;
-}
-
-.public-home__indicator-text--words {
-  color: var(--pub-text);
-  font-size: 12.5px;
-  font-weight: 600;
-}
-
-/* A pale disc behind the Quran and study books, with small cards around it. */
-.public-home__hero-visual {
-  position: relative;
-  width: 100%;
-  max-width: 500px;
-  aspect-ratio: 1 / 1.02;
-  margin-inline: auto;
-}
-
-.public-home__hero-disc {
-  position: absolute;
-  inset: 9% 3% 0;
-  border-radius: 50%;
-  background: radial-gradient(circle at 34% 28%, #e9f6f8 0%, #d7eef2 62%, #cce9ee 100%);
-}
-
-/* Open at the top and rounded like the disc at the bottom. */
-.public-home__hero-figure {
-  position: absolute;
-  inset: 0 3% 0;
-  overflow: hidden;
-  border-radius: 0 0 50% 50% / 0 0 46% 46%;
-}
-
-.public-home .public-home__hero-figure img {
-  position: absolute;
-  bottom: -1%;
-  left: 57%;
-  width: auto;
-  max-width: none;
-  height: 91%;
-  transform: translateX(-50%);
-  /* The box of the built-in picture (760 × 981, its exact shape): an academy's own picture of another shape fits inside
-     it whole, undistorted and standing on its bottom edge, never wider or narrower than the figure's rounded mask. */
-  aspect-ratio: 760 / 981;
-  object-fit: contain;
-  object-position: center bottom;
-}
-
-.public-home__badge {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  max-width: 176px;
-  padding: 7px 11px;
-  border-radius: 7px;
-  background: var(--pub-surface);
-  box-shadow: 0 7px 20px rgba(4, 90, 96, 0.17);
-}
-
-.public-home__badge--top {
-  top: 13%;
-  left: 0;
-}
-
-.public-home__badge--middle {
-  top: 42%;
-  right: -3%;
-}
-
-.public-home__badge--bottom {
-  top: 45%;
-  left: -6%;
-}
-
-.public-home__badge-icon {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 6px;
-  background: #dcf1f2;
-  color: var(--pub-primary);
+  margin: 14px 0 0;
+  color: rgba(255, 255, 255, 0.88);
   font-size: 14px;
+  line-height: 1.7;
 }
 
-.public-home__badge-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  color: var(--pub-muted);
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1.35;
-}
-
-.public-home__badge-text strong {
-  color: var(--pub-ink);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-/* ---------- Feature strip ---------- */
-
-/* It rides up over the bottom of the welcome band. */
-.public-home__strip-band {
-  position: relative;
-  z-index: 2;
-  margin-top: -46px;
-}
-
-.public-home__strip {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: 0;
-  padding: 25px 10px;
-  border-radius: 5px;
-  background: var(--pub-gradient);
-  box-shadow: 0 10px 24px rgba(4, 124, 131, 0.24);
+.public-home__hero-note .public-register-link,
+.public-home__hero-note .public-register-link:hover {
   color: #fff;
-  list-style: none;
 }
 
-.public-home__strip-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  padding: 3px 16px;
+.public-home__hero-note .public-register-link:focus-visible {
+  outline-color: #fff;
 }
 
-.public-home__strip-item + .public-home__strip-item {
-  border-inline-start: 1px solid rgba(255, 255, 255, 0.55);
+/* The academy's figures on glass, at the far end of the words. */
+.public-home__figures {
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 20px;
+  background: rgba(7, 41, 45, 0.56);
+  backdrop-filter: blur(16px) saturate(1.2);
 }
 
-.public-home__strip-item > span:last-child {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  font-size: 12.5px;
-  font-weight: 500;
-  line-height: 1.5;
-}
-
-.public-home__strip-item strong {
-  font-size: 15.5px;
-  font-weight: 700;
-  line-height: 1.35;
-}
-
-.public-home__strip-icon {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: #fff;
-  color: var(--pub-primary);
-  font-size: 25px;
-}
-
-/* ---------- Sections ---------- */
-
-.public-home__section {
-  padding: 72px 0;
-}
-
-.public-home__section--programs {
-  padding-top: 56px;
-  padding-bottom: 56px;
-}
-
-.public-home__section--soft {
-  background: var(--pub-primary-softer);
-}
-
-.public-home__section-head {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  margin-bottom: 32px;
-}
-
-.public-home__section-head--center {
-  align-items: center;
-  text-align: center;
-}
-
-.public-home__pill {
-  padding: 3px 20px;
-  border: 1px solid var(--pub-primary);
-  border-radius: 999px;
-  background: var(--pub-surface);
-  color: var(--pub-primary);
-  font-size: 13.5px;
-  font-weight: 600;
-}
-
-.public-home__kicker {
-  display: block;
-  margin-bottom: 6px;
-  color: var(--pub-primary);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-
-.public-home .public-home__section-title {
-  margin: 0 0 8px;
-  color: var(--pub-ink);
-  font-size: clamp(26px, 2.85vw, 38px);
-  font-weight: 700;
-  line-height: 1.35;
-  text-wrap: balance;
-}
-
-.public-home .public-home__section-title--accent {
-  color: var(--pub-highlight);
-}
-
-.public-home__section-subtitle {
+.public-home__figures dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(124px, auto));
+  gap: 1px;
   margin: 0;
-  color: var(--pub-muted);
-  font-size: 16px;
+  padding: 8px;
 }
 
-.public-home__lead {
-  max-width: 540px;
-  margin: 0 0 18px;
-  color: var(--pub-muted);
-  font-size: 15.5px;
-  line-height: 1.85;
-}
-
-/* The two-column band: words and a picture of the same weight. */
-.public-home__split {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: center;
-  gap: 56px;
-}
-
-.public-home__checks {
-  display: grid;
-  gap: 10px;
-  margin: 0 0 24px;
-  padding: 0;
-  list-style: none;
-}
-
-.public-home__checks li {
+.public-home__figures dl > div {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  color: var(--pub-text);
-  font-size: 14.5px;
-  font-weight: 500;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  padding: 14px 18px;
+}
+
+.public-home__figures dt {
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 14px;
   line-height: 1.6;
 }
 
-.public-home__checks .anticon {
-  flex: none;
-  margin-top: 4px;
-  color: var(--pub-primary);
-  font-size: 16px;
-}
-
-.public-home .public-home__pill-button.ant-btn {
-  height: 44px;
-  padding-inline: 26px;
-  border-radius: 999px;
-  font-weight: 600;
-}
-
-.public-home__photo-frame {
-  position: relative;
-  min-width: 0;
-}
-
-.public-home__photo-frame img {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 960 / 680;
-  object-fit: cover;
-  border-radius: 18px;
-  box-shadow: 0 16px 36px rgba(8, 87, 92, 0.18);
-}
-
-.public-home__photo-badge {
-  position: absolute;
-  bottom: 18px;
-  inset-inline-start: -14px;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 16px 8px 10px;
-  border-radius: 10px;
-  background: var(--pub-surface);
-  box-shadow: 0 8px 24px rgba(8, 87, 92, 0.2);
-  color: var(--pub-ink);
-  font-size: 13.5px;
-  font-weight: 700;
-}
-
-.public-home__photo-badge > span {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--pub-primary);
+.public-home__figures dd {
+  margin: 0;
   color: #fff;
-  font-size: 16px;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
 }
 
-/* ---------- Programs ---------- */
+/* The ornament band: one row of the lattice between two fine lines. */
+.public-home__frieze {
+  position: relative;
+  height: 48px;
+  box-sizing: border-box;
+  border-block: 1px solid var(--pub-brass);
+  background: var(--pub-deep);
+}
+
+.public-home__frieze::before {
+  position: absolute;
+  inset: 0;
+  background: var(--pub-brass);
+  -webkit-mask: url('../publicCatalog/lattice.svg') center / 46px 46px repeat-x;
+  mask: url('../publicCatalog/lattice.svg') center / 46px 46px repeat-x;
+  content: '';
+}
+
+/* ---------- Programs and diplomas ---------- */
 
 .public-home__courses {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 26px;
-}
-
-.public-home__all-row {
-  display: flex;
-  justify-content: center;
-  margin-top: 32px;
-}
-
-.public-home .public-home__all.ant-btn {
-  height: 44px;
-  padding-inline: 28px;
-  border-color: var(--pub-primary);
-  border-radius: 999px;
-  color: var(--pub-primary);
-  font-weight: 600;
 }
 
 /* The loading cards: the media box shimmers. */
@@ -618,6 +407,7 @@
 
 .public-home__notice-icon {
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
   width: 64px;
@@ -625,7 +415,7 @@
   margin-bottom: 18px;
   border-radius: 50%;
   background: var(--pub-primary-soft);
-  color: var(--pub-primary);
+  color: var(--pub-primary-strong);
   font-size: 28px;
 }
 
@@ -658,529 +448,419 @@
   margin-top: 22px;
 }
 
-/* ---------- Trust band ---------- */
-
-.public-home__trust {
-  background: var(--pub-gradient);
-  color: #fff;
-}
-
-.public-home__trust-inner {
+/* On the home page the state is one line of the section, not a panel as tall as the cards it stands for. */
+.public-home .public-home__notice {
   display: grid;
-  grid-template-columns: minmax(220px, 0.32fr) minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 28px;
-  padding-top: 26px;
-  padding-bottom: 26px;
+  column-gap: 22px;
+  padding: 24px 28px;
+  border-radius: 16px;
+  box-shadow: none;
+  text-align: start;
 }
 
-.public-home .public-home__trust-title {
-  margin: 0 0 4px;
-  color: #fff;
-  font-size: 19px;
-  font-weight: 700;
-  line-height: 1.45;
-}
-
-.public-home__trust-head p {
+.public-home .public-home__notice-icon {
+  grid-row: 1 / span 2;
+  width: 56px;
+  height: 56px;
   margin: 0;
-  color: #fff;
-  font-size: 13px;
-  line-height: 1.6;
+  font-size: 24px;
 }
 
-.public-home__trust-list {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 10px;
+.public-home .public-home__notice-title {
+  grid-column: 2;
+  align-self: end;
   margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
-.public-home__trust-list li {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  min-height: 62px;
-  padding: 7px 6px;
-  border-radius: 3px;
-  background: var(--pub-surface);
-  color: var(--pub-ink);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.4;
-  text-align: center;
+.public-home .public-home__notice-text {
+  grid-column: 2;
+  align-self: start;
+  max-width: none;
+  color: var(--pub-detail);
 }
 
-.public-home__trust-list .anticon {
-  color: var(--pub-primary);
-  font-size: 20px;
+.public-home .public-home__notice-action {
+  grid-row: 1 / span 2;
+  grid-column: 3;
+  margin: 0;
 }
 
-/* ---------- How to start ---------- */
+/* ---------- The three steps ---------- */
 
 .public-home__steps {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
+  gap: 0 44px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .public-home__step {
+  --door: 148px;
+  position: relative;
+}
+
+/* The path on the floor, from one doorway to the next. */
+.public-home__step:not(:last-child)::after {
+  position: absolute;
+  top: calc(var(--door) * 1.18 - 4px);
+  inset-inline: calc(var(--door) + 12px) -32px;
+  height: 4px;
+  background: radial-gradient(circle, var(--pub-primary) 2px, transparent 2.4px) 0 50% / 14px 4px repeat-x;
+  content: '';
+}
+
+.public-home__door {
+  position: relative;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  padding: 26px 24px;
-  border: 1px solid var(--pub-line);
-  border-radius: 10px;
-  background: var(--pub-surface);
-  box-shadow: 0 4px 16px rgba(8, 87, 92, 0.07);
-}
-
-.public-home__step:nth-child(2) {
-  border-color: transparent;
-  background: var(--pub-gradient);
-  color: #fff;
-}
-
-.public-home__step-badge {
-  position: relative;
-  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 54px;
-  height: 54px;
-  margin-bottom: 16px;
-  border-radius: 50%;
-  background: var(--pub-primary-soft);
-  color: var(--pub-primary);
-  font-size: 23px;
+  justify-content: flex-end;
+  gap: 2px;
+  width: var(--door);
+  height: calc(var(--door) * 1.18);
+  padding-bottom: 22px;
+  box-sizing: border-box;
+  color: var(--pub-primary-strong);
 }
 
-.public-home__step:nth-child(2) .public-home__step-badge {
-  background: #fff;
-}
-
-.public-home__step-number {
+.public-home__door-arch {
   position: absolute;
-  top: -5px;
-  inset-inline-end: -5px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 23px;
-  height: 23px;
-  border: 2px solid var(--pub-surface);
-  border-radius: 50%;
-  background: var(--pub-primary-strong);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.public-home__door-fill {
+  fill: #fff;
+}
+
+.public-home__door-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.public-home__step:nth-child(2) .public-home__door-fill {
+  fill: #a9d8d8;
+}
+
+.public-home__step:nth-child(3) .public-home__door {
   color: #fff;
-  font-size: 12px;
+}
+
+.public-home__step:nth-child(3) .public-home__door-fill {
+  fill: var(--pub-primary-strong);
+}
+
+.public-home__door-number {
+  position: relative;
+  font-size: 17px;
   font-weight: 700;
+  line-height: 1.4;
+}
+
+.public-home__door-icon {
+  position: relative;
+  font-size: 42px;
+  line-height: 1;
+}
+
+.public-home__step-body {
+  max-width: 34ch;
+  padding-top: 22px;
 }
 
 .public-home .public-home__step-title {
-  margin: 0 0 6px;
-  color: var(--pub-ink);
-  font-size: 17.5px;
-  font-weight: 700;
-}
-
-.public-home .public-home__step:nth-child(2) .public-home__step-title {
-  color: #fff;
-}
-
-.public-home__step-text {
   margin: 0;
-  color: var(--pub-muted);
-  font-size: 14.5px;
+  color: var(--pub-ink);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.public-home__step-body p {
+  margin: 6px 0 0;
+  color: var(--pub-detail);
+  font-size: 16px;
   line-height: 1.8;
 }
 
-.public-home__step:nth-child(2) .public-home__step-text {
-  color: #fff;
-}
+/* ---------- «من نحن»: three large pictures ---------- */
 
-/* ---------- Figures ---------- */
-
-.public-home__stats {
+.public-home__story {
   position: relative;
-  overflow: hidden;
-  padding: 36px 0 40px;
-  background: var(--pub-gradient);
+  isolation: isolate;
+  padding: 100px 0 108px;
+  background: var(--pub-deep);
   color: #fff;
-  text-align: center;
 }
 
-/* Two thin arcs for depth — decoration only. */
-.public-home__stats::before,
-.public-home__stats::after {
-  content: '';
+/* The lattice as a ground, hardly there, fading out behind the pictures. */
+.public-home__story::before {
   position: absolute;
-  width: 300px;
-  height: 300px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: 50%;
-  pointer-events: none;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 520px;
+  background: linear-gradient(to bottom, var(--pub-brass), transparent);
+  opacity: 0.16;
+  -webkit-mask: url('../publicCatalog/lattice.svg') center top / 92px 92px;
+  mask: url('../publicCatalog/lattice.svg') center top / 92px 92px;
+  content: '';
 }
 
-.public-home__stats::before {
-  top: -190px;
-  inset-inline-start: -70px;
+.public-home__story-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 24px 56px;
+  margin-bottom: 48px;
 }
 
-.public-home__stats::after {
-  bottom: -200px;
-  inset-inline-end: -60px;
-}
-
-.public-home .public-home__stats-title {
-  position: relative;
-  margin: 0 0 20px;
+.public-home .public-home__story .public-home__section-title {
   color: #fff;
-  font-size: 22px;
-  font-weight: 700;
+  font-size: clamp(28px, 3.8vw, 50px);
 }
 
-.public-home__stats-grid {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-around;
-  gap: 20px 24px;
+.public-home__story .public-home__section-subtitle {
   margin: 0;
+  color: rgba(255, 255, 255, 0.88);
 }
 
-.public-home__stats-grid > div {
-  flex: 1 1 180px;
-  display: flex;
-  flex-direction: column;
+.public-home__story-head .ant-btn {
+  margin-top: 20px;
 }
 
-.public-home__stats-grid dd {
+.public-home__panels {
+  display: grid;
+  gap: 28px;
   margin: 0;
-  color: #fff;
-  font-size: clamp(30px, 3.4vw, 42px);
-  font-weight: 700;
-  line-height: 1.2;
+  padding: 0;
+  list-style: none;
 }
 
-.public-home__stats-grid dt {
-  margin-top: 4px;
-  color: #fff;
-  font-size: 14px;
-  font-weight: 500;
-}
-
-/* ---------- Certificate ---------- */
-
-.public-home__cert-stage {
+.public-home__panel {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 6px 0 0;
+  align-items: flex-end;
+  height: clamp(420px, calc(100vh - 150px), 600px);
+  overflow: hidden;
+  border: 1px solid rgba(211, 176, 114, 0.5);
+  border-radius: var(--home-radius);
+  background: var(--pub-deep);
+  box-shadow: 0 -22px 44px rgba(3, 20, 22, 0.5);
 }
 
-.public-home__cert-screen {
+.public-home__panel > img {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  max-width: 500px;
-  padding: 13px;
-  border-radius: 10px;
-  background: linear-gradient(160deg, #39474d, #1c262b);
-  box-shadow: 0 20px 36px rgba(16, 48, 54, 0.3);
-  box-sizing: border-box;
+  height: 100%;
+  object-fit: cover;
 }
 
-.public-home__cert-stand {
-  width: 92px;
-  height: 26px;
-  background: linear-gradient(180deg, #aebbc0, #d5dee1);
-  clip-path: polygon(16% 0, 84% 0, 100% 100%, 0 100%);
+.public-home__panel::before {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(to top, rgba(7, 41, 45, 0.95) 0%, rgba(7, 41, 45, 0.74) 30%, rgba(7, 41, 45, 0) 66%);
+  content: '';
 }
 
-.public-home__cert-base {
-  width: 210px;
-  height: 7px;
-  border-radius: 0 0 6px 6px;
-  background: #b8c5ca;
+.public-home__panel-text {
+  position: relative;
+  z-index: 2;
+  max-width: 660px;
+  padding: 0 44px 40px;
 }
 
-/* A drawing, not a document: lines instead of a name, and a «sample» ribbon. */
+.public-home .public-home__panel-title {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(23px, 2.7vw, 34px);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.public-home__panel-text p {
+  margin: 8px 0 0;
+  color: rgba(255, 255, 255, 0.94);
+  font-size: 17px;
+  line-height: 1.8;
+}
+
+/* The stack: each picture stops under the header and the next one slides over it, leaving its upper edge in view. */
+@media (min-width: 768px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
+  .public-home__panel {
+    position: sticky;
+    top: 92px;
+  }
+
+  .public-home__panel:nth-child(2) {
+    top: 106px;
+  }
+
+  .public-home__panel:nth-child(3) {
+    top: 120px;
+  }
+}
+
+/* ---------- The certificate ---------- */
+
+.public-home__split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  align-items: center;
+  gap: 64px;
+}
+
+.public-home__checks {
+  display: grid;
+  gap: 12px;
+  margin: 24px 0 30px;
+  padding: 0;
+  list-style: none;
+}
+
+.public-home__checks li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  color: var(--pub-text);
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.public-home__checks .anticon {
+  color: var(--pub-primary-strong);
+  font-size: 14px;
+}
+
+/* The drawing: a sheet in a wide border of the lattice, its seal one star of it. */
 .public-home__cert {
   position: relative;
-  overflow: hidden;
+  isolation: isolate;
+  justify-self: center;
+  width: 100%;
+  max-width: 600px;
+  padding: 34px;
+  box-sizing: border-box;
+  border-radius: 6px;
+  background: var(--pub-deep);
+  box-shadow: 0 30px 60px -18px rgba(7, 41, 45, 0.5);
+}
+
+.public-home__cert::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--pub-brass);
+  opacity: 0.85;
+  -webkit-mask: url('../publicCatalog/lattice.svg') center / 34px 34px;
+  mask: url('../publicCatalog/lattice.svg') center / 34px 34px;
+  content: '';
+}
+
+.public-home__cert-paper {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 11px;
-  width: 100%;
-  padding: 26px 30px 22px;
-  border: 5px double var(--pub-primary);
-  border-radius: 3px;
-  background: var(--pub-surface);
-  box-sizing: border-box;
-  text-align: center;
-}
-
-.public-home__cert strong {
-  color: var(--pub-ink);
-  font-size: 21px;
-  font-weight: 700;
-}
-
-.public-home__cert-ribbon {
-  position: absolute;
-  top: 16px;
-  inset-inline-end: -40px;
-  width: 150px;
-  padding: 3px 0;
-  background: var(--pub-primary-strong);
-  color: #fff;
-  font-size: 10.5px;
-  font-weight: 700;
-  transform: rotate(45deg);
-}
-
-[dir='rtl'] .public-home__cert-ribbon {
-  transform: rotate(-45deg);
-}
-
-.public-home__cert-seal {
-  display: inline-flex;
-  align-items: center;
   justify-content: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: var(--pub-primary);
-  color: #fff;
-  font-size: 26px;
+  gap: 14px;
+  aspect-ratio: 1.5;
+  padding: 24px;
+  box-sizing: border-box;
+  background: #fffdf8;
+  outline: 1px solid var(--pub-brass);
+  outline-offset: -12px;
+  color: var(--pub-deep);
+}
+
+.public-home__cert-paper strong {
+  font-size: clamp(22px, 2.6vw, 32px);
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.public-home__cert-sample {
+  padding: 2px 14px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .public-home__cert-line {
-  display: block;
-  width: 78%;
+  width: 62%;
   height: 7px;
   border-radius: 4px;
-  background: #e4edee;
+  background: #e6e4dc;
 }
 
 .public-home__cert-line--name {
-  width: 56%;
-  height: 11px;
-  background: #bfe0e1;
+  width: 44%;
+  height: 12px;
+  background: #cfe3e2;
 }
 
 .public-home__cert-line--short {
-  width: 46%;
+  width: 38%;
 }
 
 .public-home__cert-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  margin-top: 8px;
-  color: var(--pub-primary);
-  font-size: 18px;
+  width: 78%;
 }
 
-.public-home__cert-foot i {
-  flex: 1;
-  height: 2px;
-  background: #cfdfe0;
+.public-home__cert-foot > i {
+  width: 26%;
+  height: 1px;
+  background: #b9b6aa;
 }
 
-/* ---------- Promotional band ---------- */
-
-.public-home__promo {
-  background: var(--pub-gradient);
-  color: #fff;
-}
-
-.public-home__promo-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: center;
-  gap: 48px;
-  padding-top: 52px;
-  padding-bottom: 52px;
-}
-
-.public-home .public-home__promo-title {
-  margin: 0 0 12px;
-  color: #fff;
-  font-size: clamp(25px, 2.6vw, 34px);
-  font-weight: 700;
-  line-height: 1.4;
-  text-wrap: balance;
-}
-
-.public-home__promo-grid p {
-  max-width: 520px;
-  margin: 0 0 22px;
-  color: #fff;
-  font-size: 15.5px;
-  line-height: 1.85;
-}
-
-.public-home .public-home__promo-button.ant-btn {
-  height: 46px;
-  padding-inline: 26px;
-  border: none;
-  border-radius: 999px;
-  background: #fff;
-  color: var(--pub-primary-strong);
-  font-weight: 700;
-}
-
-.public-home .public-home__promo-button.ant-btn:not(:disabled):hover {
-  background: var(--pub-primary-soft);
-  color: var(--pub-primary-strong);
-}
-
-.public-home .public-home__promo-button.ant-btn:focus-visible {
-  outline: 3px solid #fff;
-  outline-offset: 3px;
-}
-
-.public-home__photo-frame--promo img {
-  aspect-ratio: 900 / 560;
-  border-radius: 12px;
-  box-shadow: 0 16px 36px rgba(0, 40, 44, 0.32);
-}
-
-/* ---------- Why ---------- */
-
-.public-home__why-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  align-items: center;
-  gap: 44px;
-}
-
-.public-home__why-list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 26px 28px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.public-home__why-list li {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.public-home__why-list li > span:last-child {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  color: var(--pub-muted);
-  font-size: 13.5px;
-  line-height: 1.65;
-}
-
-.public-home__why-list strong {
-  color: var(--pub-ink);
-  font-size: 15.5px;
-  font-weight: 700;
-}
-
-.public-home__why-icon {
+.public-home__cert-seal {
   display: inline-flex;
-  flex: none;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
-  font-size: 20px;
+  width: 62px;
+  height: 62px;
+  background: var(--pub-primary-strong);
+  color: #fff;
+  font-size: 22px;
+  -webkit-mask: url('./images/star.svg') center / contain no-repeat;
+  mask: url('./images/star.svg') center / contain no-repeat;
 }
 
-.public-home__why-icon--1 {
-  background: #e0f4f4;
-  color: #00747b;
-}
-
-.public-home__why-icon--2 {
-  background: #fdeee2;
-  color: #b4540a;
-}
-
-.public-home__why-icon--3 {
-  background: #e7f6ea;
-  color: #1a7f4b;
-}
-
-.public-home__why-icon--4 {
-  background: #efecfa;
-  color: #5e4bb6;
-}
-
-.public-home__why-icon--5 {
-  background: #fdf3d9;
-  color: #8a6100;
-}
-
-.public-home__why-icon--6 {
-  background: #e6effb;
-  color: #2a62ad;
-}
-
-.public-home__why-photo img {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 800 / 760;
-  object-fit: cover;
-  border-radius: 16px;
-  box-shadow: 0 16px 34px rgba(8, 87, 92, 0.16);
-}
-
-/* ---------- Closing strip ---------- */
+/* ---------- The closing strip ---------- */
 
 .public-home__cta-band {
-  padding: 0 0 64px;
+  background: var(--pub-primary-strong);
+  color: #fff;
 }
 
 .public-home__cta {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 16px 32px;
-  padding: 24px 32px;
-  border: 1px solid #cfeaea;
-  border-radius: 10px;
-  background: var(--pub-primary-soft);
+  gap: 24px 48px;
+  padding: 56px 0;
 }
 
-.public-home__cta-text {
-  min-width: 0;
+.public-home .public-home__cta .public-home__section-title {
+  color: #fff;
 }
 
-.public-home .public-home__cta-title {
-  margin: 0 0 2px;
-  color: var(--pub-primary-strong);
-  font-size: clamp(20px, 2vw, 25px);
-  font-weight: 700;
+.public-home__cta .public-home__section-subtitle {
+  color: #fff;
 }
 
-.public-home__cta-line {
-  margin: 0;
-  color: var(--pub-text);
-  font-size: 15px;
-}
-
-/* ---------- Sections that wait for real content ---------- */
+/* ---------- Testimonials and articles (shown only once real ones exist) ---------- */
 
 .public-home__cards {
   display: grid;
@@ -1194,21 +874,20 @@
 .public-home__quote,
 .public-home__article {
   overflow: hidden;
-  border: 1px solid var(--pub-line);
-  border-radius: 10px;
+  border: 1px solid var(--pub-card-line);
+  border-radius: 16px;
   background: var(--pub-surface);
-  box-shadow: 0 4px 16px rgba(8, 87, 92, 0.07);
 }
 
 .public-home__quote {
-  padding: 22px;
+  padding: 24px;
 }
 
 .public-home__quote blockquote {
-  margin: 0 0 16px;
+  margin: 0 0 18px;
   color: var(--pub-text);
-  font-size: 14.5px;
-  line-height: 1.8;
+  font-size: 16px;
+  line-height: 1.9;
 }
 
 .public-home__quote-person {
@@ -1220,110 +899,72 @@
 }
 
 .public-home__quote-person img {
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   object-fit: cover;
 }
 
 .public-home__article > img {
+  display: block;
   width: 100%;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 16 / 9;
   object-fit: cover;
 }
 
 .public-home__article > div {
-  padding: 16px 18px 18px;
+  padding: 20px;
+}
+
+.public-home__article-category {
+  color: var(--pub-primary-strong);
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .public-home__article h3.ant-typography {
-  margin: 0 0 6px;
-  font-size: 16.5px;
+  margin: 4px 0 6px;
+  font-size: 18px;
 }
 
 .public-home__article time,
 .public-home__article p {
-  display: block;
   margin: 0 0 8px;
-  color: var(--pub-muted);
-  font-size: 13.5px;
+  color: var(--pub-detail);
+  font-size: 15px;
+  line-height: 1.75;
 }
 
 .public-home__article a {
-  color: var(--pub-primary);
+  color: var(--pub-primary-strong);
   font-weight: 600;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .public-home__skeleton-media {
-    animation: none;
-  }
-}
+/* ---------- Smaller screens ---------- */
 
-/* A laptop: the two-column bands close up and the small cards stay on the picture. */
-@media (max-width: 1199px) {
-  .public-home__hero-grid,
-  .public-home__split,
-  .public-home__promo-grid {
-    gap: 36px;
-  }
-
-  .public-home__hero-visual {
-    max-width: 420px;
-  }
-
-  .public-home__badge--middle {
-    right: 0;
-  }
-
-  .public-home__badge--bottom {
-    left: -1%;
-  }
-
-  .public-home__indicators {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    max-width: 420px;
-  }
-
-  .public-home__trust-inner {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-    text-align: center;
-  }
-}
-
-/* A tablet: one column for the picture bands, two for the grids. */
 @media (max-width: 991px) {
-  .public-home__hero-grid,
-  .public-home__split,
-  .public-home__promo-grid,
-  .public-home__why-grid {
-    grid-template-columns: minmax(0, 1fr);
+  .public-home__section {
+    padding: 68px 0;
   }
 
+  .public-home__section--after {
+    padding-top: 0;
+  }
+
+  /* The figures go under the words, in one row. */
   .public-home__hero-grid {
-    padding-top: 32px;
-    padding-bottom: 72px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
   }
 
-  .public-home__hero-text {
-    max-width: 640px;
+  /* The words now take the whole width, and so does the shade behind them. */
+  .public-home__hero-grid::before {
+    -webkit-mask: none;
+    mask: none;
   }
 
-  .public-home__photo-frame,
-  .public-home__why-photo {
-    max-width: 620px;
-    margin-inline: auto;
-    width: 100%;
-  }
-
-  .public-home__strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 20px;
-  }
-
-  .public-home__strip-item:nth-child(3) {
-    border-inline-start: 0;
+  .public-home__figures dl {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .public-home__courses,
@@ -1333,35 +974,139 @@
   }
 
   .public-home__steps {
+    column-gap: 28px;
+  }
+
+  .public-home__step {
+    --door: 118px;
+  }
+
+  .public-home__door {
+    padding-bottom: 16px;
+  }
+
+  .public-home__door-icon {
+    font-size: 32px;
+  }
+
+  .public-home__story {
+    padding: 72px 0 76px;
+  }
+
+  .public-home__story-head {
     grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
+    gap: 18px;
   }
 
-  .public-home__trust-list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .public-home__split {
+    gap: 40px;
   }
 
-  .public-home__stats-grid > div {
-    flex-basis: 40%;
-  }
-
-  .public-home__section {
-    padding: 56px 0;
+  .public-home__cert {
+    padding: 24px;
   }
 }
 
-/* A phone: everything in one column; the floating cards tuck in so that none leaves the screen or covers a face. */
+@media (max-width: 767px) {
+  .public-home__section-head {
+    flex-direction: column;
+    align-items: flex-start;
+    margin-bottom: 28px;
+  }
+
+  .public-home__section-subtitle,
+  .public-home__hero-subtitle,
+  .public-home__panel-text p {
+    font-size: 16px;
+  }
+
+  /* The doorways beside their words, the path running down between them. */
+  .public-home__split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 44px;
+  }
+
+  .public-home__steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 44px;
+  }
+
+  .public-home__step {
+    --door: 92px;
+    display: grid;
+    grid-template-columns: var(--door) minmax(0, 1fr);
+    align-items: start;
+    gap: 20px;
+  }
+
+  .public-home__step:not(:last-child)::after {
+    top: calc(var(--door) * 1.18 + 6px);
+    bottom: -38px;
+    inset-inline: calc(var(--door) / 2 - 2px) auto;
+    width: 4px;
+    height: auto;
+    background: radial-gradient(circle, var(--pub-primary) 2px, transparent 2.4px) 50% 0 / 4px 14px repeat-y;
+  }
+
+  .public-home__door {
+    padding-bottom: 12px;
+  }
+
+  .public-home__door-number {
+    font-size: 14px;
+  }
+
+  .public-home__door-icon {
+    font-size: 26px;
+  }
+
+  .public-home__step-body {
+    max-width: none;
+    padding-top: 12px;
+  }
+
+  .public-home .public-home__step-title {
+    font-size: 20px;
+  }
+
+  .public-home__panel {
+    height: 440px;
+    border-radius: 18px;
+  }
+
+  .public-home__panel-text {
+    padding: 0 22px 24px;
+  }
+
+  .public-home__cta {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 44px 0;
+  }
+}
+
 @media (max-width: 575px) {
-  .public-home [id] {
-    scroll-margin-top: 76px;
+  .public-home__hero {
+    padding: 108px 0 32px;
   }
 
-  .public-home .public-home__hero-subtitle {
-    font-size: 15.5px;
+  .public-home__figures dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 4px;
   }
 
+  .public-home__figures dl > div {
+    padding: 10px 14px;
+  }
+
+  .public-home__figures dd {
+    font-size: 26px;
+  }
+
+  /* The button goes under the words typed, as wide as them. */
   .public-home__search {
     flex-wrap: wrap;
+    border-radius: 24px;
   }
 
   .public-home__search .ant-input-affix-wrapper {
@@ -1373,107 +1118,54 @@
     flex: 1 1 auto;
   }
 
-  .public-home__hero-visual {
-    max-width: min(320px, calc(100% - 28px));
-    margin-top: 8px;
-  }
-
-  .public-home__badge {
-    max-width: 138px;
-    padding: 5px 8px;
-    gap: 6px;
-  }
-
-  .public-home__badge-icon {
-    width: 24px;
-    height: 24px;
-    font-size: 12px;
-  }
-
-  .public-home__badge-text {
-    font-size: 10px;
-  }
-
-  .public-home__badge-text strong {
-    font-size: 11.5px;
-  }
-
-  .public-home__badge--top {
-    top: 6%;
-    left: -4px;
-  }
-
-  .public-home__badge--middle {
-    top: 44%;
-    right: -6px;
-  }
-
-  .public-home__badge--bottom {
-    top: 42%;
-    left: -8px;
-  }
-
-  .public-home__strip,
   .public-home__courses,
-  .public-home__cards,
-  .public-home__why-list {
+  .public-home__cards {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .public-home__strip {
-    padding: 18px 8px;
-    row-gap: 0;
-  }
-
-  .public-home__strip-item {
-    padding: 11px 10px;
-  }
-
-  .public-home__strip-item + .public-home__strip-item {
-    border-inline-start: 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.3);
-  }
-
-  .public-home__trust-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .public-home__section {
-    padding: 44px 0;
-  }
-
-  .public-home__section-head {
-    margin-bottom: 22px;
-  }
-
-  .public-home__photo-badge {
-    inset-inline-start: 8px;
-    bottom: 8px;
-  }
-
-  .public-home__cert-screen {
-    padding: 9px;
-  }
-
-  .public-home__cert {
-    padding: 20px 16px 16px;
-  }
-
-  .public-home__promo-grid {
-    padding-top: 40px;
-    padding-bottom: 40px;
-  }
-
-  .public-home__cta {
-    padding: 22px 18px;
-  }
-
-  .public-home .public-home__pill-button.ant-btn,
-  .public-home .public-home__promo-button.ant-btn {
-    width: 100%;
   }
 
   .public-home__notice {
     padding: 36px 20px;
+  }
+
+  .public-home .public-home__notice {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    row-gap: 10px;
+    padding: 22px;
+  }
+
+  .public-home .public-home__notice-icon,
+  .public-home .public-home__notice-title,
+  .public-home .public-home__notice-text,
+  .public-home .public-home__notice-action {
+    grid-row: auto;
+    grid-column: 1;
+  }
+
+  .public-home__cert {
+    padding: 22px;
+  }
+
+  .public-home__cert::before {
+    -webkit-mask-size: 22px 22px;
+    mask-size: 22px 22px;
+  }
+
+  .public-home__cert-paper {
+    gap: 9px;
+    aspect-ratio: 1.3;
+  }
+
+  .public-home__cert-seal {
+    width: 48px;
+    height: 48px;
+    font-size: 17px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .public-home__skeleton-media,
+  .public-home__hero-figure img {
+    animation: none;
   }
 }

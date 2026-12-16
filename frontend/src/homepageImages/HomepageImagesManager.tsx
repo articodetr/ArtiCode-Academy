@@ -31,8 +31,8 @@ import type { HomeImageKey } from '../publicHome/homeImageSlots'
 import { HomepageImageCard } from './HomepageImageCard'
 import type { CardNote, PendingPicture } from './HomepageImageCard'
 import { describeHomepageImagesFailure, failureMessage } from './homepageImages.errors'
-import { checkOpaqueCorners, readPictureBytes, readPictureDataUrl } from './homepageImages.load'
-import { fileSizeParts, inspectPicture, pictureWarnings, publishedSrc, sizeRefusal, withOpaqueCorners } from './homepageImages.rules'
+import { readPictureBytes, readPictureDataUrl } from './homepageImages.load'
+import { fileSizeParts, inspectPicture, pictureWarnings, publishedSrc, sizeRefusal } from './homepageImages.rules'
 import type { PictureRefusal } from './homepageImages.rules'
 import { useHomepageImages } from './useHomepageImages'
 import './homepageImages.css'
@@ -57,8 +57,6 @@ export function HomepageImagesManager() {
 
   /** The latest choice per place: a file still being read when another is chosen is dropped. */
   const choices = useRef<ByKey<number>>({})
-  /** The corner checks of the hero's chosen picture, stopped when the choice goes. */
-  const cornerChecks = useRef(new Map<HomeImageKey, AbortController>())
 
   const maxBytes = images?.maxBytes ?? HOMEPAGE_IMAGE_MAX_BYTES
 
@@ -71,21 +69,13 @@ export function HomepageImagesManager() {
     [numberFormat, t],
   )
 
-  // The tab left the page: every corner check goes with it, and a file still being read is dropped.
+  // The tab left the page: a file still being read is dropped.
   useEffect(() => {
-    const checks = cornerChecks.current
     const latest = choices.current
     return () => {
       for (const key of HOME_IMAGE_KEYS) latest[key] = (latest[key] ?? 0) + 1
-      for (const check of checks.values()) check.abort()
-      checks.clear()
     }
   }, [])
-
-  const stopCornerCheck = (key: HomeImageKey) => {
-    cornerChecks.current.get(key)?.abort()
-    cornerChecks.current.delete(key)
-  }
 
   const refuse = (key: HomeImageKey, refusal: PictureRefusal) => setNotes((current) => ({ ...current, [key]: { kind: 'refused', refusal } }))
 
@@ -124,37 +114,20 @@ export function HomepageImagesManager() {
       return
     }
     if (!isLatest()) return
-    const slot = HOME_IMAGE_SLOTS[key]
-    stopCornerCheck(key)
     setPending((current) => ({
       ...current,
-      [key]: { file, contentType: info.contentType, width: info.width, height: info.height, bytes: file.size, previewUrl, warnings: pictureWarnings(slot, info) },
+      [key]: { file, contentType: info.contentType, width: info.width, height: info.height, bytes: file.size, previewUrl, warnings: pictureWarnings(HOME_IMAGE_SLOTS[key], info) },
     }))
-
-    // The hero's cut-out person: a picture that can hold transparency but whose four corners are opaque warns too.
-    if (slot.transparent && info.alpha) {
-      const controller = new AbortController()
-      cornerChecks.current.set(key, controller)
-      const opaque = await checkOpaqueCorners(previewUrl, controller.signal)
-      if (opaque !== true || controller.signal.aborted) return
-      setPending((current) => {
-        const chosen = current[key]
-        return chosen && chosen.previewUrl === previewUrl ? { ...current, [key]: { ...chosen, warnings: withOpaqueCorners(chosen.warnings) } } : current
-      })
-    }
   }
 
   const cancel = (key: HomeImageKey) => {
     choices.current[key] = (choices.current[key] ?? 0) + 1
-    stopCornerCheck(key)
     setPending((current) => without(current, key))
     setNotes((current) => without(current, key))
   }
 
   const discardAll = useCallback(() => {
     for (const key of HOME_IMAGE_KEYS) choices.current[key] = (choices.current[key] ?? 0) + 1
-    for (const check of cornerChecks.current.values()) check.abort()
-    cornerChecks.current.clear()
     setPending({})
     setNotes({})
   }, [])
@@ -210,7 +183,6 @@ export function HomepageImagesManager() {
     try {
       const next = await uploadHomepageImage(key, choice.file, choice.contentType)
       replace(next)
-      stopCornerCheck(key)
       setPending((current) => (current[key] === choice ? without(current, key) : current))
       message.success(t('homepageImages.saved', { section: t(`homepageImages.sections.${key}`) }))
     } catch (caught) {

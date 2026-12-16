@@ -1,6 +1,6 @@
 // «البرامج التعليمية» on the public home page: up to six cards of API-236 that take
 // a learner now — or, when none does, the first published ones under a line saying
-// so (`homeProgramsOf()`) — and a centred «كل البرامج». The section fails alone: while
+// so (`homeProgramsOf()`) — and «كل البرامج» beside the heading. The section fails alone: while
 // it loads, fails, is empty or the academy keeps its catalog closed, the rest of
 // the page stays, and each of these states is a designed panel (HomeNotice), not a
 // bare message. The heading makes no «most popular» claim: the server records no
@@ -12,56 +12,38 @@
 // Staff open a course on /courses, which needs `courses.read` (the nav entry
 // `courses`): without it the cards are a plain preview, with no link and no
 // «كل البرامج», so nobody lands on the 403 page (PORTAL-04 review).
-import { ArrowLeftOutlined, ArrowRightOutlined, DisconnectOutlined, CompassOutlined, InboxOutlined, LockOutlined, SettingOutlined } from '@ant-design/icons'
-import { Button, Skeleton, Typography } from 'antd'
+import { DisconnectOutlined, CompassOutlined, InboxOutlined, LockOutlined, SettingOutlined } from '@ant-design/icons'
+import { Button, Skeleton } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { useAuth } from '../auth/auth-context'
-import { useLocalized } from '../i18n/useLocalized'
 import { publicFailureKey } from '../publicCatalog/publicCatalog.view'
 import { coursePathFor, programsPathFor } from '../publicCatalog/publicViewer'
 import type { PublicViewer } from '../publicCatalog/publicViewer'
 import { HomeCourseCard } from './HomeCourseCard'
 import { HomeNotice } from './HomeNotice'
+import { HomeSectionHead } from './HomeSectionHead'
 import type { HomePrograms as HomeProgramsReading } from './useHomePrograms'
 
 const SKELETON_CARDS = 3
 
 export function HomePrograms({ programs, viewer }: { programs: HomeProgramsReading; viewer: PublicViewer }) {
   const { t } = useTranslation()
-  const navigate = useNavigate()
-  const { language } = useLocalized()
   const { hasPermission } = useAuth()
   const canOpen = viewer !== 'staff' || hasPermission('courses.read')
   const hrefOf = (courseId: string) => (canOpen ? coursePathFor(viewer, courseId) : null)
 
   return (
-    <section className="public-home__section public-home__section--programs" aria-labelledby="public-home-programs" data-testid="home-programs">
+    <section className="public-home__section" aria-labelledby="public-home-programs" data-testid="home-programs">
       <div className="public-home__container">
-        <div className="public-home__section-head public-home__section-head--center">
-          <span className="public-home__pill">{t('publicHome.programs.label')}</span>
-          <Typography.Title level={2} id="public-home-programs" className="public-home__section-title public-home__section-title--accent">
-            {t('publicHome.programs.title')}
-          </Typography.Title>
-          {/* When none of the cards takes a learner now, the line says so rather than invite to join them. */}
-          {programs.state === 'closed' ? null : (
-            <p className="public-home__section-subtitle">{t(programs.state === 'ready' && !programs.joinable ? 'publicHome.programs.noneJoinable' : 'publicHome.programs.subtitle')}</p>
-          )}
-        </div>
+        {/* When none of the cards takes a learner now, the line says so rather than invite to join them. */}
+        <HomeSectionHead
+          id="public-home-programs"
+          title={t('publicHome.programs.title')}
+          text={programs.state === 'closed' ? null : t(programs.state === 'ready' && !programs.joinable ? 'publicHome.programs.noneJoinable' : 'publicHome.programs.subtitle')}
+          action={programs.state === 'ready' && canOpen ? { label: t('publicHome.programs.all'), path: programsPathFor(viewer) } : null}
+        />
         <ProgramsBody programs={programs} viewer={viewer} hrefOf={hrefOf} />
-        {programs.state === 'ready' && canOpen ? (
-          <div className="public-home__all-row">
-            <Button
-              className="public-home__all"
-              size="large"
-              icon={language === 'ar' ? <ArrowLeftOutlined /> : <ArrowRightOutlined />}
-              iconPlacement="end"
-              onClick={() => navigate(programsPathFor(viewer))}
-            >
-              {t('publicHome.programs.all')}
-            </Button>
-          </div>
-        ) : null}
       </div>
     </section>
   )

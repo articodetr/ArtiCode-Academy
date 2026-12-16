@@ -248,7 +248,8 @@ describe('PublicCatalogPage', () => {
 
     fireEvent.change(screen.getByLabelText(pc.list.searchLabel), { target: { value: 'جافا' } })
     await waitFor(() => expect(screen.getByTestId('address')).toHaveTextContent('?q=جافا'))
-    expect(api.requests.at(-1)!.query.get('q')).toBe('جافا')
+    // The request follows the address in an effect: wait for it too.
+    await waitFor(() => expect(api.requests.at(-1)!.query.get('q')).toBe('جافا'))
 
     const bar = within(document.querySelector<HTMLElement>('.public-explore__toolbar')!)
     fireEvent.click(bar.getByText(pc.list.clearSearch).closest('button')!)

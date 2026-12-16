@@ -27,7 +27,10 @@
   --pub-card-line: #e6e4f0;
   --pub-surface: #ffffff;
   --pub-page: #ffffff;
-  --pub-footer: #047c83;
+  /* The dark ground of the home page and of the footer, and the brass of the star lattice drawn on it (TSK-099). */
+  --pub-deep: #07292d;
+  --pub-brass: #d3b072;
+  --pub-footer: var(--pub-deep);
   --pub-radius: 8px;
   --pub-shadow: 0 3px 12px rgba(58, 52, 110, 0.08);
   --pub-shadow-hover: 0 8px 24px rgba(4, 124, 131, 0.18);
@@ -71,6 +74,90 @@
   margin: 0 auto;
   padding: 0 var(--pub-gutter);
   box-sizing: border-box;
+}
+
+/* Over the opening picture of a page (/home): no background and light text until the page is scrolled, then a white bar
+   floating above the content. The strip beside the bar lets the pointer through. */
+.public-catalog__header.public-catalog__header--overlay {
+  position: fixed;
+  inset-inline: 0;
+  padding: 12px 12px 0;
+  border: 0;
+  background: none;
+  backdrop-filter: none;
+  pointer-events: none;
+}
+
+.public-catalog__header--overlay .public-catalog__header-inner {
+  max-width: calc(var(--pub-content) + 24px);
+  padding-inline: calc(var(--pub-gutter) + 12px);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 10px 34px rgba(7, 41, 45, 0.16);
+  pointer-events: auto;
+  transition:
+    background-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.public-catalog__header--overlay .public-catalog__nav-link::after {
+  bottom: 12px;
+  border-radius: 3px;
+}
+
+.public-catalog__header--clear .public-catalog__header-inner {
+  background: transparent;
+  box-shadow: none;
+}
+
+.public-catalog__header--clear .public-catalog__brand,
+.public-catalog__header--clear .public-catalog__brand:hover,
+.public-catalog__header--clear .public-catalog__nav-link,
+.public-catalog__header--clear .public-catalog__nav-link:hover,
+.public-catalog__header--clear .public-catalog__nav-link.active,
+.public-catalog__header--clear .public-catalog__search-link,
+.public-catalog__header--clear .public-catalog__register,
+.public-catalog__header--clear .public-catalog__register:hover {
+  color: #fff;
+}
+
+.public-catalog__header--clear .public-catalog__nav-link:hover::after,
+.public-catalog__header--clear .public-catalog__nav-link.active::after {
+  background: #fff;
+}
+
+.public-catalog__header--clear .public-catalog__search-link:hover,
+.public-catalog__header--clear .public-catalog__search-link:focus-visible {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+.public-catalog__header--clear .public-catalog__brand:focus-visible,
+.public-catalog__header--clear .public-catalog__nav-link:focus-visible,
+.public-catalog__header--clear .public-catalog__search-link:focus-visible,
+.public-catalog__header--clear .public-catalog__register:focus-visible,
+.public-catalog__header--clear .ant-btn:focus-visible {
+  outline-color: #fff;
+}
+
+.public-catalog__header--clear .ant-segmented {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.public-catalog__header--clear .ant-segmented .ant-segmented-item:not(.ant-segmented-item-selected) {
+  color: #fff;
+}
+
+.public-catalog__header--clear .public-catalog__actions .ant-btn {
+  background: #fff;
+  box-shadow: none;
+  color: var(--pub-deep);
+}
+
+.public-catalog__header--clear .public-catalog__menu-button.ant-btn {
+  border-color: rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
 }
 
 /* The academy's logo and name; the name is the link's only accessible name (the logo or the book badge is decorative). */
@@ -743,6 +830,17 @@
   color: #fff;
 }
 
+/* One row of the star lattice along its upper edge — decoration only. */
+.public-catalog__footer::before {
+  display: block;
+  height: 46px;
+  border-bottom: 1px solid var(--pub-brass);
+  background: var(--pub-brass);
+  -webkit-mask: url('./lattice.svg') center / 46px 46px repeat-x, linear-gradient(#000 0 0) bottom / 100% 1px no-repeat;
+  mask: url('./lattice.svg') center / 46px 46px repeat-x, linear-gradient(#000 0 0) bottom / 100% 1px no-repeat;
+  content: '';
+}
+
 .public-catalog__footer-inner {
   width: 100%;
   max-width: var(--pub-content);
@@ -831,6 +929,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .public-catalog__header--overlay .public-catalog__header-inner,
   .public-card,
   .public-card__cover,
   .public-card .public-card__action,
@@ -928,12 +1027,21 @@
     flex-direction: column;
     align-items: flex-start;
   }
+
+  /* In a column its 280px basis would be a height: an empty band under the academy's name. */
+  .public-catalog__footer-about {
+    flex: none;
+  }
 }
 
 /* A narrow phone: the name takes two lines (at its hyphen when it has one) instead of losing its end. */
 @media (max-width: 440px) {
   .public-catalog__header-inner {
     column-gap: 8px;
+  }
+
+  .public-catalog__header--overlay .public-catalog__header-inner {
+    padding-inline: 12px;
   }
 
   .public-catalog__brand {
@@ -949,5 +1057,11 @@
     line-height: 1.25;
     white-space: normal;
     overflow-wrap: anywhere;
+    /* Both lines stay beside the logo, also when the name's own direction is not the page's. */
+    text-align: left;
+  }
+
+  [dir='rtl'] .public-catalog__name {
+    text-align: right;
   }
 }

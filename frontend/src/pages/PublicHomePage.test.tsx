@@ -1,6 +1,6 @@
 // PORTAL-04 (#208) — the academy's public home page (/home): what a visitor, a learner and staff see of API-205 and
 // API-236, where each action leads, and that every failing section fails alone (closed catalog, error, empty).
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { useLocation } from 'react-router'
 import { afterEach, describe, expect, it } from 'vitest'
 import { ACADEMY_PUBLIC_PATH } from '../api/academy'
@@ -89,7 +89,7 @@ describe('PublicHomePage', () => {
     expect(within(screen.getByTestId(`public-card-${PUBLIC_COURSE_IDS[0]}`)).getByText(pc.card.free)).toBeInTheDocument()
 
     // One h1: the heading of the welcome band; the academy’s name is in the welcome line above it.
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(`${ph.hero.titleStart} ${ph.hero.titleHighlight}`)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(ph.hero.title)
 
     // The header: the name, the main links and the sign-in; never a «register» button. The line that accounts come
     // from the academy is said once, in the welcome band.
@@ -188,9 +188,50 @@ describe('PublicHomePage', () => {
     expect(screen.queryByTestId('home-stats')).not.toBeInTheDocument()
     expect(screen.queryByTestId('home-testimonials')).not.toBeInTheDocument()
     expect(screen.queryByTestId('home-articles')).not.toBeInTheDocument()
-    // The hero's facts fall back to plain words.
-    expect(hero().getByText(ph.hero.indicators.media)).toBeInTheDocument()
     expect(hero().queryByText(ph.stats.programs)).not.toBeInTheDocument()
+  })
+
+  it('puts the academy’s figures in the opening, beside its words', async () => {
+    mockHomeApi(() => jsonResponse(200, makePublicList([makePublicCard()])))
+    renderPage()
+    expect(await hero().findByTestId('home-stats')).toBeInTheDocument()
+    expect(hero().getByText(ph.stats.programs)).toBeInTheDocument()
+  })
+
+  it('tells «من نحن» in three pictures with their words, and the way to the programs only while they can be browsed', async () => {
+    mockHomeApi(() => jsonResponse(200, makePublicList([makePublicCard()])))
+    const open = renderPage()
+    await programs().findByText('أساسيات بايثون')
+    const about = () => within(document.querySelector<HTMLElement>('#about')!)
+    const panels = about().getAllByRole('listitem')
+    expect(panels.map((panel) => within(panel).getByRole('heading', { level: 3 }).textContent)).toEqual([ph.about.panels.content.title, ph.about.panels.class.title, ph.about.panels.followUp.title])
+    expect(panels.map((panel) => panel.querySelector('img')?.getAttribute('data-home-image'))).toEqual(['aboutLearners', 'whyClassroom', 'promoTraining'])
+    fireEvent.click(button(about(), ph.about.action))
+    expect(await path()).toBe('/explore')
+    open.unmount()
+
+    mockHomeApi(() => jsonResponse(404, CATALOG_NOT_PUBLIC), { catalogPublic: false })
+    renderPage()
+    await screen.findByTestId('home-programs-closed')
+    expect(about().queryByText(ph.about.action)).not.toBeInTheDocument()
+  })
+
+  it('lays the header over the opening picture, and gives it its own ground once the page is scrolled', async () => {
+    mockHomeApi(() => jsonResponse(200, makePublicList([makePublicCard()])))
+    renderPage()
+    await programs().findByText('أساسيات بايثون')
+    const bar = document.querySelector('.public-catalog__header')!
+    expect(bar).toHaveClass('public-catalog__header--overlay', 'public-catalog__header--clear')
+    const scrollTo = (y: number) =>
+      act(() => {
+        Object.defineProperty(window, 'scrollY', { configurable: true, value: y })
+        window.dispatchEvent(new Event('scroll'))
+      })
+    scrollTo(400)
+    expect(bar).toHaveClass('public-catalog__header--overlay')
+    expect(bar).not.toHaveClass('public-catalog__header--clear')
+    scrollTo(0)
+    expect(bar).toHaveClass('public-catalog__header--clear')
   })
 
   it('sends a visitor’s search to /explore in the address', async () => {
@@ -524,15 +565,14 @@ describe('PublicHomePage', () => {
 
       await screen.findByText('مرحبًا بك في أكاديمية النور')
       expect(pictures()).toEqual({ ...DEFAULT_PICTURES, heroStudent: HERO_URL, whyClassroom: WHY_URL })
-      // Each in its own band, with the attributes it always had.
+      // Each in its own place; only the opening's is fetched first.
       const heroPicture = document.querySelector('.public-home__hero-figure img')
       expect(heroPicture).toHaveAttribute('src', HERO_URL)
       expect(heroPicture).toHaveAttribute('alt', '')
       expect(heroPicture).toHaveAttribute('fetchpriority', 'high')
-      expect(document.querySelector('.public-home__why-photo img')).toHaveAttribute('src', WHY_URL)
-      expect(document.querySelector('.public-home__why-photo img')).toHaveAttribute('loading', 'lazy')
-      expect(document.querySelector('#about .public-home__photo-frame img')).toHaveAttribute('src', HOME_IMAGES.aboutLearners)
-      expect(document.querySelector('.public-home__photo-frame--promo img')).toHaveAttribute('src', HOME_IMAGES.promoTraining)
+      const panels = [...document.querySelectorAll('#about .public-home__panel img')]
+      expect(panels.map((image) => image.getAttribute('src'))).toEqual([HOME_IMAGES.aboutLearners, WHY_URL, HOME_IMAGES.promoTraining])
+      for (const image of panels) expect(image).toHaveAttribute('loading', 'lazy')
     })
 
     it('shows the four defaults when the academy has none of its own', async () => {
@@ -550,13 +590,6 @@ describe('PublicHomePage', () => {
       expect(pictures()).toEqual(DEFAULT_PICTURES)
     })
 
-    it('shows no drawn laptop in front of the hero picture (removed at the owner’s request)', async () => {
-      mockHomeApi(() => jsonResponse(200, makePublicList([makePublicCard()])), { catalogPublic: true, homepageImages: OWN_PICTURES })
-      renderPage()
-      await screen.findByText('مرحبًا بك في أكاديمية النور')
-      expect(document.querySelector('.public-home__hero-laptop')).toBeNull()
-    })
-
     it('keeps the four frames empty while API-205 loads — no default flashes before the academy’s own picture', async () => {
       let answer!: (response: Response) => void
       const academy = new Promise<Response>((resolve) => {
@@ -568,8 +601,8 @@ describe('PublicHomePage', () => {
       // The programs are already shown; the pictures still wait for API-205, each in its frame.
       await programs().findByText('أساسيات بايثون')
       expect(pictures()).toEqual(Object.fromEntries(HOME_IMAGE_KEYS.map((key) => [key, HOME_IMAGE_PLACEHOLDER])))
-      expect(document.querySelector('.public-home__hero-figure img')).toHaveAttribute('width', '760')
-      expect(document.querySelector('.public-home__hero-figure img')).toHaveAttribute('height', '981')
+      expect(document.querySelector('.public-home__hero-figure img')).toHaveAttribute('width', '1600')
+      expect(document.querySelector('.public-home__hero-figure img')).toHaveAttribute('height', '900')
 
       answer(jsonResponse(200, makePublicAcademy({ name: NAME, catalogPublic: true, homepageImages: OWN_PICTURES })))
       await screen.findByText('مرحبًا بك في أكاديمية النور')

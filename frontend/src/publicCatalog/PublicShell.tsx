@@ -12,11 +12,14 @@
 // academy's name. There is no blog, contact or social link: the server holds none.
 // A page that reads API-205 itself hands its reading in (`academy`), so the
 // header never asks twice. `bleed` lets a page lay out full-width bands of its own
-// (/home); the other pages sit in the centred column. `PublicOnly` keeps a page
-// for visitors: a signed-in user goes (replace) to the signed-in catalog, and a
-// spinner shows while the session is still being restored.
+// (/home); the other pages sit in the centred column. `overlay` (/home again) lays
+// the header over the page's opening picture — light text on no background — until
+// the page is scrolled, when it becomes a white bar floating above the content
+// (TSK-099). `PublicOnly` keeps a page for visitors: a signed-in user goes
+// (replace) to the signed-in catalog, and a spinner shows while the session is
+// still being restored.
 //
-// The header is sticky; from a tablet down the links and the language switch move
+// The header stays in view; from a tablet down the links and the language switch move
 // into a menu behind one button. The colours are CSS custom properties on
 // `.public-catalog` (publicCatalog.css), ready for an academy's own colours once
 // the server offers them; the same colour and the public typefaces reach Ant
@@ -37,6 +40,7 @@ import { useLocalized } from '../i18n/useLocalized'
 import { PublicAcademyNameContext } from './pageTitle'
 import { isLearner, programsPathFor, showsProgramsLink, viewerOf } from './publicViewer'
 import { useBrandName } from './useBrandName'
+import { useScrolled } from './useScrolled'
 import type { PublicViewer } from './publicViewer'
 import './publicFonts.css'
 import './publicCatalog.css'
@@ -48,6 +52,9 @@ const PUBLIC_THEME = {
     fontFamily: "'Public Poppins', 'Public Cairo', 'Segoe UI', Tahoma, 'Noto Sans Arabic', 'Noto Sans', system-ui, sans-serif",
   },
 }
+
+/** How far an `overlay` header lets the page scroll before it turns solid. */
+const OVERLAY_SCROLL = 48
 
 export function PublicOnly({ signedInTo, children }: { signedInTo: string; children: ReactNode }) {
   const { status, user } = useAuth()
@@ -95,11 +102,13 @@ export function PublicShell({
   academy,
   catalogOpen,
   bleed = false,
+  overlay = false,
 }: {
   children: ReactNode
   academy?: PublicAcademyReading
   catalogOpen?: boolean | null
   bleed?: boolean
+  overlay?: boolean
 }) {
   const { t } = useTranslation()
   const { language } = useLocalized()
@@ -114,6 +123,8 @@ export function PublicShell({
   // The year of the footer's notice, taken once per mount.
   const [year] = useState(() => new Date().getFullYear())
   const [menuOpen, setMenuOpen] = useState(false)
+  const scrolled = useScrolled(OVERLAY_SCROLL)
+  const headerClass = !overlay ? '' : scrolled ? ' public-catalog__header--overlay' : ' public-catalog__header--overlay public-catalog__header--clear'
   const viewer = viewerOf(status, user)
   const programs = showsProgramsLink(viewer, catalogOpen ?? isCatalogPublic(reading.academy))
   // A visitor only: `pending` may still turn out to be a signed-in user.
@@ -122,7 +133,7 @@ export function PublicShell({
   return (
     <ConfigProvider theme={PUBLIC_THEME}>
       <div className="public-catalog">
-        <header className="public-catalog__header">
+        <header className={`public-catalog__header${headerClass}`}>
           <div className={offersRegistration ? 'public-catalog__header-inner public-catalog__header-inner--register' : 'public-catalog__header-inner'}>
             <Link to="/home" className="public-catalog__brand" title={name || undefined}>
               {logo ? (

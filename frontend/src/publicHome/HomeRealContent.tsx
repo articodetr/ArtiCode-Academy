@@ -28,7 +28,7 @@ export function HomeTestimonials({ items }: { items: readonly HomeTestimonial[] 
   return (
     <section className="public-home__section public-home__section--soft" aria-labelledby="public-home-testimonials" data-testid="home-testimonials">
       <div className="public-home__container">
-        <div className="public-home__section-head public-home__section-head--center">
+        <div className="public-home__section-head">
           <Typography.Title level={2} id="public-home-testimonials" className="public-home__section-title">
             {t('publicHome.testimonials.title')}
           </Typography.Title>
@@ -55,7 +55,7 @@ export function HomeArticles({ items }: { items: readonly HomeArticle[] }) {
   return (
     <section className="public-home__section" aria-labelledby="public-home-articles" data-testid="home-articles">
       <div className="public-home__container">
-        <div className="public-home__section-head public-home__section-head--center">
+        <div className="public-home__section-head">
           <Typography.Title level={2} id="public-home-articles" className="public-home__section-title">
             {t('publicHome.articles.title')}
           </Typography.Title>
@@ -65,7 +65,7 @@ export function HomeArticles({ items }: { items: readonly HomeArticle[] }) {
             <li key={item.id} className="public-home__article">
               {item.imageUrl ? <img src={item.imageUrl} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" /> : null}
               <div>
-                {item.category ? <span className="public-home__kicker">{item.category}</span> : null}
+                {item.category ? <span className="public-home__article-category">{item.category}</span> : null}
                 <Typography.Title level={3}>{item.title}</Typography.Title>
                 {item.date ? <time dateTime={item.date}>{item.date}</time> : null}
                 <p>{item.summary}</p>

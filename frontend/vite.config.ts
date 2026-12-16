@@ -1,3 +1,4 @@
+import { Agent } from 'node:http'
 import react from '@vitejs/plugin-react'
 import { loadEnv } from 'vite'
 import { defineConfig } from 'vitest/config'
@@ -6,6 +7,7 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig(({ mode }) => {
   // Empty prefix: read every variable so server-only settings never need VITE_.
   const env = loadEnv(mode, process.cwd(), '')
+  const apiTarget = env.API_PROXY_TARGET || 'http://localhost:3000'
 
   return {
     plugins: [react()],
@@ -13,8 +15,11 @@ export default defineConfig(({ mode }) => {
       proxy: {
         // Same-origin /api/* calls are forwarded to the NestJS server in development.
         '/api': {
-          target: env.API_PROXY_TARGET || 'http://localhost:3000',
+          target: apiTarget,
           changeOrigin: true,
+          // Kept-alive connections: without an agent the proxy asks for `Connection: close`, and on Node 26 (Windows)
+          // a picture of a few megabytes then stopped before its last bytes (KI-170). An https target keeps its default.
+          agent: apiTarget.startsWith('http:') ? new Agent({ keepAlive: true }) : undefined,
         },
       },
     },

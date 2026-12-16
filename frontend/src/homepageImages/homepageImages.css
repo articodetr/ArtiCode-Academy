@@ -91,28 +91,13 @@
   background: var(--c-surface);
 }
 
-/* The hero's cut-out person: a checkerboard shows what is transparent, the pale disc of /home what visitors see behind it. */
-.homepage-images__frame--transparent {
-  background-color: #ffffff;
-  background-image: conic-gradient(#eef1f4 25%, transparent 0 50%, #eef1f4 0 75%, transparent 0);
-  background-size: 16px 16px;
-}
-
-.homepage-images__frame--transparent::before {
-  position: absolute;
-  inset: 9% 3% 0;
-  border-radius: 50%;
-  background: radial-gradient(circle at 34% 28%, #e9f6f8 0%, #d7eef2 62%, #cce9ee 100%);
-  opacity: 0.85;
-  content: '';
-}
-
 .homepage-images__image {
   position: absolute;
   inset: 0;
   display: block;
   width: 100%;
   height: 100%;
+  object-fit: cover;
 }
 
 .homepage-images__marker {

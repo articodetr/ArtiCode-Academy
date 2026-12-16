@@ -65,20 +65,17 @@ interface ExifOptions {
   byteOrder?: 'II' | 'MM'
 }
 
-/** A PNG: signature, IHDR (colour type 6 = RGBA by default), an optional eXIf and tRNS, an empty IDAT and IEND. */
+/** A PNG: signature, IHDR (RGBA), an optional eXIf, an empty IDAT and IEND. */
 export function pngBytes({
   width = 760,
   height = 981,
-  colourType = 6,
-  tRNS = false,
   orientation,
   byteOrder,
-}: { width?: number; height?: number; colourType?: number; tRNS?: boolean } & ExifOptions = {}): Uint8Array<ArrayBuffer> {
+}: { width?: number; height?: number } & ExifOptions = {}): Uint8Array<ArrayBuffer> {
   return new Uint8Array([
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
-    ...pngChunk('IHDR', [...u32be(width), ...u32be(height), 8, colourType, 0, 0, 0]),
+    ...pngChunk('IHDR', [...u32be(width), ...u32be(height), 8, 6, 0, 0, 0]),
     ...(orientation === undefined ? [] : pngChunk('eXIf', exifTiff(orientation, byteOrder))),
-    ...(tRNS ? pngChunk('tRNS', [0]) : []),
     ...pngChunk('IDAT', []),
     ...pngChunk('IEND', []),
   ])
@@ -112,14 +109,14 @@ function riff(chunk: string, payload: number[]): Uint8Array<ArrayBuffer> {
   return new Uint8Array([...text('RIFF'), ...u32le(body.length), ...body])
 }
 
-/** A WebP of each kind: lossy `VP8 `, lossless `VP8L` (alpha hint) or extended `VP8X` (alpha flag). */
-export function webpBytes({ kind = 'VP8X', width = 900, height = 560, alpha = false }: { kind?: 'VP8 ' | 'VP8L' | 'VP8X'; width?: number; height?: number; alpha?: boolean } = {}): Uint8Array<ArrayBuffer> {
+/** A WebP of each kind: lossy `VP8 `, lossless `VP8L` or extended `VP8X`. */
+export function webpBytes({ kind = 'VP8X', width = 900, height = 560 }: { kind?: 'VP8 ' | 'VP8L' | 'VP8X'; width?: number; height?: number } = {}): Uint8Array<ArrayBuffer> {
   if (kind === 'VP8 ') return riff('VP8 ', [0x30, 0x01, 0x00, 0x9d, 0x01, 0x2a, ...u16le(width), ...u16le(height)])
   if (kind === 'VP8L') {
-    const bits = ((width - 1) & 0x3fff) | (((height - 1) & 0x3fff) << 14) | ((alpha ? 1 : 0) << 28)
+    const bits = ((width - 1) & 0x3fff) | (((height - 1) & 0x3fff) << 14)
     return riff('VP8L', [0x2f, ...u32le(bits >>> 0)])
   }
-  return riff('VP8X', [alpha ? 0x10 : 0, 0, 0, 0, ...u24le(width - 1), ...u24le(height - 1)])
+  return riff('VP8X', [0, 0, 0, 0, ...u24le(width - 1), ...u24le(height - 1)])
 }
 
 export const SVG_BYTES = new Uint8Array(text('<svg xmlns="http://www.w3.org/2000/svg" width="760" height="981"></svg>'))

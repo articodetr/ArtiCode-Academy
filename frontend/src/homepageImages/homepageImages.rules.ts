@@ -30,8 +30,6 @@ export interface PictureInfo {
   contentType: HomepageImageContentType
   width: number
   height: number
-  /** True when the picture can hold transparent pixels (a PNG with an alpha channel or tRNS, a WebP with alpha). */
-  alpha: boolean
 }
 
 /** Why a chosen file is refused before any request (`unreadable`: the browser could not read it). */
@@ -43,7 +41,7 @@ export type PictureRefusal =
   | { reason: 'corrupt' }
   | { reason: 'dimensions'; width: number; height: number }
 
-export type PictureWarning = 'small' | 'cropped' | 'smaller' | 'jpegNoTransparency' | 'opaqueBackground'
+export type PictureWarning = 'small' | 'cropped'
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
 
@@ -74,7 +72,7 @@ export function detectPictureType(bytes: Uint8Array): HomepageImageContentType |
   return null
 }
 
-type Measured = { width: number; height: number; alpha: boolean; orientation?: number | null } | null
+type Measured = { width: number; height: number; orientation?: number | null } | null
 
 const EXIF_ORIENTATION_TAG = 0x0112
 const TIFF_SHORT = 3
@@ -108,13 +106,10 @@ export function readExifOrientation(tiff: Uint8Array): number | null {
 }
 
 function measurePng(bytes: Uint8Array): Measured {
-  // The first chunk is IHDR (13 bytes): width, height, bit depth, colour type.
+  // The first chunk is IHDR (13 bytes), which begins with the width and the height.
   if (bytes.length < 33 || u32be(bytes, 8) !== 13 || ascii(bytes, 12, 4) !== 'IHDR') return null
   const width = u32be(bytes, 16)
   const height = u32be(bytes, 20)
-  const colourType = bytes[25]!
-  // Grey + alpha (4) and RGBA (6) carry an alpha channel; any other type may still mark a colour transparent (tRNS).
-  let alpha = colourType === 4 || colourType === 6
   // The first eXIf before the image data lends its orientation (as on the server).
   let orientation: number | null = null
   let offset = 8
@@ -122,11 +117,10 @@ function measurePng(bytes: Uint8Array): Measured {
     const length = u32be(bytes, offset)
     const type = ascii(bytes, offset + 4, 4)
     if (type === 'IDAT' || type === 'IEND') break
-    if (type === 'tRNS') alpha = true
     if (type === 'eXIf' && orientation === null) orientation = readExifOrientation(bytes.subarray(offset + 8, Math.min(bytes.length, offset + 8 + length)))
     offset += 12 + length
   }
-  return { width, height, alpha, orientation }
+  return { width, height, orientation }
 }
 
 /**
@@ -136,7 +130,7 @@ function measurePng(bytes: Uint8Array): Measured {
 function measureJpeg(bytes: Uint8Array): Measured {
   let frame: { width: number; height: number } | null = null
   let orientation: number | null = null
-  const found = () => (frame ? { ...frame, alpha: false, orientation } : null)
+  const found = () => (frame ? { ...frame, orientation } : null)
   let offset = 2
   while (offset < bytes.length) {
     if (bytes[offset] !== 0xff) return null
@@ -169,18 +163,18 @@ function measureWebp(bytes: Uint8Array): Measured {
   if (chunk === 'VP8 ') {
     // A lossy frame: its key-frame start code, then the 14-bit width and height.
     if (bytes.length < 30 || !startsWith(bytes, [0x9d, 0x01, 0x2a], 23)) return null
-    return { width: u16le(bytes, 26) & 0x3fff, height: u16le(bytes, 28) & 0x3fff, alpha: false }
+    return { width: u16le(bytes, 26) & 0x3fff, height: u16le(bytes, 28) & 0x3fff }
   }
   if (chunk === 'VP8L') {
-    // A lossless frame: its signature, then width-1 and height-1 (14 bits each) and the alpha hint.
+    // A lossless frame: its signature, then width-1 and height-1 (14 bits each).
     if (bytes.length < 25 || bytes[20] !== 0x2f) return null
     const bits = u32le(bytes, 21)
-    return { width: (bits & 0x3fff) + 1, height: ((bits >>> 14) & 0x3fff) + 1, alpha: ((bits >>> 28) & 1) === 1 }
+    return { width: (bits & 0x3fff) + 1, height: ((bits >>> 14) & 0x3fff) + 1 }
   }
   if (chunk === 'VP8X') {
-    // The extended header: its flags (alpha = 0x10), then the canvas width-1 and height-1 (24 bits each).
+    // The extended header: its flags, then the canvas width-1 and height-1 (24 bits each).
     if (bytes.length < 30) return null
-    return { width: u24le(bytes, 24) + 1, height: u24le(bytes, 27) + 1, alpha: (bytes[20]! & 0x10) !== 0 }
+    return { width: u24le(bytes, 24) + 1, height: u24le(bytes, 27) + 1 }
   }
   return null
 }
@@ -206,7 +200,7 @@ export function inspectPicture(bytes: Uint8Array): { info: PictureInfo } | { ref
   if (width < PICTURE_MIN_SIDE || height < PICTURE_MIN_SIDE || width > PICTURE_MAX_SIDE || height > PICTURE_MAX_SIDE || width * height > PICTURE_MAX_PIXELS) {
     return { refusal: { reason: 'dimensions', width, height } }
   }
-  return { info: { contentType, width, height, alpha: measured.alpha } }
+  return { info: { contentType, width, height } }
 }
 
 /** How much wider (> 1) or narrower (< 1) than its frame the picture is. */
@@ -221,33 +215,15 @@ export function shapeDiffers(slot: Pick<HomeImageSlot, 'width' | 'height'>, info
 }
 
 /**
- * The warnings of a chosen picture against the frame of its place, in the order they
- * are shown: smaller than the recommended size; a shape other than the frame's (a
- * `cover` frame hides the edges, a `contain` frame shows the picture smaller); and for
- * the hero (a cut-out person on a transparent background) a JPEG, or a picture that
- * cannot hold a transparent pixel. The check of an opaque background by its corners
- * (a canvas, in the browser only) adds `opaqueBackground` later — withOpaqueCorners().
+ * The warnings of a chosen picture against the frame of its place, in the order they are
+ * shown: smaller than the recommended size, then a shape other than the frame's — the
+ * picture fills its frame on /home, so its edges are cut off.
  */
 export function pictureWarnings(slot: HomeImageSlot, info: PictureInfo): PictureWarning[] {
   const warnings: PictureWarning[] = []
   if (info.width < slot.width || info.height < slot.height) warnings.push('small')
-  if (shapeDiffers(slot, info)) warnings.push(slot.fit === 'cover' ? 'cropped' : 'smaller')
-  if (slot.transparent) {
-    if (info.contentType === 'image/jpeg') warnings.push('jpegNoTransparency')
-    else if (!info.alpha) warnings.push('opaqueBackground')
-  }
+  if (shapeDiffers(slot, info)) warnings.push('cropped')
   return warnings
-}
-
-/** The warnings once the corners of the picture were found fully opaque (each warning once). */
-export function withOpaqueCorners(warnings: readonly PictureWarning[]): PictureWarning[] {
-  return warnings.includes('opaqueBackground') || warnings.includes('jpegNoTransparency') ? [...warnings] : [...warnings, 'opaqueBackground']
-}
-
-/** True when the four corner pixels (RGBA, in the order the canvas reads them) are all fully opaque. */
-export function cornersOpaque(rgba: ArrayLike<number>): boolean {
-  if (rgba.length < 16) return false
-  return [3, 7, 11, 15].every((index) => rgba[index] === 255)
 }
 
 /** The short name of a type for the screen. */
