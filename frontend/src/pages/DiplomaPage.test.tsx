@@ -67,4 +67,16 @@ describe('the office’s diploma pages (TSK-098)', () => {
     // The page re-reads the diploma after the write and stays on the students tab (the tab lives in ?tab=).
     expect(await screen.findByText(ar.diplomas.students.status.cancelled)).toBeInTheDocument()
   })
+
+  it('says where students are added while no batch takes them — «إضافة طالب» stays off (CH-0458)', async () => {
+    mockFetch((url) => {
+      if (url.startsWith('/api/diploma-enrollments')) return jsonResponse(200, { items: [] })
+      if (!url.startsWith('/api/diplomas/')) return jsonResponse(200, { items: [], nextCursor: null })
+      return jsonResponse(200, makeDiplomaDetail({ status: 'published', allowedActions: ['unpublish'], batchCount: 1, batches: [{ ...batch, status: 'planned', diplomaId: DIPLOMA_ID, capacity: 20, allowedActions: ['open'], pending: 0, enrolled: 0, classes: [] }] }))
+    })
+    renderWithProviders(<DiplomaPage />, { auth: office, route: `/diplomas/${DIPLOMA_ID}`, path: '/diplomas/:diplomaId' })
+    fireEvent.click(await screen.findByText(ar.diplomas.tabs.students))
+    expect(await screen.findByTestId('diploma-add-hint')).toHaveTextContent(ar.diplomas.students.addHint)
+    expect(screen.getByText(ar.diplomas.students.add).closest('button')).toBeDisabled()
+  })
 })

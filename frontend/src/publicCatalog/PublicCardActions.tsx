@@ -12,7 +12,8 @@ export function CardArrow() {
   return language === 'ar' ? <ArrowLeftOutlined aria-hidden="true" /> : <ArrowRightOutlined aria-hidden="true" />
 }
 
-export function PublicCardActions({ href }: { href: string | null }) {
+/** `label`: the action's words — «عرض الدورة» by default, «عرض الدبلوم» on a diploma card (CH-0458). */
+export function PublicCardActions({ href, label }: { href: string | null; label?: string }) {
   const { t } = useTranslation()
   // A card without a page of its own is a plain preview.
   if (href === null) return null
@@ -20,7 +21,7 @@ export function PublicCardActions({ href }: { href: string | null }) {
   return (
     <div className="public-card__foot">
       <Link to={href} className="public-card__action" tabIndex={-1} aria-hidden="true">
-        {t('publicCatalog.card.viewCourse')}
+        {label ?? t('publicCatalog.card.viewCourse')}
         <CardArrow />
       </Link>
     </div>

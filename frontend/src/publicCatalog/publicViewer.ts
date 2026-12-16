@@ -50,3 +50,18 @@ export function showsProgramsLink(viewer: PublicViewer, catalogPublic: boolean):
   if (viewer === 'staff' || viewer === 'pending') return false
   return catalogPublic
 }
+
+/** Where «كل الدبلومات» leads (CH-0458): the visitors' page, the learners' catalog, or the office's diplomas. */
+export function diplomasPathFor(viewer: PublicViewer): string {
+  if (viewer === 'learner') return '/catalog/diplomas'
+  if (viewer === 'staff') return '/diplomas'
+  return '/explore/diplomas'
+}
+
+/** Where a diploma card leads (CH-0458): its page for a visitor, a learner (who joins there) or the office. */
+export function diplomaPathFor(viewer: PublicViewer, diplomaId: string): string {
+  const id = encodeURIComponent(diplomaId)
+  if (viewer === 'learner') return `/catalog/diplomas/${id}`
+  if (viewer === 'staff') return `/diplomas/${id}`
+  return `/explore/diplomas/${id}`
+}

@@ -79,6 +79,10 @@ export function DiplomaStudentsPanel({ diploma, editable, onChanged }: Props) {
         </Space>
       }
     >
+      {/* CH-0458: «إضافة طالب» is off until a batch takes students — say where that is done. */}
+      {editable && enrollmentBatches.length === 0 ? (
+        <Alert type="info" showIcon title={t('diplomas.students.addHint')} style={{ marginBottom: 12 }} data-testid="diploma-add-hint" />
+      ) : null}
       {error ? <Alert type="error" showIcon title={error} closable onClose={() => setError(null)} style={{ marginBottom: 12 }} /> : null}
       {list.error ? <Alert type="error" showIcon title={t(diplomaFailureKey(list.error))} style={{ marginBottom: 12 }} /> : null}
       <Table<DiplomaEnrollment>

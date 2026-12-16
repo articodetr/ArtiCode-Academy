@@ -7,10 +7,13 @@ import { authError } from '../auth/auth.errors.js';
 import type { AuthPrincipal, RequestContext } from '../auth/principal.js';
 import { reserveNumbers } from '../finance/numbering.js';
 import { Prisma } from '../generated/prisma/client.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
+import type { NotificationBatch } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { text } from '../school/school.read.js';
 import { assertEligibleTeacher, lockClasses, stopClasses } from '../school/school.sync.js';
 import { calendarDateToDate } from '../users/users.validation.js';
+import { DiplomaProgressService } from './diploma-progress.service.js';
 import { DIPLOMA_AUDIT_ACTIONS, DIPLOMA_ENTITY_TYPES } from './diplomas.audit.js';
 import type {
   BatchDto,
@@ -55,11 +58,40 @@ function formatCode(prefix: string, value: number): string {
   return `${prefix}-${String(value).padStart(5, '0')}`;
 }
 
+/**
+ * D-R239 — the batch classes somebody studied in: an enrollment of any state, a lesson, an assignment, an exam, a
+ * certificate, a fee plan or a recitation. Such a class keeps its course in the diploma; any other class holds at most
+ * its teacher and weekly slots and is deleted with the course.
+ */
+export async function usedClassIds(tx: Tx, classIds: readonly string[]): Promise<Set<string>> {
+  if (classIds.length === 0) return new Set();
+  const where = { classId: { in: [...classIds] } };
+  const found = await Promise.all([
+    tx.enrollment.findMany({ where, select: { classId: true }, distinct: ['classId'] }),
+    tx.lesson.findMany({ where, select: { classId: true }, distinct: ['classId'] }),
+    tx.assignment.findMany({ where, select: { classId: true }, distinct: ['classId'] }),
+    tx.exam.findMany({ where, select: { classId: true }, distinct: ['classId'] }),
+    tx.certificate.findMany({ where, select: { classId: true }, distinct: ['classId'] }),
+    tx.feePlan.findMany({ where, select: { classId: true }, distinct: ['classId'] }),
+    tx.lessonRecitation.findMany({ where, select: { classId: true }, distinct: ['classId'] }),
+  ]);
+  return new Set(found.flat().map((row) => row.classId).filter((classId): classId is string => classId !== null));
+}
+
+/** The next free `<batch code>-<n>` (a class code is unique and a removed course may have freed a lower number). */
+async function freeClassCode(tx: Tx, batchCode: string): Promise<string> {
+  const taken = await tx.class.findMany({ where: { code: { startsWith: `${batchCode}-` } }, select: { code: true } });
+  const numbers = taken.map((row) => Number(row.code.slice(batchCode.length + 1))).filter((value) => Number.isInteger(value));
+  return `${batchCode}-${(numbers.length > 0 ? Math.max(...numbers) : 0) + 1}`;
+}
+
 @Injectable()
 export class DiplomasService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly progress: DiplomaProgressService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   // -------------------------------------------------------------------------
@@ -146,10 +178,18 @@ export class DiplomasService {
     return this.detail(this.prisma.db, id, caller);
   }
 
-  /** API-388 — the whole ordered list of published courses; a course a batch used never leaves (D-R237). */
+  /**
+   * API-388 — the whole ordered list of published courses. D-R237 as refined by D-R239: a course leaves the diploma
+   * unless one of its batch classes was studied (`usedClassIds()`) — its unused batch classes go with it; an added
+   * course gets a class in every batch still going (planned, open, running — the batch's state and dates), and while a
+   * batch is open or running it needs a published lesson, as opening one does. The active students of the open and
+   * running batches then move on (`advance()`: the new course's class when it is due, the certificate when nothing is
+   * left). Lock order: the diploma row, the batch rows, the classes, the diploma enrollment rows.
+   */
   async replaceCourses(id: string, input: ReplaceDiplomaCoursesDto, caller: AuthPrincipal, ctx: RequestContext): Promise<DiplomaDetailDto> {
     const duplicates = duplicatesOf(input.courseIds);
     if (duplicates.length > 0) throw diplomaError.coursesInvalid(duplicates);
+    const notices: NotificationBatch[] = [];
     await this.prisma.db.$transaction(async (tx) => {
       const current = await this.lockDiploma(tx, id);
       const before = current.courses.map((link) => link.courseId);
@@ -157,8 +197,10 @@ export class DiplomasService {
       const added = input.courseIds.filter((courseId) => !before.includes(courseId));
       if (removed.length === 0 && added.length === 0 && before.every((courseId, at) => input.courseIds[at] === courseId)) return;
       if (input.courseIds.length === 0 && current.status === 'published') throw diplomaError.diplomaWithoutCourses();
+      const live = await this.lockLiveBatches(tx, id);
+      let addedCourses: { id: string; code: string; name: Prisma.JsonValue }[] = [];
       if (added.length > 0) {
-        const courses = await tx.course.findMany({ where: { id: { in: added } }, select: { id: true, status: true } });
+        const courses = await tx.course.findMany({ where: { id: { in: added } }, select: { id: true, status: true, code: true, name: true } });
         const found = new Set(courses.map((course) => course.id));
         const missing = added.filter((courseId) => !found.has(courseId));
         if (missing.length > 0) throw diplomaError.courseNotFound(missing);
@@ -167,10 +209,28 @@ export class DiplomasService {
         // A school subject's hidden course is not a catalog course.
         const school = await tx.sectionSubject.findMany({ where: { courseId: { in: added } }, select: { courseId: true } });
         if (school.length > 0) throw diplomaError.courseNotFound(school.map((row) => row.courseId));
+        // A batch that takes or teaches students studies every course at once: the added one needs a lesson too.
+        if (live.some((batch) => batch.status === 'open' || batch.status === 'running')) {
+          const withLessons = await tx.courseSyllabusItem.groupBy({ by: ['courseId'], where: { courseId: { in: added }, isPublished: true }, _count: { _all: true } });
+          const ready = new Set(withLessons.map((row) => row.courseId));
+          const bare = added.filter((courseId) => !ready.has(courseId));
+          if (bare.length > 0) throw diplomaError.courseWithoutLessons(bare);
+        }
+        addedCourses = courses;
       }
+      let removedClasses = 0;
       if (removed.length > 0) {
-        const used = await tx.diplomaBatchClass.findMany({ where: { diplomaId: id, courseId: { in: removed } }, select: { courseId: true }, distinct: ['courseId'] });
-        if (used.length > 0) throw diplomaError.courseInUse(used.map((row) => row.courseId));
+        const links = await tx.diplomaBatchClass.findMany({ where: { diplomaId: id, courseId: { in: removed } }, select: { courseId: true, classId: true } });
+        const classIds = links.map((link) => link.classId);
+        await lockClasses(tx, classIds);
+        const used = await usedClassIds(tx, classIds);
+        if (used.size > 0) throw diplomaError.courseInUse([...new Set(links.filter((link) => used.has(link.classId)).map((link) => link.courseId))]);
+        if (classIds.length > 0) {
+          await tx.diplomaBatchClass.deleteMany({ where: { classId: { in: classIds } } });
+          // An unused class holds at most its teacher and weekly slots (Cascade).
+          await tx.class.deleteMany({ where: { id: { in: classIds } } });
+          removedClasses = classIds.length;
+        }
         await tx.diplomaCourse.deleteMany({ where: { diplomaId: id, courseId: { in: removed } } });
       }
       // Positions are a deferred unique (ADR-046): the rows may share a place until the commit.
@@ -178,9 +238,51 @@ export class DiplomasService {
         if (added.includes(courseId)) await tx.diplomaCourse.create({ data: { diplomaId: id, courseId, position: at + 1 } });
         else await tx.diplomaCourse.update({ where: { diplomaId_courseId: { diplomaId: id, courseId } }, data: { position: at + 1 } });
       }
+      let addedClasses = 0;
+      if (addedCourses.length > 0 && live.length > 0) {
+        const diplomaName = text(current.name, current.code);
+        for (const batch of live) {
+          for (const course of addedCourses) {
+            const courseName = text(course.name, course.code);
+            const klass = await tx.class.create({
+              data: {
+                courseId: course.id,
+                code: await freeClassCode(tx, batch.code),
+                name: { ar: `${courseName.ar} — ${diplomaName.ar} — ${batch.name}` },
+                capacity: batch.capacity ?? DIPLOMA_CLASS_CAPACITY,
+                status: batch.status,
+                startsOn: batch.startsOn,
+                selfEnrollment: false,
+                createdById: caller.id,
+              },
+              select: { id: true },
+            });
+            await tx.diplomaBatchClass.create({ data: { batchId: batch.id, diplomaId: id, courseId: course.id, classId: klass.id } });
+            addedClasses += 1;
+          }
+        }
+      }
       await tx.diploma.update({ where: { id }, data: { updatedAt: new Date() }, select: { id: true } });
-      await this.record(tx, DIPLOMA_AUDIT_ACTIONS.coursesChanged, DIPLOMA_ENTITY_TYPES.diploma, id, { added, removed, courseIds: input.courseIds }, caller, ctx);
-    });
+      await this.record(
+        tx,
+        DIPLOMA_AUDIT_ACTIONS.coursesChanged,
+        DIPLOMA_ENTITY_TYPES.diploma,
+        id,
+        { added, removed, courseIds: input.courseIds, ...(removedClasses > 0 ? { removedClasses } : {}), ...(addedClasses > 0 ? { addedClasses } : {}) },
+        caller,
+        ctx,
+      );
+      // The students of the batches that teach move on to what the new list makes due (the record above comes first).
+      const teaching = live.filter((batch) => batch.status === 'open' || batch.status === 'running').map((batch) => batch.id);
+      if (teaching.length > 0) {
+        const active = await tx.diplomaEnrollment.findMany({ where: { batchId: { in: teaching }, status: 'active' }, orderBy: { id: 'asc' }, select: { id: true } });
+        for (const enrollment of active) {
+          await tx.$queryRaw`SELECT id FROM diploma_enrollments WHERE id = ${enrollment.id}::uuid FOR NO KEY UPDATE`;
+          notices.push(...(await this.progress.advance(tx, enrollment.id, caller.id)));
+        }
+      }
+    }, BATCH_TX);
+    for (const batch of notices) this.notifications.dispatch(batch);
     return this.detail(this.prisma.db, id, caller);
   }
 
@@ -410,6 +512,18 @@ export class DiplomasService {
         enrollmentFeePlanId: true,
         courses: { orderBy: { position: 'asc' }, select: { courseId: true, position: true, course: { select: { code: true, name: true } } } },
       },
+    });
+  }
+
+  /** The batches still going (planned, open, running), locked in id order after their diploma's row. */
+  private async lockLiveBatches(tx: Tx, diplomaId: string) {
+    const live = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM diploma_batches WHERE diploma_id = ${diplomaId}::uuid AND status IN ('planned', 'open', 'running') ORDER BY id FOR NO KEY UPDATE`;
+    if (live.length === 0) return [];
+    return tx.diplomaBatch.findMany({
+      where: { id: { in: live.map((row) => row.id) } },
+      orderBy: { id: 'asc' },
+      select: { id: true, code: true, name: true, startsOn: true, capacity: true, status: true },
     });
   }
 
