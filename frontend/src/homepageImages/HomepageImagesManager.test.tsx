@@ -99,8 +99,7 @@ describe('HomepageImagesManager — Settings → «صور الصفحة الرئ�
     expect(within(hero).getByText(/^آخر تغيير: /)).toBeInTheDocument()
     expect(pictureOf('heroStudent')).toBe('/api/academy/media/0123456789abcdef0123456789abcdef.png')
     expect(buttonIn(hero, T.actions.reset)).toBeEnabled()
-    expect(within(hero).getByText(fill(T.recommended.transparent, { size: dims(760, 981) }))).toBeInTheDocument()
-    expect(hero.querySelector('[data-testid="homepage-image-frame"]')).toHaveClass('homepage-images__frame--transparent')
+    expect(within(hero).getByText(fill(T.recommended.photo, { size: dims(1600, 900) }))).toBeInTheDocument()
 
     // The others show their built-in picture, «افتراضية», and nothing to restore.
     for (const key of ['aboutLearners', 'promoTraining', 'whyClassroom'] as const) {
@@ -111,7 +110,6 @@ describe('HomepageImagesManager — Settings → «صور الصفحة الرئ�
       expect(buttonIn(place, T.actions.reset)).toBeDisabled()
       const slot = HOME_IMAGE_SLOTS[key]
       expect(within(place).getByText(fill(T.recommended.photo, { size: dims(slot.width, slot.height) }))).toBeInTheDocument()
-      expect(place.querySelector('[data-testid="homepage-image-frame"]')).toHaveAttribute('data-fit', 'cover')
     }
     expect(screen.getAllByText(fill(T.recommended.maxSize, { size: '5 ميغابايت' }))).toHaveLength(4)
 
@@ -143,10 +141,10 @@ describe('HomepageImagesManager — Settings → «صور الصفحة الرئ�
     expect(within(hero).getByText(T.status.default)).toBeInTheDocument()
     expect(within(hero).getByText(fill(T.pending.details, { type: 'PNG', size: dims(400, 300), bytes: '1 كيلوبايت' }))).toBeInTheDocument()
     expect(within(hero).getByText(T.pending.hint)).toBeInTheDocument()
-    // Warnings never block: smaller than recommended, another shape in the contain frame.
+    // Warnings never block: smaller than recommended, and another shape than the frame's.
     expect(within(hero).getByText(T.warnings.title)).toBeInTheDocument()
-    expect(within(hero).getByText(fill(T.warnings.small, { size: dims(760, 981) }))).toBeInTheDocument()
-    expect(within(hero).getByText(T.warnings.smaller)).toBeInTheDocument()
+    expect(within(hero).getByText(fill(T.warnings.small, { size: dims(1600, 900) }))).toBeInTheDocument()
+    expect(within(hero).getByText(T.warnings.cropped)).toBeInTheDocument()
     expect(writesOf(calls)).toEqual([])
     // Nothing to restore while a choice is pending (the place is on its default anyway).
     expect(buttonIn(hero, T.actions.reset)).toBeDisabled()
@@ -174,7 +172,7 @@ describe('HomepageImagesManager — Settings → «صور الصفحة الرئ�
     renderManager()
     await screen.findByTestId('homepage-image-aboutLearners')
 
-    const bytes = jpegBytes({ width: 1920, height: 1360 })
+    const bytes = jpegBytes({ width: 1920, height: 1024 })
     choose('aboutLearners', pictureFile(bytes, 'class.jpg', 'image/jpeg'))
     await chosen('aboutLearners')
     expect(pictureOf('aboutLearners')).toBe(dataUrlOf(bytes, 'image/jpeg'))
@@ -270,7 +268,7 @@ describe('HomepageImagesManager — Settings → «صور الصفحة الرئ�
     mockImagesApi(makeHomepageImages(), () => new Response(null, { status: 413 }))
     renderManager()
     await screen.findByTestId('homepage-image-promoTraining')
-    choose('promoTraining', pictureFile(pngBytes({ width: 900, height: 560, colourType: 2 }), 'promo.png', 'image/png'))
+    choose('promoTraining', pictureFile(pngBytes({ width: 900, height: 560 }), 'promo.png', 'image/png'))
     await chosen('promoTraining')
     fireEvent.click(buttonIn(card('promoTraining'), T.actions.save))
     expect(await within(card('promoTraining')).findByText(fill(T.errors.image_too_large, { max: '5 ميغابايت' }))).toBeInTheDocument()
@@ -302,7 +300,7 @@ describe('HomepageImagesManager — Settings → «صور الصفحة الرئ�
     const { calls } = mockImagesApi(makeHomepageImages(), () => new Promise<Response>((resolve) => (answer = () => resolve(jsonResponse(200, makeHomepageImages({ heroStudent: customImage('heroStudent') }))))))
     renderManager()
     await screen.findByTestId('homepage-image-heroStudent')
-    choose('heroStudent', pictureFile(webpBytes({ kind: 'VP8L', width: 760, height: 981, alpha: true }), 'hero.webp', 'image/webp'))
+    choose('heroStudent', pictureFile(webpBytes({ kind: 'VP8L', width: 1600, height: 900 }), 'hero.webp', 'image/webp'))
     choose('aboutLearners', pictureFile(jpegBytes(), 'about.jpg', 'image/jpeg'))
     await chosen('heroStudent')
     await chosen('aboutLearners')
@@ -319,20 +317,19 @@ describe('HomepageImagesManager — Settings → «صور الصفحة الرئ�
     expect(writesOf(calls)).toHaveLength(1)
   })
 
-  it('warns the hero about a JPEG, measures a turned photo as the browser shows it, and previews it larger in the frame of its place', async () => {
+  it('takes a JPEG for the hero, measures a turned photo as the browser shows it, and previews it larger in the frame of its place', async () => {
     mockImagesApi(makeHomepageImages())
     renderManager()
     await screen.findByTestId('homepage-image-heroStudent')
 
-    // Stored 981 × 760 with EXIF orientation 6 (big-endian): the browser shows it upright, 760 × 981 — the hero's shape.
-    const bytes = jpegBytes({ width: 981, height: 760, orientation: 6, byteOrder: 'MM' })
+    // Stored 900 × 1600 with EXIF orientation 6 (big-endian): the browser shows it turned, 1600 × 900 — the hero's shape.
+    const bytes = jpegBytes({ width: 900, height: 1600, orientation: 6, byteOrder: 'MM' })
     choose('heroStudent', pictureFile(bytes, 'hero.jpg', 'image/jpeg'))
     await chosen('heroStudent')
     const hero = card('heroStudent')
-    expect(within(hero).getByText(fill(T.pending.details, { type: 'JPEG', size: dims(760, 981), bytes: '1 كيلوبايت' }))).toBeInTheDocument()
-    expect(within(hero).getByText(T.warnings.jpegNoTransparency)).toBeInTheDocument()
-    // Upright it has the frame's size and shape: the JPEG warning is the only one.
-    expect(Array.from(hero.querySelectorAll('.homepage-images__warnings li')).map((item) => item.textContent)).toEqual([T.warnings.jpegNoTransparency])
+    expect(within(hero).getByText(fill(T.pending.details, { type: 'JPEG', size: dims(1600, 900), bytes: '1 كيلوبايت' }))).toBeInTheDocument()
+    // Turned it has the frame's size and shape: nothing to warn about.
+    expect(hero.querySelector('.homepage-images__warnings')).toBeNull()
 
     fireEvent.click(buttonIn(card('heroStudent'), T.actions.preview))
     const dialog = (await screen.findByText(fill(T.preview.title, { section: T.sections.heroStudent }))).closest('[role="dialog"]') as HTMLElement

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { HOME_IMAGE_SLOTS } from '../publicHome/homeImageSlots'
 import {
-  cornersOpaque,
   detectPictureType,
   dimensionsText,
   fileSizeParts,
@@ -13,7 +12,6 @@ import {
   readExifOrientation,
   shapeDiffers,
   sizeRefusal,
-  withOpaqueCorners,
 } from './homepageImages.rules'
 import type { PictureInfo } from './homepageImages.rules'
 import { EXE_BYTES, exifTiff, GIF_BYTES, jpegBytes, PDF_BYTES, pngBytes, SVG_BYTES, webpBytes } from './homepageImages.testData'
@@ -42,25 +40,20 @@ describe('detectPictureType — the type from the first bytes, never from the na
 })
 
 describe('inspectPicture — the size from the headers, and why a file is refused', () => {
-  it('reads the size and the transparency of a PNG (alpha channel or tRNS)', () => {
-    expect(inspectPicture(pngBytes({ width: 1520, height: 1962 }))).toEqual({ info: { contentType: 'image/png', width: 1520, height: 1962, alpha: true } })
-    expect(inspectPicture(pngBytes({ colourType: 4 }))).toMatchObject({ info: { alpha: true } })
-    expect(inspectPicture(pngBytes({ colourType: 2 }))).toMatchObject({ info: { alpha: false } })
-    expect(inspectPicture(pngBytes({ colourType: 3, tRNS: true }))).toMatchObject({ info: { alpha: true } })
-    expect(inspectPicture(pngBytes({ colourType: 3 }))).toMatchObject({ info: { alpha: false } })
+  it('reads the size of a PNG from its IHDR', () => {
+    expect(inspectPicture(pngBytes({ width: 1920, height: 1080 }))).toEqual({ info: { contentType: 'image/png', width: 1920, height: 1080 } })
   })
 
   it('reads the size of a JPEG from its frame header, after an EXIF segment and for a progressive one', () => {
-    expect(inspectPicture(jpegBytes({ width: 1920, height: 1080 }))).toEqual({ info: { contentType: 'image/jpeg', width: 1920, height: 1080, alpha: false } })
+    expect(inspectPicture(jpegBytes({ width: 1920, height: 1080 }))).toEqual({ info: { contentType: 'image/jpeg', width: 1920, height: 1080 } })
     expect(inspectPicture(jpegBytes({ width: 1000, height: 700, exif: true }))).toMatchObject({ info: { width: 1000, height: 700 } })
     expect(inspectPicture(jpegBytes({ width: 800, height: 760, progressive: true }))).toMatchObject({ info: { width: 800, height: 760 } })
   })
 
-  it('reads the size and the alpha of the three WebP kinds', () => {
-    expect(inspectPicture(webpBytes({ kind: 'VP8 ', width: 900, height: 560 }))).toEqual({ info: { contentType: 'image/webp', width: 900, height: 560, alpha: false } })
-    expect(inspectPicture(webpBytes({ kind: 'VP8L', width: 760, height: 981, alpha: true }))).toEqual({ info: { contentType: 'image/webp', width: 760, height: 981, alpha: true } })
-    expect(inspectPicture(webpBytes({ kind: 'VP8L', width: 760, height: 981 }))).toMatchObject({ info: { alpha: false } })
-    expect(inspectPicture(webpBytes({ kind: 'VP8X', width: 4000, height: 3000, alpha: true }))).toEqual({ info: { contentType: 'image/webp', width: 4000, height: 3000, alpha: true } })
+  it('reads the size of the three WebP kinds', () => {
+    expect(inspectPicture(webpBytes({ kind: 'VP8 ', width: 900, height: 560 }))).toEqual({ info: { contentType: 'image/webp', width: 900, height: 560 } })
+    expect(inspectPicture(webpBytes({ kind: 'VP8L', width: 760, height: 981 }))).toEqual({ info: { contentType: 'image/webp', width: 760, height: 981 } })
+    expect(inspectPicture(webpBytes({ kind: 'VP8X', width: 4000, height: 3000 }))).toEqual({ info: { contentType: 'image/webp', width: 4000, height: 3000 } })
   })
 
   it('refuses an empty file, another type and a picture whose header cannot be read', () => {
@@ -102,7 +95,7 @@ describe('EXIF orientation — a turned photo is measured as the browser shows i
 
   it('swaps the width and height of a JPEG (APP1 Exif) turned a quarter (5..8), in either byte order', () => {
     for (const orientation of [5, 6, 7, 8]) {
-      expect(inspectPicture(jpegBytes({ width: 1000, height: 700, orientation, byteOrder: 'II' }))).toEqual({ info: { contentType: 'image/jpeg', width: 700, height: 1000, alpha: false } })
+      expect(inspectPicture(jpegBytes({ width: 1000, height: 700, orientation, byteOrder: 'II' }))).toEqual({ info: { contentType: 'image/jpeg', width: 700, height: 1000 } })
       expect(inspectPicture(jpegBytes({ width: 1000, height: 700, orientation, byteOrder: 'MM' }))).toMatchObject({ info: { width: 700, height: 1000 } })
     }
     // As stored (1), mirrored (2), upside down (3, 4): the same width and height.
@@ -111,19 +104,19 @@ describe('EXIF orientation — a turned photo is measured as the browser shows i
     expect(inspectPicture(jpegBytes({ width: 1000, height: 700, exif: true }))).toMatchObject({ info: { width: 1000, height: 700 } })
   })
 
-  it('swaps the width and height of a PNG (eXIf) turned a quarter, in either byte order, and keeps its transparency', () => {
-    expect(inspectPicture(pngBytes({ width: 981, height: 760, orientation: 6, byteOrder: 'II' }))).toEqual({ info: { contentType: 'image/png', width: 760, height: 981, alpha: true } })
-    expect(inspectPicture(pngBytes({ width: 981, height: 760, orientation: 8, byteOrder: 'MM', colourType: 2, tRNS: true }))).toEqual({ info: { contentType: 'image/png', width: 760, height: 981, alpha: true } })
+  it('swaps the width and height of a PNG (eXIf) turned a quarter, in either byte order', () => {
+    expect(inspectPicture(pngBytes({ width: 981, height: 760, orientation: 6, byteOrder: 'II' }))).toEqual({ info: { contentType: 'image/png', width: 760, height: 981 } })
+    expect(inspectPicture(pngBytes({ width: 981, height: 760, orientation: 8, byteOrder: 'MM' }))).toEqual({ info: { contentType: 'image/png', width: 760, height: 981 } })
     expect(inspectPicture(pngBytes({ width: 981, height: 760, orientation: 1 }))).toMatchObject({ info: { width: 981, height: 760 } })
   })
 
   it('checks the limits and warns on the turned size', () => {
     // Stored 9000 × 100 is refused whichever way it shows; the refusal names the size the browser would show.
     expect(inspectPicture(jpegBytes({ width: 9000, height: 100, orientation: 6 }))).toEqual({ refusal: { reason: 'dimensions', width: 100, height: 9000 } })
-    const turned = inspectPicture(jpegBytes({ width: 981, height: 760, orientation: 6, byteOrder: 'MM' }))
-    expect('info' in turned && pictureWarnings(HOME_IMAGE_SLOTS.heroStudent, turned.info)).toEqual(['jpegNoTransparency'])
-    const upright = inspectPicture(jpegBytes({ width: 981, height: 760, orientation: 1 }))
-    expect('info' in upright && pictureWarnings(HOME_IMAGE_SLOTS.heroStudent, upright.info)).toEqual(['small', 'smaller', 'jpegNoTransparency'])
+    const turned = inspectPicture(jpegBytes({ width: 900, height: 1600, orientation: 6, byteOrder: 'MM' }))
+    expect('info' in turned && pictureWarnings(HOME_IMAGE_SLOTS.heroStudent, turned.info)).toEqual([])
+    const upright = inspectPicture(jpegBytes({ width: 900, height: 1600, orientation: 1 }))
+    expect('info' in upright && pictureWarnings(HOME_IMAGE_SLOTS.heroStudent, upright.info)).toEqual(['small', 'cropped'])
   })
 })
 
@@ -136,39 +129,25 @@ describe('sizeRefusal', () => {
   })
 })
 
-const info = (width: number, height: number, overrides: Partial<PictureInfo> = {}): PictureInfo => ({ contentType: 'image/png', width, height, alpha: true, ...overrides })
+const info = (width: number, height: number, overrides: Partial<PictureInfo> = {}): PictureInfo => ({ contentType: 'image/png', width, height, ...overrides })
 
 describe('pictureWarnings — how the picture will look in its frame (never a refusal)', () => {
   it('says nothing for a picture of the frame’s size and shape, or larger in the same proportions', () => {
-    expect(pictureWarnings(HOME_IMAGE_SLOTS.heroStudent, info(760, 981))).toEqual([])
-    expect(pictureWarnings(HOME_IMAGE_SLOTS.heroStudent, info(1520, 1962))).toEqual([])
-    expect(pictureWarnings(HOME_IMAGE_SLOTS.aboutLearners, info(1920, 1360, { contentType: 'image/jpeg', alpha: false }))).toEqual([])
+    expect(pictureWarnings(HOME_IMAGE_SLOTS.heroStudent, info(1600, 900))).toEqual([])
+    expect(pictureWarnings(HOME_IMAGE_SLOTS.heroStudent, info(3840, 2160, { contentType: 'image/jpeg' }))).toEqual([])
+    expect(pictureWarnings(HOME_IMAGE_SLOTS.aboutLearners, info(1920, 1024, { contentType: 'image/webp' }))).toEqual([])
   })
 
   it('warns about a picture smaller than the frame', () => {
-    expect(pictureWarnings(HOME_IMAGE_SLOTS.promoTraining, info(450, 280))).toEqual(['small'])
-    expect(pictureWarnings(HOME_IMAGE_SLOTS.whyClassroom, info(800, 700))).toEqual(['small'])
+    expect(pictureWarnings(HOME_IMAGE_SLOTS.promoTraining, info(600, 320))).toEqual(['small'])
+    expect(pictureWarnings(HOME_IMAGE_SLOTS.whyClassroom, info(1200, 630))).toEqual(['small'])
   })
 
-  it('warns about another shape: cut off in a cover frame, smaller in the contain frame of the hero', () => {
-    // 1920 × 1080 is 26% wider than 960 × 680.
-    expect(pictureWarnings(HOME_IMAGE_SLOTS.aboutLearners, info(1920, 1080, { contentType: 'image/jpeg', alpha: false }))).toEqual(['cropped'])
-    expect(pictureWarnings(HOME_IMAGE_SLOTS.heroStudent, info(1600, 1000))).toEqual(['smaller'])
-    expect(pictureWarnings(HOME_IMAGE_SLOTS.heroStudent, info(400, 300))).toEqual(['small', 'smaller'])
-  })
-
-  it('warns the hero about a JPEG and about a PNG or WebP that cannot hold a transparent pixel — the other places never', () => {
-    expect(pictureWarnings(HOME_IMAGE_SLOTS.heroStudent, info(760, 981, { contentType: 'image/jpeg', alpha: false }))).toEqual(['jpegNoTransparency'])
-    expect(pictureWarnings(HOME_IMAGE_SLOTS.heroStudent, info(760, 981, { alpha: false }))).toEqual(['opaqueBackground'])
-    expect(pictureWarnings(HOME_IMAGE_SLOTS.heroStudent, info(760, 981, { contentType: 'image/webp', alpha: false }))).toEqual(['opaqueBackground'])
-    expect(pictureWarnings(HOME_IMAGE_SLOTS.whyClassroom, info(800, 760, { contentType: 'image/jpeg', alpha: false }))).toEqual([])
-  })
-
-  it('adds the opaque-corners warning once, and never beside the JPEG one', () => {
-    expect(withOpaqueCorners([])).toEqual(['opaqueBackground'])
-    expect(withOpaqueCorners(['small'])).toEqual(['small', 'opaqueBackground'])
-    expect(withOpaqueCorners(['opaqueBackground'])).toEqual(['opaqueBackground'])
-    expect(withOpaqueCorners(['jpegNoTransparency'])).toEqual(['jpegNoTransparency'])
+  it('warns about another shape, whose edges the frame cuts off: an upright portrait in the wide opening too', () => {
+    // 1920 × 1280 is a fifth narrower than 1200 × 640.
+    expect(pictureWarnings(HOME_IMAGE_SLOTS.aboutLearners, info(1920, 1280, { contentType: 'image/jpeg' }))).toEqual(['cropped'])
+    expect(pictureWarnings(HOME_IMAGE_SLOTS.heroStudent, info(1800, 2400))).toEqual(['cropped'])
+    expect(pictureWarnings(HOME_IMAGE_SLOTS.heroStudent, info(760, 981))).toEqual(['small', 'cropped'])
   })
 
   it('draws the shape line at 15% wider or narrower than the frame', () => {
@@ -177,15 +156,6 @@ describe('pictureWarnings — how the picture will look in its frame (never a re
     expect(shapeDiffers(frame, { width: 1160, height: 1000 })).toBe(true)
     expect(shapeDiffers(frame, { width: 1000, height: 1140 })).toBe(false)
     expect(shapeDiffers(frame, { width: 1000, height: 1160 })).toBe(true)
-  })
-})
-
-describe('cornersOpaque', () => {
-  it('is true only when the four corner pixels are fully opaque', () => {
-    const opaque = [0, 0, 0, 255, 1, 1, 1, 255, 2, 2, 2, 255, 3, 3, 3, 255]
-    expect(cornersOpaque(opaque)).toBe(true)
-    expect(cornersOpaque(opaque.map((value, index) => (index === 11 ? 254 : value)))).toBe(false)
-    expect(cornersOpaque([0, 0, 0, 0])).toBe(false)
   })
 })
 

@@ -11,10 +11,10 @@ export const homepageImages: typeof arHomepageImages = {
   retry: 'Retry',
   refresh: 'Refresh',
   sections: {
-    heroStudent: 'Hero (top of the page)',
-    aboutLearners: 'Empowering learners wherever they are',
-    promoTraining: 'A complete learning journey on one platform',
-    whyClassroom: 'Why learn with us?',
+    heroStudent: 'Opening of the page (full width)',
+    aboutLearners: 'About us — ordered lessons in several media',
+    promoTraining: 'About us — followed from home',
+    whyClassroom: 'About us — a class and teachers who follow you',
   },
   status: {
     default: 'Default',
@@ -23,7 +23,6 @@ export const homepageImages: typeof arHomepageImages = {
     defaultHint: 'The picture built into the platform is shown.',
   },
   recommended: {
-    transparent: 'PNG or WebP with a transparent background, {{size}} px or larger in the same proportions',
     photo: 'JPEG, PNG or WebP, {{size}} px or larger in the same proportions',
     maxSize: 'Largest file: {{size}}.',
   },
@@ -63,9 +62,6 @@ export const homepageImages: typeof arHomepageImages = {
     title: 'Note: you can still save',
     small: 'The picture is smaller than the recommended size ({{size}} px), so it may look blurry.',
     cropped: 'Parts of the picture will be cut off in the frame, because its width-to-height ratio differs from the frame’s.',
-    smaller: 'The picture will look smaller inside the frame, because its width-to-height ratio differs from the frame’s.',
-    jpegNoTransparency: 'JPEG cannot hold a transparent background, so the whole rectangle of the picture shows in front of the disc. A PNG or WebP with a transparent background is better.',
-    opaqueBackground: 'The background of the picture does not look transparent, so the whole rectangle of the picture shows in front of the disc. A PNG or WebP with a transparent background is better.',
   },
   refused: {
     title: 'The picture was not accepted',

@@ -183,7 +183,6 @@ export const diplomas = {
   // CH-0458 (D-R240): the public diplomas — the home section, /explore/diplomas and /explore/diplomas/:id.
   public: {
     home: {
-      label: 'الدبلومات',
       title: 'دبلومات الأكاديمية',
       subtitle: 'مسارات من عدة دورات منشورة، بسعر واحد وشهادة دبلوم في آخرها.',
       all: 'كل الدبلومات',

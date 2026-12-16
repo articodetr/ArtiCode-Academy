@@ -70,13 +70,13 @@ interface FramedPictureProps {
   large?: boolean
 }
 
-/** The picture as visitors see it in its place: `contain` (the hero, over the pale disc) or `cover`. */
+/** The picture as visitors see it in its place: it fills the frame, its edges cut off when its shape differs. */
 function FramedPicture({ slot, src, alt, marker, unavailable, large = false }: FramedPictureProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const failed = failedSrc === src
   return (
     <div className={`homepage-images__stage${large ? ' homepage-images__stage--large' : ''}`}>
-      <div className={`homepage-images__frame${slot.transparent ? ' homepage-images__frame--transparent' : ''}`} style={frameStyle(slot)} data-testid="homepage-image-frame" data-fit={slot.fit}>
+      <div className="homepage-images__frame" style={frameStyle(slot)} data-testid="homepage-image-frame">
         {marker ? (
           <Tag color="gold" className="homepage-images__marker">
             {marker}
@@ -88,7 +88,7 @@ function FramedPicture({ slot, src, alt, marker, unavailable, large = false }: F
             {unavailable}
           </div>
         ) : (
-          <img className="homepage-images__image" src={src} alt={alt} style={{ objectFit: slot.fit }} onError={() => setFailedSrc(src)} />
+          <img className="homepage-images__image" src={src} alt={alt} onError={() => setFailedSrc(src)} />
         )}
       </div>
     </div>
@@ -211,7 +211,7 @@ export function HomepageImageCard(props: HomepageImageCardProps) {
         ) : null}
 
         <div className="homepage-images__meta" data-testid="homepage-image-recommended">
-          <div>{t(slot.transparent ? 'homepageImages.recommended.transparent' : 'homepageImages.recommended.photo', { size: dimensionsText(slot.width, slot.height) })}</div>
+          <div>{t('homepageImages.recommended.photo', { size: dimensionsText(slot.width, slot.height) })}</div>
           <div>{t('homepageImages.recommended.maxSize', { size: formatBytes(maxBytes) })}</div>
         </div>
 

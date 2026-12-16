@@ -1,42 +1,21 @@
-// The opening band of the public home page: a welcome line in the academy's name
-// (API-205 — a generic welcome while the name is unknown, a skeleton while it
-// loads), the heading, a line about how learning works here, the actions the
-// viewer may take, what the platform offers in four short words, and a large
-// picture with floating cards beside it.
+// The opening of the public home page (TSK-099): the hero picture over the whole width (Settings → Homepage Images,
+// «heroStudent»), darkened towards its foot, and on it — as in our earlier sites — a welcome line in the academy's
+// name (API-205 — a generic welcome while the name is unknown, a skeleton while it loads), the heading, a line about
+// how learning works here, the actions the viewer may take, and the academy's own figures in a glass card.
 // One main action per viewer, so the page never repeats itself: a visitor of an
 // open catalog gets the search box whose button is «استعرض البرامج» (an empty box
 // opens the whole catalog), a visitor of a closed one «تسجيل الدخول», and nothing
 // until it is known whether the catalog is open (no button that flashes and
-// flips); a learner gets «فصولي» and the signed-in catalog; staff the dashboard;
+// flips); a learner gets «دوراتي» and the signed-in catalog; staff the dashboard;
 // nothing while the session is restored. The visitor's line that accounts come
 // from the academy stays here; only while the server says `selfRegistration: true`
 // it says a visitor can create one, with a quiet link in that same line — never a
 // second button beside «استعرض البرامج».
-// Under the search, four small facts: the server's figures once they are read,
-// plain words before and without them — never a number of its own. The picture
-// uses a pale disc, a transparent Quran-and-study-books illustration,
-// and three small cards that state what the
-// platform offers.
-import {
-  AppstoreOutlined,
-  BookOutlined,
-  ClockCircleOutlined,
-  CompassOutlined,
-  DashboardOutlined,
-  DesktopOutlined,
-  GlobalOutlined,
-  LineChartOutlined,
-  LoginOutlined,
-  PlayCircleOutlined,
-  ReadOutlined,
-  SafetyCertificateOutlined,
-  SearchOutlined,
-  TeamOutlined,
-  WifiOutlined,
-} from '@ant-design/icons'
+// The figures are the server's (homeStatsOf) and stand nowhere else on the page: no card before they are read, none
+// without a published course, and a zero figure is left out.
+import { AppstoreOutlined, CompassOutlined, DashboardOutlined, LoginOutlined, SearchOutlined } from '@ant-design/icons'
 import { Button, Input, Skeleton, Typography } from 'antd'
 import { useState } from 'react'
-import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { PUBLIC_SEARCH_MAX_LENGTH } from '../publicCatalog/publicCatalog.view'
@@ -46,19 +25,7 @@ import { HomeImage } from './HomeImage'
 import { formatHomeStat } from './publicHome.view'
 import type { HomeStats } from './publicHome.view'
 
-const INDICATORS: { key: 'media' | 'devices' | 'languages' | 'progress'; icon: ReactNode }[] = [
-  { key: 'media', icon: <PlayCircleOutlined /> },
-  { key: 'devices', icon: <DesktopOutlined /> },
-  { key: 'languages', icon: <GlobalOutlined /> },
-  { key: 'progress', icon: <LineChartOutlined /> },
-]
-
-const FIGURES: { key: 'programs' | 'lessons' | 'hours' | 'openClasses'; icon: ReactNode }[] = [
-  { key: 'programs', icon: <BookOutlined /> },
-  { key: 'lessons', icon: <ReadOutlined /> },
-  { key: 'hours', icon: <ClockCircleOutlined /> },
-  { key: 'openClasses', icon: <TeamOutlined /> },
-]
+const FIGURES = ['programs', 'lessons', 'hours', 'openClasses'] as const
 
 export function HomeHero({
   name,
@@ -82,23 +49,25 @@ export function HomeHero({
 
   return (
     <section className="public-home__hero" aria-labelledby="public-home-title">
+      <div className="public-home__hero-figure">
+        <HomeImage place="heroStudent" alt="" width={1600} height={900} decoding="async" fetchPriority="high" />
+      </div>
       <div className="public-home__container public-home__hero-grid">
         <div className="public-home__hero-text">
           {/* The welcome: a skeleton stands in while the name loads. */}
-          <div className="public-home__eyebrow-slot" aria-busy={nameLoading || undefined}>
+          <div className="public-home__welcome-slot" aria-busy={nameLoading || undefined}>
             {nameLoading ? (
-              <Skeleton.Input active size="small" className="public-home__eyebrow-skeleton" />
+              <Skeleton.Input active size="small" className="public-home__welcome-skeleton" />
             ) : (
-              <p className="public-home__eyebrow">
-                <span className="public-home__eyebrow-dot" aria-hidden="true" />
+              <p className="public-home__welcome">
                 <bdi dir="auto">{name ? t('publicHome.hero.welcomeNamed', { name }) : t('publicHome.hero.welcome')}</bdi>
               </p>
             )}
           </div>
           <Typography.Title level={1} id="public-home-title" className="public-home__hero-title">
-            {t('publicHome.hero.titleStart')} <span className="public-home__highlight">{t('publicHome.hero.titleHighlight')}</span>
+            {t('publicHome.hero.title')}
           </Typography.Title>
-          <Typography.Paragraph className="public-home__hero-subtitle">{t('publicHome.hero.subtitle')}</Typography.Paragraph>
+          <p className="public-home__hero-subtitle">{t('publicHome.hero.subtitle')}</p>
           {visitorBrowses ? <HeroSearch /> : null}
           <div className={visitorBrowses ? 'public-home__hero-actions public-home__hero-actions--empty' : 'public-home__hero-actions'}>
             {viewer === 'learner' ? (
@@ -106,7 +75,7 @@ export function HomeHero({
                 <Button type="primary" size="large" icon={<AppstoreOutlined />} onClick={() => navigate('/my-classes')}>
                   {t('publicHome.hero.mySchool')}
                 </Button>
-                <Button size="large" icon={<CompassOutlined />} onClick={() => navigate(programsPathFor(viewer))}>
+                <Button size="large" className="public-home__glass-button" icon={<CompassOutlined />} onClick={() => navigate(programsPathFor(viewer))}>
                   {t('publicHome.hero.browse')}
                 </Button>
               </>
@@ -134,56 +103,29 @@ export function HomeHero({
               <p className="public-home__hero-note">{t('publicHome.hero.accountsNote')}</p>
             )
           ) : null}
-          <ul className="public-home__indicators">
-            {stats
-              ? FIGURES.filter((item) => stats[item.key] > 0).map((item) => (
-                  <li key={item.key} className="public-home__indicator">
-                    <span className="public-home__indicator-icon" aria-hidden="true">
-                      {item.icon}
-                    </span>
-                    <span className="public-home__indicator-text">
-                      <strong>
-                        <bdi dir="ltr">{formatHomeStat(stats[item.key], stats.partial)}</bdi>
-                      </strong>
-                      {t(`publicHome.stats.${item.key}`)}
-                    </span>
-                  </li>
-                ))
-              : INDICATORS.map((item) => (
-                  <li key={item.key} className="public-home__indicator">
-                    <span className="public-home__indicator-icon" aria-hidden="true">
-                      {item.icon}
-                    </span>
-                    <span className="public-home__indicator-text public-home__indicator-text--words">{t(`publicHome.hero.indicators.${item.key}`)}</span>
-                  </li>
-                ))}
-          </ul>
         </div>
-        <div className="public-home__hero-visual">
-          <span className="public-home__hero-disc" aria-hidden="true" />
-          <div className="public-home__hero-figure">
-            <HomeImage place="heroStudent" alt="" width={760} height={981} decoding="async" fetchPriority="high" />
-          </div>
-          <HeroBadge place="top" icon={<WifiOutlined />} title={t('publicHome.hero.badges.online')} text={t('publicHome.hero.badges.onlineText')} />
-          <HeroBadge place="middle" icon={<SafetyCertificateOutlined />} title={t('publicHome.hero.badges.certificate')} text={t('publicHome.hero.badges.certificateText')} />
-          <HeroBadge place="bottom" icon={<BookOutlined />} title={t('publicHome.hero.badges.programs')} text={t('publicHome.hero.badges.programsText')} />
-        </div>
+        {stats ? <HeroFigures stats={stats} /> : null}
       </div>
     </section>
   )
 }
 
-function HeroBadge({ place, icon, title, text }: { place: 'top' | 'middle' | 'bottom'; icon: ReactNode; title: string; text: string }) {
+/** The figures of the published courses, on glass over the picture; zero figures are left out. */
+function HeroFigures({ stats }: { stats: HomeStats }) {
+  const { t } = useTranslation()
   return (
-    <div className={`public-home__badge public-home__badge--${place}`}>
-      <span className="public-home__badge-icon" aria-hidden="true">
-        {icon}
-      </span>
-      <span className="public-home__badge-text">
-        <strong>{title}</strong>
-        <span>{text}</span>
-      </span>
-    </div>
+    <section className="public-home__figures" aria-label={t('publicHome.stats.title')} data-testid="home-stats">
+      <dl>
+        {FIGURES.filter((key) => stats[key] > 0).map((key) => (
+          <div key={key}>
+            <dt>{t(`publicHome.stats.${key}`)}</dt>
+            <dd>
+              <bdi dir="ltr">{formatHomeStat(stats[key], stats.partial)}</bdi>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   )
 }
 

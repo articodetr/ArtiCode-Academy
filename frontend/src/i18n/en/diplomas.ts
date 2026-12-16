@@ -184,7 +184,6 @@ export const diplomas = {
   // CH-0458 (D-R240): the public diplomas — the home section, /explore/diplomas and /explore/diplomas/:id.
   public: {
     home: {
-      label: 'Diplomas',
       title: 'The academy’s diplomas',
       subtitle: 'Paths of several published courses, with one price and a diploma certificate at the end.',
       all: 'All diplomas',

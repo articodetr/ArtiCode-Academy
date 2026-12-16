@@ -7,9 +7,10 @@
 // no figure, testimonial, teacher name, partner or contact detail the server does
 // not send (the sections that wait for such content render nothing until they get
 // it). `/` stays the protected dashboard.
-// The page lays out full-width bands (`bleed`), one long scroll: the welcome, the
-// features, the programs, the diplomas, the trust band, «about», the steps, the figures, the
-// certificate, the promotional band, «why», the closing strip.
+// The page lays out full-width bands (`bleed`) under a header that lies over the
+// opening picture (`overlay`) — TSK-099, in the manner of our earlier sites: the
+// opening with the academy's figures, the programs, the diplomas, the three steps,
+// «about» as three large pictures, the certificate, the closing strip. Each thing is said once.
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router'
@@ -20,13 +21,14 @@ import { PublicShell } from '../publicCatalog/PublicShell'
 import { PublicTitle } from '../publicCatalog/PublicTitle'
 import { useBrandName } from '../publicCatalog/useBrandName'
 import { viewerOf } from '../publicCatalog/publicViewer'
-import { HomeAbout, HomeCertificate, HomeFeatureStrip, HomePromo, HomeStatsBand, HomeTrustBand, HomeWhy } from '../publicHome/HomeBands'
 import { HomeCallToAction } from '../publicHome/HomeCallToAction'
+import { HomeCertificate } from '../publicHome/HomeCertificate'
 import { HomeDiplomas } from '../publicHome/HomeDiplomas'
 import { HomeHero } from '../publicHome/HomeHero'
 import { HomePrograms } from '../publicHome/HomePrograms'
 import { HomeArticles, HomeTestimonials } from '../publicHome/HomeRealContent'
 import { HomeSteps } from '../publicHome/HomeSteps'
+import { HomeStory } from '../publicHome/HomeStory'
 import { HomeImagesContext } from '../publicHome/homeImagesContext'
 import { catalogOpenOf, homeProgramsPath } from '../publicHome/publicHome.view'
 import { useHomePrograms } from '../publicHome/useHomePrograms'
@@ -54,25 +56,21 @@ export function PublicHomePage() {
   }, [hash, key, programsState])
 
   return (
-    <PublicShell academy={academy} catalogOpen={catalogOpen} bleed>
+    <PublicShell academy={academy} catalogOpen={catalogOpen} bleed overlay>
       {/* The tab shows the academy's name while the page is open, and the description speaks in its name. */}
       <PublicTitle description={knownName ? t('publicHome.meta.descriptionNamed', { name: knownName }) : t('publicHome.meta.description')} />
       {/* The four pictures follow the same reading: the academy's own (Settings → Homepage Images) or the defaults. */}
       <HomeImagesContext value={academy}>
         <div className="public-home">
           <HomeHero name={knownName} nameLoading={academy.loading} viewer={viewer} catalogOpen={catalogOpen} stats={programs.stats} registrationOpen={registrationOpen} />
-          <HomeFeatureStrip />
+          <div className="public-home__frieze" aria-hidden="true" />
           <HomePrograms programs={programs} viewer={viewer} />
           {/* CH-0458: the published diplomas, beside the programs (nothing while there is none). */}
           <HomeDiplomas viewer={viewer} />
-          <HomeTrustBand />
-          <HomeAbout programsPath={programsPath} />
-          <HomeTestimonials items={[]} />
           <HomeSteps registrationOpen={registrationOpen} />
-          <HomeStatsBand stats={programs.stats} />
+          <HomeStory programsPath={programsPath} />
           <HomeCertificate />
-          <HomePromo programsPath={programsPath} />
-          <HomeWhy />
+          <HomeTestimonials items={[]} />
           {/* The closing strip invites to enroll, so it needs a course that takes a learner now. */}
           <HomeCallToAction viewer={viewer} catalogOpen={catalogOpen} hasPrograms={programs.state === 'ready' && programs.joinable} />
           <HomeArticles items={[]} />

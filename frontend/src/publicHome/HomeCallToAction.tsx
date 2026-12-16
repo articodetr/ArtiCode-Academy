@@ -22,13 +22,13 @@ export function HomeCallToAction({ viewer, catalogOpen, hasPrograms }: { viewer:
     <section className="public-home__cta-band" aria-labelledby="public-home-cta" data-testid="home-cta">
       <div className="public-home__container">
         <div className="public-home__cta">
-          <div className="public-home__cta-text">
-            <Typography.Title level={2} id="public-home-cta" className="public-home__cta-title">
+          <div>
+            <Typography.Title level={2} id="public-home-cta" className="public-home__section-title">
               {t('publicHome.cta.visitorTitle')}
             </Typography.Title>
-            <p className="public-home__cta-line">{t('publicHome.cta.visitorText')}</p>
+            <p className="public-home__section-subtitle">{t('publicHome.cta.visitorText')}</p>
           </div>
-          <Button type="primary" size="large" className="public-home__pill-button" icon={<CompassOutlined />} onClick={() => navigate(programsPathFor(viewer))}>
+          <Button size="large" className="public-home__light-button" icon={<CompassOutlined />} onClick={() => navigate(programsPathFor(viewer))}>
             {t('publicHome.hero.browse')}
           </Button>
         </div>
