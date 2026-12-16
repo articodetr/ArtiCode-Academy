@@ -1,6 +1,6 @@
 // PORTAL-04 (#208): the viewer of the public pages and where its links lead.
 import { describe, expect, it } from 'vitest'
-import { coursePathFor, isLearner, programsPathFor, showsProgramsLink, viewerOf } from './publicViewer'
+import { coursePathFor, diplomaPathFor, diplomasPathFor, isLearner, programsPathFor, showsProgramsLink, viewerOf } from './publicViewer'
 
 describe('publicViewer', () => {
   it('tells a pending session, a visitor, a learner and a member of staff apart', () => {
@@ -36,5 +36,16 @@ describe('publicViewer', () => {
     expect(showsProgramsLink('pending', true)).toBe(false)
     expect(showsProgramsLink('learner', false)).toBe(true)
     expect(showsProgramsLink('staff', true)).toBe(false)
+  })
+
+  it('leads to the diplomas: a visitor the public pages, a learner the signed-in ones, staff the office (CH-0458)', () => {
+    expect(diplomasPathFor('visitor')).toBe('/explore/diplomas')
+    expect(diplomasPathFor('pending')).toBe('/explore/diplomas')
+    expect(diplomasPathFor('learner')).toBe('/catalog/diplomas')
+    expect(diplomasPathFor('staff')).toBe('/diplomas')
+
+    expect(diplomaPathFor('visitor', 'a/b')).toBe('/explore/diplomas/a%2Fb')
+    expect(diplomaPathFor('learner', 'd1')).toBe('/catalog/diplomas/d1')
+    expect(diplomaPathFor('staff', 'd1')).toBe('/diplomas/d1')
   })
 })

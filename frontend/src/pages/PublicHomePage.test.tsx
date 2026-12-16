@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { ACADEMY_PUBLIC_PATH } from '../api/academy'
 import type { PublicAcademy } from '../api/academy'
 import { PUBLIC_CATALOG_PATH } from '../api/publicCatalog'
+import { PUBLIC_DIPLOMAS_PATH } from '../api/publicDiplomas'
 import i18n from '../i18n'
 import { ar } from '../i18n/ar'
 import { en } from '../i18n/en'
@@ -33,6 +34,9 @@ function PathProbe() {
 }
 
 /** Serves API-205 (`academy`) and API-236 (`list`, with the query of each request) and records the list requests. */
+/** API-405 with no published diploma: the home section stays away (CH-0458). */
+const noDiplomas = () => jsonResponse(200, { items: [] })
+
 function mockHomeApi(list: (query: URLSearchParams, read: number) => Response, academy: Partial<PublicAcademy> = { catalogPublic: true }) {
   const requests: { query: URLSearchParams; headers: Headers }[] = []
   const fetchMock = mockFetch((url, init) => {
@@ -290,6 +294,7 @@ describe('PublicHomePage', () => {
   it('shows a generic welcome without the product name when the academy cannot be read', async () => {
     mockFetch((url) => {
       if (url === ACADEMY_PUBLIC_PATH) return jsonResponse(503, { statusCode: 503, code: 'academy_not_configured', message: 'none' })
+      if (url === PUBLIC_DIPLOMAS_PATH) return noDiplomas()
       return jsonResponse(200, makePublicList([makePublicCard()]))
     })
     renderPage()
@@ -427,7 +432,9 @@ describe('PublicHomePage', () => {
     })
 
     it('offers nothing when API-205 fails', async () => {
-      mockFetch((url) => (url === ACADEMY_PUBLIC_PATH ? jsonResponse(503, { statusCode: 503, code: 'academy_not_configured', message: 'none' }) : list()))
+      mockFetch((url) =>
+        url === ACADEMY_PUBLIC_PATH ? jsonResponse(503, { statusCode: 503, code: 'academy_not_configured', message: 'none' }) : url === PUBLIC_DIPLOMAS_PATH ? noDiplomas() : list(),
+      )
       renderPage()
       await programs().findByText('أساسيات بايثون')
       expect(await screen.findByText(ph.hero.welcome)).toBeInTheDocument()
@@ -555,7 +562,7 @@ describe('PublicHomePage', () => {
       const academy = new Promise<Response>((resolve) => {
         answer = resolve
       })
-      mockFetch((url) => (url === ACADEMY_PUBLIC_PATH ? academy : jsonResponse(200, makePublicList([makePublicCard()]))))
+      mockFetch((url) => (url === ACADEMY_PUBLIC_PATH ? academy : url === PUBLIC_DIPLOMAS_PATH ? noDiplomas() : jsonResponse(200, makePublicList([makePublicCard()]))))
       renderPage()
 
       // The programs are already shown; the pictures still wait for API-205, each in its frame.
@@ -573,7 +580,9 @@ describe('PublicHomePage', () => {
       mockFetch((url) =>
         url === ACADEMY_PUBLIC_PATH
           ? jsonResponse(503, { statusCode: 503, code: 'academy_not_configured', message: 'none' })
-          : jsonResponse(200, makePublicList([makePublicCard()])),
+          : url === PUBLIC_DIPLOMAS_PATH
+            ? noDiplomas()
+            : jsonResponse(200, makePublicList([makePublicCard()])),
       )
       renderPage()
 

@@ -20,6 +20,8 @@ import { LearnPreviewPage } from '../pages/LearnPreviewPage'
 import { PublicCatalogPage } from '../pages/PublicCatalogPage'
 import { PublicHomePage } from '../pages/PublicHomePage'
 import { PublicCoursePage } from '../pages/PublicCoursePage'
+import { PublicDiplomaPage } from '../pages/PublicDiplomaPage'
+import { PublicDiplomasPage } from '../pages/PublicDiplomasPage'
 import { CertificatePrintPage } from '../pages/CertificatePrintPage'
 import { TranscriptPage } from '../pages/TranscriptPage'
 import { CertificatesPage } from '../pages/CertificatesPage'
@@ -115,6 +117,9 @@ const router = createBrowserRouter([
   { path: '/home', element: <PublicHomePage /> },
   { path: '/explore', element: <PublicCatalogPage /> },
   { path: '/explore/:courseId', element: <PublicCoursePage /> },
+  // CH-0458 (D-R240): the published diplomas for visitors — a static segment outranks /explore/:courseId.
+  { path: '/explore/diplomas', element: <PublicDiplomasPage /> },
+  { path: '/explore/diplomas/:diplomaId', element: <PublicDiplomaPage /> },
   // MOD-20: the learning workspace, outside the layout (a focused course player). Signed in; the server opens a course's
   // lessons only with an own active or completed enrollment (D-R132) and answers 403 not_enrolled otherwise.
   { path: '/learn/:courseId', element: <RequireAuth><LearnPage /></RequireAuth> },

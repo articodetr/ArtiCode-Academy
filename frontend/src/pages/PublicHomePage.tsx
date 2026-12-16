@@ -3,12 +3,12 @@
 // `PublicOnly` here: a signed-in learner finds «مدرستي», staff the dashboard.
 // API-205 (`/api/academy/public`, read once here and handed to the shell) gives
 // the name, the logo and whether the catalog is public; API-236 the programs and
-// the figures. The section that fails fails alone. Nothing on the page is invented:
+// the figures; API-405 the published diplomas (CH-0458). The section that fails fails alone. Nothing on the page is invented:
 // no figure, testimonial, teacher name, partner or contact detail the server does
 // not send (the sections that wait for such content render nothing until they get
 // it). `/` stays the protected dashboard.
 // The page lays out full-width bands (`bleed`), one long scroll: the welcome, the
-// features, the programs, the trust band, «about», the steps, the figures, the
+// features, the programs, the diplomas, the trust band, «about», the steps, the figures, the
 // certificate, the promotional band, «why», the closing strip.
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -22,6 +22,7 @@ import { useBrandName } from '../publicCatalog/useBrandName'
 import { viewerOf } from '../publicCatalog/publicViewer'
 import { HomeAbout, HomeCertificate, HomeFeatureStrip, HomePromo, HomeStatsBand, HomeTrustBand, HomeWhy } from '../publicHome/HomeBands'
 import { HomeCallToAction } from '../publicHome/HomeCallToAction'
+import { HomeDiplomas } from '../publicHome/HomeDiplomas'
 import { HomeHero } from '../publicHome/HomeHero'
 import { HomePrograms } from '../publicHome/HomePrograms'
 import { HomeArticles, HomeTestimonials } from '../publicHome/HomeRealContent'
@@ -62,6 +63,8 @@ export function PublicHomePage() {
           <HomeHero name={knownName} nameLoading={academy.loading} viewer={viewer} catalogOpen={catalogOpen} stats={programs.stats} registrationOpen={registrationOpen} />
           <HomeFeatureStrip />
           <HomePrograms programs={programs} viewer={viewer} />
+          {/* CH-0458: the published diplomas, beside the programs (nothing while there is none). */}
+          <HomeDiplomas viewer={viewer} />
           <HomeTrustBand />
           <HomeAbout programsPath={programsPath} />
           <HomeTestimonials items={[]} />
