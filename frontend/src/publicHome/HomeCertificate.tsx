@@ -12,7 +12,7 @@ export function HomeCertificate() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   return (
-    <section className="public-home__section" aria-labelledby="public-home-certificate">
+    <section id="certificate" className="public-home__section" aria-labelledby="public-home-certificate">
       <div className="public-home__container public-home__split">
         <div>
           <Typography.Title level={2} id="public-home-certificate" className="public-home__section-title">

@@ -27,6 +27,7 @@ import { courseEnrollmentPanel } from './ar/courseEnrollmentPanel'
 import { courseClass } from './ar/courseClass'
 import { studentRegistration } from './ar/studentRegistration'
 import { publicHome } from './ar/publicHome'
+import { publicHomeSamples } from './ar/publicHomeSamples'
 import { homepageImages } from './ar/homepageImages'
 import { mediaUpload } from './ar/mediaUpload'
 import { myStudents } from './ar/teaching'
@@ -101,6 +102,7 @@ export const ar = {
   takeExam,
   // PORTAL-04 (#208): the academy's public home page (/home).
   publicHome,
+  publicHomeSamples,
   courseCover,
   courseEnrollmentPanel,
   // The course drawer's teachers, students and other class tabs.

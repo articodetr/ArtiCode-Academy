@@ -5,9 +5,11 @@
    The design tokens live here as custom properties, so an academy's own colours can replace them in one place once
    the server offers them (no such field exists yet — nothing here is read from the academy). The colours are sampled from
    the owner's reference picture: `--pub-primary` is the one Ant Design gets too (PUBLIC_THEME in PublicShell.tsx). The
-   menu of a phone opens in a portal outside `.public-catalog`, so it carries the same tokens. */
+   menu of a phone and the windows of the home page open in a portal outside `.public-catalog`, so they carry the same
+   tokens. */
 .public-catalog,
 .public-menu,
+.public-dialog,
 .course-page--app,
 .public-card--app {
   --pub-primary: #039092;
@@ -53,15 +55,109 @@
   color: var(--pub-text);
 }
 
+/* The scrollbar's place is kept while a window or the phone menu is open, so the page does not move sideways under it —
+   the rule of the app shell (layout/AppLayout.css, J-F73). */
+@supports (scrollbar-gutter: stable) and selector(:has(*)) {
+  :root:has(.public-catalog) {
+    scrollbar-gutter: stable;
+  }
+
+  :root:has(.public-catalog) body {
+    width: auto !important;
+  }
+}
+
 /* ---------- Header ---------- */
+
+/* Two rows (TSK-100): the turquoise strip and the white bar. `--pub-header` is what of them stays in view: both on a
+   desktop, the bar alone on a smaller or a low screen, where the strip scrolls away. */
+.public-catalog {
+  --pub-strip: 44px;
+  --pub-bar: 72px;
+  --pub-header: calc(var(--pub-strip) + var(--pub-bar) + 1px);
+}
 
 .public-catalog__header {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: rgba(255, 255, 255, 0.96);
   border-bottom: 1px solid var(--pub-line);
-  backdrop-filter: saturate(1.4) blur(8px);
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(7, 41, 45, 0.07);
+}
+
+/* White on either end of the strip is at least 4.5:1. */
+.public-catalog__strip {
+  background: linear-gradient(to right, #055a60, #047f86);
+  color: #fff;
+}
+
+[dir='rtl'] .public-catalog__strip {
+  background: linear-gradient(to left, #055a60, #047f86);
+}
+
+.public-catalog__strip-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  max-width: var(--pub-content);
+  height: var(--pub-strip);
+  margin: 0 auto;
+  padding: 0 var(--pub-gutter);
+  box-sizing: border-box;
+}
+
+.public-catalog__strip-links {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.public-catalog__strip-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  color: #fff;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.public-catalog__strip-links a + a {
+  margin-inline-start: 14px;
+  padding-inline-start: 14px;
+  background: linear-gradient(rgba(255, 255, 255, 0.45) 0 0) no-repeat left center / 1px 14px;
+}
+
+[dir='rtl'] .public-catalog__strip-links a + a {
+  background-position: right center;
+}
+
+.public-catalog__strip-links a:hover {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.public-catalog__strip-links a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.public-catalog__strip .ant-segmented {
+  flex: none;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.public-catalog__strip .ant-segmented .ant-segmented-item:not(.ant-segmented-item-selected) {
+  color: #fff;
 }
 
 .public-catalog__header-inner {
@@ -70,94 +166,10 @@
   gap: 8px 16px;
   width: 100%;
   max-width: var(--pub-content);
-  min-height: 68px;
+  height: var(--pub-bar);
   margin: 0 auto;
   padding: 0 var(--pub-gutter);
   box-sizing: border-box;
-}
-
-/* Over the opening picture of a page (/home): no background and light text until the page is scrolled, then a white bar
-   floating above the content. The strip beside the bar lets the pointer through. */
-.public-catalog__header.public-catalog__header--overlay {
-  position: fixed;
-  inset-inline: 0;
-  padding: 12px 12px 0;
-  border: 0;
-  background: none;
-  backdrop-filter: none;
-  pointer-events: none;
-}
-
-.public-catalog__header--overlay .public-catalog__header-inner {
-  max-width: calc(var(--pub-content) + 24px);
-  padding-inline: calc(var(--pub-gutter) + 12px);
-  border-radius: 18px;
-  background: #fff;
-  box-shadow: 0 10px 34px rgba(7, 41, 45, 0.16);
-  pointer-events: auto;
-  transition:
-    background-color 0.25s ease,
-    box-shadow 0.25s ease;
-}
-
-.public-catalog__header--overlay .public-catalog__nav-link::after {
-  bottom: 12px;
-  border-radius: 3px;
-}
-
-.public-catalog__header--clear .public-catalog__header-inner {
-  background: transparent;
-  box-shadow: none;
-}
-
-.public-catalog__header--clear .public-catalog__brand,
-.public-catalog__header--clear .public-catalog__brand:hover,
-.public-catalog__header--clear .public-catalog__nav-link,
-.public-catalog__header--clear .public-catalog__nav-link:hover,
-.public-catalog__header--clear .public-catalog__nav-link.active,
-.public-catalog__header--clear .public-catalog__search-link,
-.public-catalog__header--clear .public-catalog__register,
-.public-catalog__header--clear .public-catalog__register:hover {
-  color: #fff;
-}
-
-.public-catalog__header--clear .public-catalog__nav-link:hover::after,
-.public-catalog__header--clear .public-catalog__nav-link.active::after {
-  background: #fff;
-}
-
-.public-catalog__header--clear .public-catalog__search-link:hover,
-.public-catalog__header--clear .public-catalog__search-link:focus-visible {
-  background: rgba(255, 255, 255, 0.18);
-  color: #fff;
-}
-
-.public-catalog__header--clear .public-catalog__brand:focus-visible,
-.public-catalog__header--clear .public-catalog__nav-link:focus-visible,
-.public-catalog__header--clear .public-catalog__search-link:focus-visible,
-.public-catalog__header--clear .public-catalog__register:focus-visible,
-.public-catalog__header--clear .ant-btn:focus-visible {
-  outline-color: #fff;
-}
-
-.public-catalog__header--clear .ant-segmented {
-  background: rgba(255, 255, 255, 0.18);
-}
-
-.public-catalog__header--clear .ant-segmented .ant-segmented-item:not(.ant-segmented-item-selected) {
-  color: #fff;
-}
-
-.public-catalog__header--clear .public-catalog__actions .ant-btn {
-  background: #fff;
-  box-shadow: none;
-  color: var(--pub-deep);
-}
-
-.public-catalog__header--clear .public-catalog__menu-button.ant-btn {
-  border-color: rgba(255, 255, 255, 0.5);
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
 }
 
 /* The academy's logo and name; the name is the link's only accessible name (the logo or the book badge is decorative). */
@@ -212,62 +224,58 @@
   white-space: nowrap;
 }
 
-/* The main links («الرئيسية», «البرامج»): the current page carries a bar on the header's bottom edge. */
+/* The main links: the current page's stands on a soft ground. A fine line parts them from the brand. */
 .public-catalog__nav {
   display: flex;
-  align-items: stretch;
-  align-self: stretch;
+  align-items: center;
   justify-content: center;
-  gap: 2px;
-  flex: 1 1 auto;
-  min-width: 0;
-  margin-inline-start: 16px;
+  gap: 4px;
+  flex: 1 0 auto;
+  min-height: 34px;
+  margin-inline-start: 4px;
+  border-inline-start: 1px solid var(--pub-line);
 }
 
 .public-catalog__nav-link {
-  position: relative;
   display: inline-flex;
   align-items: center;
-  padding: 0 14px;
-  color: var(--pub-muted);
+  min-height: 38px;
+  padding: 0 13px;
+  border-radius: 10px;
+  color: var(--pub-text);
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
-  transition: color 0.15s ease;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
 }
 
-.public-catalog__nav-link::after {
-  content: '';
-  position: absolute;
-  inset-inline: 14px;
-  bottom: -1px;
-  height: 3px;
-  border-radius: 3px 3px 0 0;
-  background: transparent;
-  transition: background-color 0.15s ease;
-}
-
-.public-catalog__nav-link:hover {
-  color: var(--pub-ink);
+.public-catalog__nav-link:hover,
+.public-catalog__nav-link.active {
+  background: var(--pub-primary-soft);
+  color: #03666c;
 }
 
 .public-catalog__nav-link:focus-visible {
-  color: var(--pub-ink);
   outline: 2px solid var(--pub-primary);
-  outline-offset: -8px;
-  border-radius: 10px;
+  outline-offset: 2px;
 }
 
-.public-catalog__nav-link.active {
-  color: var(--pub-primary);
+/* The smallest desktop (below it the links stand in the menu): the six closer to each other, so a long academy name
+   keeps its room (it is the part that is cut short, never a link). */
+@media (max-width: 1139px) {
+  .public-catalog__nav {
+    gap: 0;
+  }
+
+  .public-catalog__nav .public-catalog__nav-link {
+    padding: 0 9px;
+    font-size: 14px;
+  }
 }
 
-.public-catalog__nav-link.active::after {
-  background: var(--pub-primary);
-}
-
-.public-catalog__language,
 .public-catalog__actions {
   display: flex;
   flex: none;
@@ -275,31 +283,17 @@
 }
 
 .public-catalog__actions .ant-btn {
-  border-radius: 4px;
-  font-weight: 600;
+  height: 40px;
+  padding-inline: 20px;
+  border-radius: 10px;
+  background: var(--pub-primary-strong);
+  font-weight: 700;
 }
 
-/* With «إنشاء حساب» in the row, a long academy name gives way (its ellipsis), never the main links. */
-.public-catalog__header-inner--register .public-catalog__nav {
-  flex-shrink: 0;
+.public-catalog__actions .ant-btn:not(:disabled):hover {
+  background: #03666c;
 }
 
-/* «إنشاء حساب» beside the sign-in: a plain link, so the sign-in stays the header's one button. */
-.public-catalog__register {
-  margin-inline-end: 14px;
-  color: var(--pub-primary-strong);
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.public-catalog__register:hover {
-  color: var(--pub-primary-strong);
-  text-decoration: underline;
-}
-
-.public-catalog__register:focus-visible,
 .public-register-link:focus-visible {
   outline: 2px solid var(--pub-primary-strong);
   outline-offset: 2px;
@@ -359,24 +353,8 @@
   font-size: 16px;
 }
 
-.public-menu__nav .public-catalog__nav-link::after {
-  content: none;
-}
-
-.public-menu__nav .public-catalog__nav-link:hover,
-.public-menu__nav .public-catalog__nav-link.active {
-  background: var(--pub-primary-soft);
-  color: var(--pub-primary-strong);
-}
-
 .public-menu__nav .public-catalog__nav-link:focus-visible {
   outline-offset: 0;
-}
-
-.public-menu__language {
-  margin-top: 20px;
-  padding-top: 18px;
-  border-top: 1px solid var(--pub-line);
 }
 
 /* ---------- Main ---------- */
@@ -929,7 +907,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .public-catalog__header--overlay .public-catalog__header-inner,
+  .public-catalog__nav-link,
   .public-card,
   .public-card__cover,
   .public-card .public-card__action,
@@ -946,17 +924,22 @@
   }
 }
 
-/* A tablet and a phone: one row — the brand (its name ends in an ellipsis, never vanishes), the action and the menu
-   button, which holds the main links and the language switch. */
-@media (max-width: 991px) {
-  .public-catalog__nav,
-  .public-catalog__language,
-  .public-catalog__search-link {
-    display: none;
+/* A small or a low screen keeps the white bar only: the strip scrolls away above it. */
+@media (max-width: 991px), (max-height: 640px) {
+  .public-catalog {
+    --pub-header: calc(var(--pub-bar) + 1px);
   }
 
-  /* The header stays as it is here: «إنشاء حساب» is in the menu. */
-  .public-catalog__register {
+  .public-catalog__header {
+    top: calc(-1 * var(--pub-strip));
+  }
+}
+
+/* A tablet and a phone: the bar holds the brand (its name ends in an ellipsis, never vanishes), the action and the menu
+   button, which opens the main links. */
+@media (max-width: 991px) {
+  .public-catalog__nav,
+  .public-catalog__search-link {
     display: none;
   }
 
@@ -970,37 +953,18 @@
   }
 }
 
-/* A small desktop with «إنشاء حساب» in the row: the links sit closer, so the academy's name keeps its room. */
-@media (min-width: 992px) and (max-width: 1099px) {
-  .public-catalog__header-inner--register {
-    column-gap: 10px;
-  }
-
-  .public-catalog__header-inner--register .public-catalog__nav {
-    margin-inline-start: 8px;
-  }
-
-  .public-catalog__header-inner--register .public-catalog__nav-link {
-    padding: 0 8px;
-  }
-
-  .public-catalog__header-inner--register .public-catalog__nav-link::after {
-    inset-inline: 8px;
-  }
-
-  .public-catalog__header-inner--register .public-catalog__register {
-    margin-inline-end: 8px;
-  }
-}
-
 @media (max-width: 767px) {
   .public-catalog,
   .public-menu {
     --pub-gutter: 16px;
   }
 
-  .public-catalog__header-inner {
-    min-height: 62px;
+  .public-catalog {
+    --pub-bar: 64px;
+  }
+
+  .public-catalog__actions .ant-btn {
+    padding-inline: 16px;
   }
 
   /* A comfortable target for a finger. */
@@ -1040,8 +1004,17 @@
     column-gap: 8px;
   }
 
-  .public-catalog__header--overlay .public-catalog__header-inner {
-    padding-inline: 12px;
+  .public-catalog__strip-links {
+    font-size: 12px;
+  }
+
+  .public-catalog__strip-links .anticon {
+    display: none;
+  }
+
+  .public-catalog__strip-links a + a {
+    margin-inline-start: 9px;
+    padding-inline-start: 9px;
   }
 
   .public-catalog__brand {
@@ -1063,5 +1036,24 @@
 
   [dir='rtl'] .public-catalog__name {
     text-align: right;
+  }
+}
+
+/* English words are longer: beside them the strip has no room for «Create account», which is in the menu too. */
+@media (max-width: 409px) {
+  [dir='ltr'] .public-catalog__strip-links .public-catalog__register {
+    display: none;
+  }
+}
+
+/* The narrowest phones: the same in Arabic, and the action leaves the academy's name room for its longest word. */
+@media (max-width: 359px) {
+  .public-catalog__strip-links .public-catalog__register {
+    display: none;
+  }
+
+  .public-catalog__actions .ant-btn {
+    padding-inline: 10px;
+    font-size: 13px;
   }
 }

@@ -34,7 +34,7 @@ export function HomeSteps({ registrationOpen = false }: { registrationOpen?: boo
   const textOf = (key: (typeof STEPS)[number]['key']) =>
     key === 'signIn' && registrationOpen ? t('studentRegistration.entry.accountsNote') : t(`publicHome.steps.${key}.text`)
   return (
-    <section className="public-home__section public-home__section--soft" aria-labelledby="public-home-steps">
+    <section id="start" className="public-home__section public-home__section--soft" aria-labelledby="public-home-steps">
       <div className="public-home__container">
         <HomeSectionHead id="public-home-steps" title={t('publicHome.steps.title')} text={t('publicHome.steps.subtitle')} />
         <ol className="public-home__steps">

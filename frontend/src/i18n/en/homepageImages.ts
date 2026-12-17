@@ -11,10 +11,10 @@ export const homepageImages: typeof arHomepageImages = {
   retry: 'Retry',
   refresh: 'Refresh',
   sections: {
-    heroStudent: 'Opening of the page (full width)',
-    aboutLearners: 'About us — ordered lessons in several media',
-    promoTraining: 'About us — followed from home',
-    whyClassroom: 'About us — a class and teachers who follow you',
+    heroStudent: 'Slide 1 — the welcome',
+    aboutLearners: 'Slide 2 — ordered lessons in several media',
+    promoTraining: 'Slide 4 — followed from home',
+    whyClassroom: 'Slide 3 — a class and teachers who follow you',
   },
   status: {
     default: 'Default',

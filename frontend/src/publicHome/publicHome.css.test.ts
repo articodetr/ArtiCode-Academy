@@ -1,4 +1,4 @@
-// TSK-099: the rules of the home page's stylesheet that jsdom cannot show. Vitest blanks imported stylesheets, so these
+// TSK-099, TSK-100: the rules of the home page's stylesheet that jsdom cannot show. Vitest blanks imported stylesheets, so these
 // tests read the stylesheet's text (the publicCatalog.css.test.ts pattern); the layout, the contrast of the words over a
 // white picture and the scrolling were checked in a real browser.
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -30,14 +30,20 @@ function mediaBlock(query: string): string {
 }
 
 describe('publicHome.css', () => {
-  it('stacks the three pictures only on a screen tall and wide enough, and never against reduced motion', () => {
-    const stack = mediaBlock('(min-width: 768px) and (min-height: 640px) and (prefers-reduced-motion: no-preference)')
-    expect(stack).toContain('position: sticky')
-    // Nowhere else: a small or a short screen scrolls them one after the other.
-    expect(css.split('position: sticky')).toHaveLength(2)
-    // A sticky child stops working under an ancestor that scrolls: the bands clip instead.
+  it('lays the words of the slides in one cell and hides those that do not show, so the opening keeps one height', () => {
+    expect(css).toMatch(/\.public-home__slide \{[^}]*grid-area: 1 \/ 1;[^}]*visibility: hidden;/)
+    expect(css).toMatch(/\.public-home__slide--shown \{[^}]*visibility: visible;/)
+    // A picture that is not wanted yet has no box, whatever the sheet says of its frame: it is not fetched.
+    expect(css).toMatch(/\.public-home__hero-figure\[hidden\] \{[^}]*display: none;/)
     expect(css).toMatch(/\.public-home__hero \{[^}]*overflow: clip/)
-    expect(css).not.toMatch(/\.public-home__story \{[^}]*overflow/)
+  })
+
+  it('lands an anchor under the part of the header that stays in view, at every width', () => {
+    expect(css).toMatch(/\.public-home \[id\] \{[^}]*scroll-margin-top: var\(--pub-header\);/)
+    expect(shell).toMatch(/--pub-header: calc\(var\(--pub-strip\) \+ var\(--pub-bar\) \+ 1px\);/)
+    const small = shell.slice(shell.indexOf('@media (max-width: 991px), (max-height: 640px)'))
+    expect(small).toMatch(/--pub-header: calc\(var\(--pub-bar\) \+ 1px\);/)
+    expect(small).toMatch(/\.public-catalog__header \{[^}]*top: calc\(-1 \* var\(--pub-strip\)\);/)
   })
 
   it('turns every animation off for reduced motion', () => {
@@ -45,10 +51,22 @@ describe('publicHome.css', () => {
     expect(animated).toHaveLength(2)
     const reduced = mediaBlock('(prefers-reduced-motion: reduce)')
     for (const selector of animated) expect(reduced).toContain(selector)
+    // The slides change at once: no fading picture, no moving words.
+    for (const selector of ['.public-home__hero-figure', '.public-home__slide']) expect(reduced).toMatch(new RegExp(`\\${selector}[,\\s][^}]*transition: none;`))
   })
 
   it('never spaces the joined letters of the Arabic title', () => {
     expect(css).toMatch(/\[dir='rtl'\] \.public-home \.public-home__hero-title \{[^}]*letter-spacing: 0;/)
+  })
+
+  it('lays the picture of a class under its shade, and the shade under the words', () => {
+    expect(css).toMatch(/\.public-home__class \{[^}]*isolation: isolate;/)
+    expect(css).toMatch(/\.public-home__class > img \{[^}]*z-index: -2;/)
+    expect(css).toMatch(/\.public-home__class::before \{[^}]*z-index: -1;[^}]*linear-gradient/)
+  })
+
+  it('keeps a focus ring on the cards whose whole area is the button', () => {
+    for (const card of ['class', 'news-item']) expect(css).toMatch(new RegExp(`\\.public-home__${card} button:focus-visible::after \\{[^}]*outline: 3px solid`))
   })
 
   it('keeps the state panel of /explore outside the home page’s own one-line form', () => {
@@ -62,12 +80,5 @@ describe('publicHome.css', () => {
       expect(layers.length).toBeGreaterThan(0)
       expect(sheet).not.toMatch(/background[^;]*lattice\.svg/)
     }
-  })
-})
-
-describe('the header over the opening picture', () => {
-  it('floats above the page and lets the pointer through beside the bar', () => {
-    expect(shell).toMatch(/\.public-catalog__header\.public-catalog__header--overlay \{[^}]*position: fixed[^}]*pointer-events: none/)
-    expect(shell).toMatch(/\.public-catalog__header--overlay \.public-catalog__header-inner \{[^}]*pointer-events: auto/)
   })
 })

@@ -1,30 +1,28 @@
 // The frame of the academy's public pages (MOD-20, D-R138; PORTAL-04 #208):
-// a header with the academy's logo and name (API-205 — a neutral «الأكاديمية»
+// a header of two rows (TSK-100, after the owner's Tawasul site) — a turquoise strip with the certificate check,
+// «إنشاء حساب» and the language, and under it a white bar — with the academy's logo and name (API-205 — a neutral «الأكاديمية»
 // after a failed read, nothing while it runs; a plain book badge stands in for a
 // logo the academy has not set, never a product mark) leading to the public home
-// page (/home), the main links («الرئيسية», «البرامج», «الشهادات», «من نحن»), the
-// language switch and one action that follows the session — «تسجيل الدخول» for a
+// page (/home), the main links («الرئيسية», «البرامج», and the sections of the home page: «الفصول», «الأخبار»,
+// «الشهادات», «من نحن»; the current page's on a soft ground) and one action that follows the session — «تسجيل الدخول» for a
 // visitor, «فصولي» for a learner, «لوحة التحكم» for staff, nothing while the
 // session is still being restored; while the server says the academy lets a visitor
-// register (`selfRegistration`), a visitor also gets a quiet «إنشاء حساب» beside the
-// sign-in from desktop widths and in the phone menu — then the page and a turquoise footer with the
+// register (`selfRegistration`), a visitor also gets a quiet «إنشاء حساب» in the
+// strip and in the phone menu — then the page and a turquoise footer with the
 // academy's name, a line about it, the same links and the copyright in the
 // academy's name. There is no blog, contact or social link: the server holds none.
 // A page that reads API-205 itself hands its reading in (`academy`), so the
 // header never asks twice. `bleed` lets a page lay out full-width bands of its own
-// (/home); the other pages sit in the centred column. `overlay` (/home again) lays
-// the header over the page's opening picture — light text on no background — until
-// the page is scrolled, when it becomes a white bar floating above the content
-// (TSK-099). `PublicOnly` keeps a page for visitors: a signed-in user goes
+// (/home); the other pages sit in the centred column. `PublicOnly` keeps a page for visitors: a signed-in user goes
 // (replace) to the signed-in catalog, and a spinner shows while the session is
 // still being restored.
 //
-// The header stays in view; from a tablet down the links and the language switch move
-// into a menu behind one button. The colours are CSS custom properties on
+// The header stays in view — from a tablet down its white bar alone, the strip scrolls away — and there the links
+// move into a menu behind one button. The colours are CSS custom properties on
 // `.public-catalog` (publicCatalog.css), ready for an academy's own colours once
 // the server offers them; the same colour and the public typefaces reach Ant
 // Design's controls through the nested ConfigProvider.
-import { AppstoreOutlined, DashboardOutlined, LoginOutlined, MenuOutlined, ReadOutlined, SearchOutlined } from '@ant-design/icons'
+import { AppstoreOutlined, DashboardOutlined, LoginOutlined, MenuOutlined, ReadOutlined, SafetyCertificateOutlined, SearchOutlined } from '@ant-design/icons'
 import { Button, ConfigProvider, Drawer, Spin } from 'antd'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
@@ -37,10 +35,10 @@ import { canCreateAccount, isCatalogPublic } from '../api/academy'
 import { useAuth } from '../auth/auth-context'
 import { LanguageSwitcher } from '../components/LanguageSwitcher'
 import { useLocalized } from '../i18n/useLocalized'
+import { HOME_SAMPLES_ON } from '../publicHome/homeSamples'
 import { PublicAcademyNameContext } from './pageTitle'
 import { isLearner, programsPathFor, showsProgramsLink, viewerOf } from './publicViewer'
 import { useBrandName } from './useBrandName'
-import { useScrolled } from './useScrolled'
 import type { PublicViewer } from './publicViewer'
 import './publicFonts.css'
 import './publicCatalog.css'
@@ -52,9 +50,6 @@ const PUBLIC_THEME = {
     fontFamily: "'Public Poppins', 'Public Cairo', 'Segoe UI', Tahoma, 'Noto Sans Arabic', 'Noto Sans', system-ui, sans-serif",
   },
 }
-
-/** How far an `overlay` header lets the page scroll before it turns solid. */
-const OVERLAY_SCROLL = 48
 
 export function PublicOnly({ signedInTo, children }: { signedInTo: string; children: ReactNode }) {
   const { status, user } = useAuth()
@@ -83,9 +78,19 @@ function MainLinks({ viewer, programs, onNavigate }: { viewer: PublicViewer; pro
           {t('publicCatalog.header.programsLink')}
         </NavLink>
       ) : null}
-      <NavLink to="/verify" className="public-catalog__nav-link" onClick={onNavigate}>
+      {HOME_SAMPLES_ON ? (
+        <>
+          <Link to="/home#classes" className="public-catalog__nav-link" onClick={onNavigate}>
+            {t('publicCatalog.header.classesLink')}
+          </Link>
+          <Link to="/home#news" className="public-catalog__nav-link" onClick={onNavigate}>
+            {t('publicCatalog.header.newsLink')}
+          </Link>
+        </>
+      ) : null}
+      <Link to="/home#certificate" className="public-catalog__nav-link" onClick={onNavigate}>
         {t('publicCatalog.header.certificatesLink')}
-      </NavLink>
+      </Link>
       <Link to="/home#about" className="public-catalog__nav-link" onClick={onNavigate}>
         {t('publicCatalog.header.aboutLink')}
       </Link>
@@ -102,13 +107,11 @@ export function PublicShell({
   academy,
   catalogOpen,
   bleed = false,
-  overlay = false,
 }: {
   children: ReactNode
   academy?: PublicAcademyReading
   catalogOpen?: boolean | null
   bleed?: boolean
-  overlay?: boolean
 }) {
   const { t } = useTranslation()
   const { language } = useLocalized()
@@ -123,8 +126,6 @@ export function PublicShell({
   // The year of the footer's notice, taken once per mount.
   const [year] = useState(() => new Date().getFullYear())
   const [menuOpen, setMenuOpen] = useState(false)
-  const scrolled = useScrolled(OVERLAY_SCROLL)
-  const headerClass = !overlay ? '' : scrolled ? ' public-catalog__header--overlay' : ' public-catalog__header--overlay public-catalog__header--clear'
   const viewer = viewerOf(status, user)
   const programs = showsProgramsLink(viewer, catalogOpen ?? isCatalogPublic(reading.academy))
   // A visitor only: `pending` may still turn out to be a signed-in user.
@@ -133,8 +134,24 @@ export function PublicShell({
   return (
     <ConfigProvider theme={PUBLIC_THEME}>
       <div className="public-catalog">
-        <header className={`public-catalog__header${headerClass}`}>
-          <div className={offersRegistration ? 'public-catalog__header-inner public-catalog__header-inner--register' : 'public-catalog__header-inner'}>
+        <header className="public-catalog__header">
+          <div className="public-catalog__strip">
+            <div className="public-catalog__strip-inner">
+              <div className="public-catalog__strip-links">
+                <Link to="/verify">
+                  <SafetyCertificateOutlined aria-hidden="true" />
+                  {t('publicCatalog.header.verifyLink')}
+                </Link>
+                {offersRegistration ? (
+                  <Link to="/register" className="public-catalog__register">
+                    {t('studentRegistration.entry.createAccount')}
+                  </Link>
+                ) : null}
+              </div>
+              <LanguageSwitcher />
+            </div>
+          </div>
+          <div className="public-catalog__header-inner">
             <Link to="/home" className="public-catalog__brand" title={name || undefined}>
               {logo ? (
                 <img className="public-catalog__logo" src={logo} alt="" referrerPolicy="no-referrer" decoding="async" onError={() => setBrokenLogo(logo)} />
@@ -155,15 +172,7 @@ export function PublicShell({
                 <SearchOutlined aria-hidden="true" />
               </Link>
             ) : null}
-            <div className="public-catalog__language">
-              <LanguageSwitcher />
-            </div>
             <div className="public-catalog__actions">
-              {offersRegistration ? (
-                <Link to="/register" className="public-catalog__register">
-                  {t('studentRegistration.entry.createAccount')}
-                </Link>
-              ) : null}
               <ViewerAction viewer={viewer} />
             </div>
             <Button
@@ -186,15 +195,15 @@ export function PublicShell({
         >
           <nav className="public-menu__nav" aria-label={t('publicCatalog.header.navLabel')}>
             <MainLinks viewer={viewer} programs={programs} onNavigate={() => setMenuOpen(false)} />
+            <NavLink to="/verify" className="public-catalog__nav-link" onClick={() => setMenuOpen(false)}>
+              {t('publicCatalog.header.verifyLink')}
+            </NavLink>
             {offersRegistration ? (
               <Link to="/register" className="public-catalog__nav-link" onClick={() => setMenuOpen(false)}>
                 {t('studentRegistration.entry.createAccount')}
               </Link>
             ) : null}
           </nav>
-          <div className="public-menu__language">
-            <LanguageSwitcher />
-          </div>
         </Drawer>
         <main className={bleed ? 'public-catalog__main public-catalog__main--bleed' : 'public-catalog__main'}>
           <PublicAcademyNameContext value={name}>{children}</PublicAcademyNameContext>

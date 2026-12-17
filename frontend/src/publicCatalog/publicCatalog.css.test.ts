@@ -72,7 +72,15 @@ describe('publicCatalog.css', () => {
 
   it('draws the keyboard focus ring on the stretched area itself — no :has() needed', () => {
     expect(declarations('.public-card .public-card__link:focus-visible::after').get('outline')).toBe('2px solid #039092')
-    expect(css).not.toContain(':has(')
+    expect(css.replace(/@supports \(scrollbar-gutter: stable\)[\s\S]*?\n\}/, '')).not.toContain(':has(')
+  })
+
+  it('keeps the scrollbar’s place, so the page does not move sideways under a window or the phone menu', () => {
+    const block = css.slice(css.indexOf('@supports (scrollbar-gutter: stable) and selector(:has(*))'))
+    expect(block).toMatch(/:root:has\(\.public-catalog\) \{\s*scrollbar-gutter: stable;/)
+    expect(block).toMatch(/:root:has\(\.public-catalog\) body \{\s*width: auto !important;/)
+    // The windows open outside the page, so the tokens they use must be theirs too.
+    expect(css).toMatch(/\.public-dialog,\s*\.course-page--app,\s*\.public-card--app\s*\{\s*--pub-primary:/)
   })
 
   it('lines up the card footers of a row (the card is a column)', () => {
@@ -81,20 +89,21 @@ describe('publicCatalog.css', () => {
     expect(card.get('flex-direction')).toBe('column')
   })
 
-  it('from a tablet down moves the links and the language switch behind the menu button', () => {
+  it('from a tablet down moves the links behind the menu button; the language stays in the strip', () => {
     expect(declarations('.public-catalog__menu-button.ant-btn').get('display')).toBe('none')
-    const small = css.slice(css.indexOf('@media (max-width: 991px)'))
-    expect(small).toMatch(/\.public-catalog__nav,\s*\.public-catalog__language,\s*\.public-catalog__search-link\s*\{\s*display:\s*none;/)
+    const small = css.slice(css.indexOf('@media (max-width: 991px) {'))
+    expect(small).toMatch(/\.public-catalog__nav,\s*\.public-catalog__search-link\s*\{\s*display:\s*none;/)
+    expect(css).not.toMatch(/\.ant-segmented\s*\{\s*display:\s*none;/)
     expect(small).toMatch(/\.public-catalog__menu-button\.ant-btn\s*\{\s*display:\s*inline-flex;/)
   })
 
-  it('keeps the one-row header in view at every width', () => {
+  it('keeps the header in view at every width', () => {
     expect(declarations('.public-catalog__header').get('position')).toBe('sticky')
     expect(css).not.toMatch(/\.public-catalog__header\s*\{\s*position:\s*static;/)
   })
 
-  it('marks the current page’s link with a bar, and never hides a focus ring', () => {
-    expect(declarations('.public-catalog__nav-link.active::after').get('background')).toBe('var(--pub-primary)')
+  it('marks the current page’s link with a soft ground, and never hides a focus ring', () => {
+    expect(css).toMatch(/\.public-catalog__nav-link:hover,\s*\.public-catalog__nav-link\.active\s*\{\s*background:\s*var\(--pub-primary-soft\);/)
     expect(declarations('.public-catalog__nav-link:focus-visible').get('outline')).toBe('2px solid var(--pub-primary)')
   })
 

@@ -3,14 +3,14 @@
 // `PublicOnly` here: a signed-in learner finds «مدرستي», staff the dashboard.
 // API-205 (`/api/academy/public`, read once here and handed to the shell) gives
 // the name, the logo and whether the catalog is public; API-236 the programs and
-// the figures; API-405 the published diplomas (CH-0458). The section that fails fails alone. Nothing on the page is invented:
-// no figure, testimonial, teacher name, partner or contact detail the server does
-// not send (the sections that wait for such content render nothing until they get
-// it). `/` stays the protected dashboard.
-// The page lays out full-width bands (`bleed`) under a header that lies over the
-// opening picture (`overlay`) — TSK-099, in the manner of our earlier sites: the
-// opening with the academy's figures, the programs, the diplomas, the three steps,
-// «about» as three large pictures, the certificate, the closing strip. Each thing is said once.
+// the figures; API-405 the published diplomas (CH-0458). The section that fails fails alone. No figure, testimonial,
+// teacher name, partner or contact detail the server does not send is stated (the testimonials wait for real ones). The
+// one exception is asked for by the project's manager (TSK-100): sample school classes and sample news, each labelled as
+// a sample, until real ones can be managed (homeSamples.ts holds their switch). `/` stays the protected dashboard.
+// The page lays out full-width bands (`bleed`) under the header of every public page. Since TSK-100 it follows the
+// owner's Tawasul site: a slider of four pictures with the academy's figures, a row of round signs leading to the parts
+// of the page, «لماذا …؟» on a path of signs, the programs, the diplomas, the classes, the news, the three steps, the
+// certificate and the closing strip.
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router'
@@ -21,15 +21,19 @@ import { PublicShell } from '../publicCatalog/PublicShell'
 import { PublicTitle } from '../publicCatalog/PublicTitle'
 import { useBrandName } from '../publicCatalog/useBrandName'
 import { viewerOf } from '../publicCatalog/publicViewer'
+import { HomeAbout } from '../publicHome/HomeAbout'
 import { HomeCallToAction } from '../publicHome/HomeCallToAction'
 import { HomeCertificate } from '../publicHome/HomeCertificate'
 import { HomeDiplomas } from '../publicHome/HomeDiplomas'
 import { HomeHero } from '../publicHome/HomeHero'
+import { HomeNews } from '../publicHome/HomeNews'
 import { HomePrograms } from '../publicHome/HomePrograms'
-import { HomeArticles, HomeTestimonials } from '../publicHome/HomeRealContent'
+import { HomeTestimonials } from '../publicHome/HomeRealContent'
+import { HomeSchoolClasses } from '../publicHome/HomeSchoolClasses'
+import { HomeShortcuts } from '../publicHome/HomeShortcuts'
 import { HomeSteps } from '../publicHome/HomeSteps'
-import { HomeStory } from '../publicHome/HomeStory'
 import { HomeImagesContext } from '../publicHome/homeImagesContext'
+import { HOME_SAMPLES_ON } from '../publicHome/homeSamples'
 import { catalogOpenOf, homeProgramsPath } from '../publicHome/publicHome.view'
 import { useHomePrograms } from '../publicHome/useHomePrograms'
 import '../publicHome/publicHome.css'
@@ -49,31 +53,39 @@ export function PublicHomePage() {
   const { hash, key } = useLocation()
   const programsState = programs.state
 
-  // «من نحن» (`/home#about`), from this page or another: the router does not scroll to a hash. Asked again once the
-  // programs have loaded, because their cards move the section down.
+  // A part of the page (`/home#about`), from this page or another: the router does not scroll to a hash. Asked again
+  // once the programs have loaded, because their cards move the sections down. Glides there on a page already standing,
+  // unless the viewer asks for less motion.
   useEffect(() => {
-    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView?.()
+    if (!hash) return
+    const calm = programsState === 'loading' || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    document.getElementById(hash.slice(1))?.scrollIntoView?.({ behavior: calm ? 'auto' : 'smooth' })
   }, [hash, key, programsState])
 
   return (
-    <PublicShell academy={academy} catalogOpen={catalogOpen} bleed overlay>
+    <PublicShell academy={academy} catalogOpen={catalogOpen} bleed>
       {/* The tab shows the academy's name while the page is open, and the description speaks in its name. */}
       <PublicTitle description={knownName ? t('publicHome.meta.descriptionNamed', { name: knownName }) : t('publicHome.meta.description')} />
       {/* The four pictures follow the same reading: the academy's own (Settings → Homepage Images) or the defaults. */}
       <HomeImagesContext value={academy}>
         <div className="public-home">
           <HomeHero name={knownName} nameLoading={academy.loading} viewer={viewer} catalogOpen={catalogOpen} stats={programs.stats} registrationOpen={registrationOpen} />
-          <div className="public-home__frieze" aria-hidden="true" />
+          <HomeShortcuts programsPath={programsPath} />
+          <HomeAbout name={knownName} programsPath={programsPath} />
           <HomePrograms programs={programs} viewer={viewer} />
           {/* CH-0458: the published diplomas, beside the programs (nothing while there is none). */}
           <HomeDiplomas viewer={viewer} />
+          {HOME_SAMPLES_ON ? (
+            <>
+              <HomeSchoolClasses />
+              <HomeNews />
+            </>
+          ) : null}
           <HomeSteps registrationOpen={registrationOpen} />
-          <HomeStory programsPath={programsPath} />
           <HomeCertificate />
           <HomeTestimonials items={[]} />
           {/* The closing strip invites to enroll, so it needs a course that takes a learner now. */}
           <HomeCallToAction viewer={viewer} catalogOpen={catalogOpen} hasPrograms={programs.state === 'ready' && programs.joinable} />
-          <HomeArticles items={[]} />
         </div>
       </HomeImagesContext>
     </PublicShell>

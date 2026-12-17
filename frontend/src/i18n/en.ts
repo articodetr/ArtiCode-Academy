@@ -13,6 +13,7 @@ import { courseEnrollmentPanel } from './en/courseEnrollmentPanel'
 import { courseClass } from './en/courseClass'
 import { studentRegistration } from './en/studentRegistration'
 import { publicHome } from './en/publicHome'
+import { publicHomeSamples } from './en/publicHomeSamples'
 import { homepageImages } from './en/homepageImages'
 import { mediaUpload } from './en/mediaUpload'
 import { myStudents } from './en/teaching'
@@ -4684,6 +4685,7 @@ export const en: Translation = {
   takeExam,
   // PORTAL-04 (#208): the academy's public home page (/home).
   publicHome,
+  publicHomeSamples,
   courseCover,
   courseEnrollmentPanel,
   // The course drawer's teachers, students and other class tabs.
