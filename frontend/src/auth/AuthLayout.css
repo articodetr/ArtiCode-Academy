@@ -3,15 +3,15 @@
    frame's own custom properties because those live on `.public-catalog` alone. The page covers the viewport by itself:
    Ant Design's App wrapper has no height (LoginPage.css), so `100vh`, then `100dvh` for a phone's collapsing bar. */
 .auth-layout {
-  --auth-primary: #039092;
-  --auth-primary-strong: #047c83;
-  --auth-primary-softer: #f0f9fa;
-  --auth-ink: #1d2a30;
-  --auth-text: #33454b;
-  --auth-muted: #62757b;
-  --auth-line: #e3ecee;
-  --auth-page: #f4f7f8;
-  --auth-surface: #ffffff;
+  --auth-primary: var(--brand-red);
+  --auth-primary-strong: var(--brand-red-strong);
+  --auth-primary-softer: var(--brand-red-soft);
+  --auth-ink: var(--brand-black);
+  --auth-text: var(--brand-text);
+  --auth-muted: var(--brand-muted);
+  --auth-line: var(--brand-line);
+  --auth-page: var(--brand-paper);
+  --auth-surface: var(--brand-white);
   --auth-gutter: 24px;
   min-height: 100vh;
   min-height: 100dvh;
@@ -150,7 +150,7 @@
   border: 1px solid var(--auth-line);
   border-radius: 12px;
   background: var(--auth-surface);
-  box-shadow: 0 3px 12px rgba(58, 52, 110, 0.06);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
 }
 
 .auth-layout__head {

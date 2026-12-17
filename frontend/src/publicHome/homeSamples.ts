@@ -11,7 +11,7 @@ import classFourth from './images/sample-class-fourth.webp' // 1580582932707-520
 import classSeventh from './images/sample-class-seventh.webp' // 1518152006812-edab29b069ac
 import classTenth from './images/sample-class-tenth.webp' // 1524995997946-a1c2e315a42f
 import newsCertificates from './images/sample-news-certificates.webp' // 1423592707957-3b212afa6733
-import newsParents from './images/sample-news-parents.webp' // 1643199021361-c2fd68cd5571
+import newsParents from './images/sample-news-parents.webp' // 1643199021361-c2fd68cd5571 (its turquoise seats recoloured to the identity's red)
 import newsRegistration from './images/sample-news-registration.webp' // 1501504905252-473c47e087f8
 
 export const HOME_SAMPLES_ON = true

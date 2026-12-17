@@ -23,7 +23,7 @@ import type { Reloadable } from '../useLoad'
 import { formatCount, formatRate } from './admin.format'
 import { STAT_COLUMNS, columnsStyle } from './admin.layout'
 
-type Tone = 'blue' | 'gold' | 'green' | 'violet'
+type Tone = 'red' | 'black' | 'grey' | 'deep'
 
 interface StatTileProps {
   icon: ReactNode
@@ -73,8 +73,8 @@ export function AdminOverviewCards({ overview, pending, expects }: AdminOverview
   if (overview && !overview.error) {
     const general = data?.general
     tiles.push(
-      <StatTile key="activeStudents" testId="stat-activeStudents" icon={<TeamOutlined />} tone="blue" loading={overviewLoading} label={t('dashboard.admin.stats.activeStudents')} value={formatCount(general?.activeStudents ?? 0, language)} />,
-      <StatTile key="lessonsToday" testId="stat-lessonsToday" icon={<CalendarOutlined />} tone="gold" loading={overviewLoading} label={t('dashboard.admin.stats.lessonsToday')} value={formatCount(general?.lessonsToday ?? 0, language)} />,
+      <StatTile key="activeStudents" testId="stat-activeStudents" icon={<TeamOutlined />} tone="red" loading={overviewLoading} label={t('dashboard.admin.stats.activeStudents')} value={formatCount(general?.activeStudents ?? 0, language)} />,
+      <StatTile key="lessonsToday" testId="stat-lessonsToday" icon={<CalendarOutlined />} tone="black" loading={overviewLoading} label={t('dashboard.admin.stats.lessonsToday')} value={formatCount(general?.lessonsToday ?? 0, language)} />,
     )
     const attendance = data ? data.attendance : null
     if (data ? attendance !== null : expects.attendance) {
@@ -84,7 +84,7 @@ export function AdminOverviewCards({ overview, pending, expects }: AdminOverview
           key="attendanceRate"
           testId="stat-attendanceRate"
           icon={<CheckCircleOutlined />}
-          tone="green"
+          tone="grey"
           loading={overviewLoading}
           label={t('dashboard.admin.stats.attendanceRate')}
           // No record in the period: the server sends null — shown as a dash, never as 0 %.
@@ -104,7 +104,7 @@ export function AdminOverviewCards({ overview, pending, expects }: AdminOverview
           key="outstanding"
           testId="stat-outstanding"
           icon={<WalletOutlined />}
-          tone="gold"
+          tone="black"
           loading={overviewLoading}
           label={t('dashboard.admin.stats.outstanding')}
           value={
@@ -127,7 +127,7 @@ export function AdminOverviewCards({ overview, pending, expects }: AdminOverview
         key="pendingRequests"
         testId="stat-pendingRequests"
         icon={<SolutionOutlined />}
-        tone="violet"
+        tone="deep"
         loading={pending.data === null}
         label={t('dashboard.admin.stats.pendingRequests')}
         value={formatCount(pending.data ?? 0, language)}

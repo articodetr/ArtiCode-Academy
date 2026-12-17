@@ -1,27 +1,30 @@
 /*
- * The shell's palette («Admin Dashboard Modern Redesign», 2026-11-22), defined once here as custom properties so an
- * academy's branding settings can override them later (none exist yet). The dashboard's CSS uses the same names; the
- * dark side menu reads them through SIDE_MENU_THEME in AppLayout.tsx (antd's global colorPrimary is left alone).
+ * The shell's palette («Admin Dashboard Modern Redesign», 2026-11-22), defined once here as custom properties over
+ * the identity (theme/brand.css). The dashboard's CSS uses the same names; the
+ * dark side menu reads them through SIDE_MENU_THEME in AppLayout.tsx (antd's own colours come from theme/brand.ts).
  */
 :root {
-  --ac-sider-bg: #1e3a73;
-  --ac-primary: #2e5bba;
-  --ac-accent: #e9ac3c;
-  --ac-content-bg: #f6f8fc;
-  --ac-card-bg: #ffffff;
-  --ac-text: #17243d;
-  --ac-border: #e5eaf2;
+  --ac-sider-bg: var(--brand-black);
+  --ac-primary: var(--brand-red);
+  --ac-accent: var(--brand-red);
+  /* The two tones of the admin home's action icons (dashboard/admin/admin.tones.ts). */
+  --ac-icon-line: var(--brand-red);
+  --ac-icon-fill: var(--brand-red-soft);
+  --ac-content-bg: var(--brand-paper);
+  --ac-card-bg: var(--brand-white);
+  --ac-text: var(--brand-black);
+  --ac-border: var(--brand-line);
   /* Derived: the side menu's text, states and lines on its dark background. */
   --ac-sider-text: rgba(255, 255, 255, 0.85);
   --ac-sider-text-strong: #ffffff;
   --ac-sider-muted: rgba(255, 255, 255, 0.65);
   --ac-sider-hover-bg: rgba(255, 255, 255, 0.08);
-  --ac-sider-selected-bg: #eef3fc;
-  --ac-sider-selected-text: var(--ac-sider-bg);
+  --ac-sider-selected-bg: var(--brand-red);
+  --ac-sider-selected-text: var(--brand-white);
   --ac-sider-border: rgba(255, 255, 255, 0.12);
-  --ac-sider-trigger-bg: rgba(0, 0, 0, 0.18);
-  /* The keyboard focus ring on the dark side menu: gold, drawn against the dark background. */
-  --ac-focus-ring: var(--ac-accent);
+  --ac-sider-trigger-bg: rgba(255, 255, 255, 0.06);
+  /* The keyboard focus ring on the black side menu. */
+  --ac-focus-ring: var(--brand-white);
   /* Scroll clearance below the sticky `.app-top` region (72 px header + 16 px breathing room; taller with the learner bar). */
   --ac-sticky-offset: 88px;
 }
@@ -123,7 +126,7 @@
   height: 40px;
   border-radius: 10px;
   background: var(--ac-accent);
-  color: var(--ac-sider-bg);
+  color: var(--ac-sider-text-strong);
   font-weight: 700;
   font-size: 18px;
   line-height: 1;
@@ -199,7 +202,7 @@
   position: sticky;
   top: 0;
   z-index: 100;
-  box-shadow: 0 2px 10px rgb(17 52 100 / 5%);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 5%);
 }
 
 .app-header {
@@ -281,18 +284,18 @@
 }
 
 .app-user:focus-visible {
-  outline: 3px solid var(--ant-color-primary-border, #91caff);
+  outline: 3px solid var(--brand-black);
   outline-offset: 1px;
 }
 
 /*
  * Horizontal navigation bar for learner-only viewers on desktop/tablet (J-F66): replaces the vertical dark Sider
- * with TabseetCourse's crisp centered top navigation bar (#113464 navy active pill, #C5A052 gold active icon,
+ * with TabseetCourse's crisp centered top navigation bar (a red active pill,
  * self-hosted Cairo 14px/700) and aligns the learner header and page content to TabseetCourse's 1140 px container
  * instead of stretching edge-to-edge. Below 768 px the phone drawer takes over as before.
  */
 .app-shell--learner {
-  --ac-content-bg: #f8fafc;
+  --ac-content-bg: var(--brand-paper);
   --ac-learner-max: 1140px;
 }
 
@@ -318,7 +321,7 @@
 
 .app-learner-nav {
   background: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--brand-line);
   padding: 8px max(24px, calc((100% - var(--ac-learner-max)) / 2));
 }
 
@@ -350,7 +353,7 @@
   border-radius: 10px;
   font-size: 14px;
   font-weight: 700;
-  color: #64748b;
+  color: var(--brand-muted);
   transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -366,19 +369,19 @@
   height: 22px;
   margin: 0 6px;
   border: 0;
-  background: #cbd5e1;
+  background: var(--brand-edge);
 }
 
 .app-learner-nav .ant-menu.ant-menu-horizontal > .ant-menu-item:hover {
-  color: #113464;
-  background: #f1f5f9;
+  color: var(--brand-red-strong);
+  background: var(--brand-red-soft);
 }
 
 .app-learner-nav .ant-menu.ant-menu-horizontal > .ant-menu-item-selected,
 .app-learner-nav .ant-menu.ant-menu-horizontal > .ant-menu-item-selected:hover {
   color: #ffffff;
-  background: #113464;
-  box-shadow: 0 4px 12px rgb(17 52 100 / 15%);
+  background: var(--brand-red);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
 }
 
 .app-learner-nav .ant-menu.ant-menu-horizontal > .ant-menu-item .anticon {
@@ -391,11 +394,11 @@
 }
 
 .app-learner-nav .ant-menu.ant-menu-horizontal > .ant-menu-item-selected .anticon {
-  color: #c5a052;
+  color: var(--brand-white);
 }
 
 .app-learner-nav .ant-menu.ant-menu-horizontal > .ant-menu-item:focus-visible {
-  outline: 2px solid #c5a052;
+  outline: 2px solid var(--brand-black);
   outline-offset: 2px;
 }
 

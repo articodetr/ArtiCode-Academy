@@ -3,7 +3,7 @@
 // top bar (the academy's logo and name from API-205, as the public pages show them, leading to /home; «العودة إلى
 // الرئيسية»; the language switch) and one centred card of at most 440 px: full width with comfortable padding on a
 // phone, from 320 px up, right to left and left to right. The academy's logo, when it has one, heads the card too.
-// The colours and typefaces are those of the public pages (publicCatalog/PublicShell.tsx): turquoise controls, Cairo for
+// The colours and typefaces are those of the public pages (the identity — theme/brand.css): red controls, Cairo for
 // Arabic and Poppins for Latin text, reaching Ant Design's controls through the nested ConfigProvider, which also makes
 // every field and button of the card large.
 //
@@ -28,8 +28,6 @@ import './AuthLayout.css'
 /** The public pages' theme (PUBLIC_THEME of publicCatalog/PublicShell.tsx — keep the two the same). */
 const AUTH_THEME = {
   token: {
-    colorPrimary: '#039092',
-    colorLink: '#047c83',
     borderRadius: 8,
     fontFamily: "'Public Poppins', 'Public Cairo', 'Segoe UI', Tahoma, 'Noto Sans Arabic', 'Noto Sans', system-ui, sans-serif",
   },

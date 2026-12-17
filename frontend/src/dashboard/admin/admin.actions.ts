@@ -36,7 +36,7 @@ export const QUICK_ACTION_KEYS = [
 ] as const
 export type QuickActionKey = (typeof QUICK_ACTION_KEYS)[number]
 
-/** Every action icon is a two-tone antd icon, drawn in the academy's blue and gold (admin.tones.ts). */
+/** Every action icon is a two-tone antd icon, drawn in the identity's red over a pale red (admin.tones.ts). */
 export type QuickActionIcon = typeof IdcardTwoTone
 
 export interface QuickAction {

@@ -15,7 +15,7 @@
 .public-explore__head {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(180deg, #f4f8fb 0%, #f1f8fa 100%);
+  background: var(--brand-paper);
   border-bottom: 1px solid var(--pub-line);
 }
 
@@ -25,8 +25,8 @@
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(3, 144, 146, 0.075) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(3, 144, 146, 0.075) 1px, transparent 1px);
+    linear-gradient(rgba(0, 0, 0, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.045) 1px, transparent 1px);
   background-size: 30px 30px;
   -webkit-mask-image: linear-gradient(270deg, #000 0%, transparent 70%);
   mask-image: linear-gradient(270deg, #000 0%, transparent 70%);
@@ -89,7 +89,7 @@
 .public-explore__search .ant-input-affix-wrapper {
   height: 50px;
   padding-inline: 16px;
-  border-color: #dfe9ec;
+  border-color: var(--brand-line);
   border-radius: 6px;
   background: var(--pub-surface);
   box-shadow: var(--pub-shadow);
@@ -102,7 +102,7 @@
 
 .public-explore__search .ant-input-affix-wrapper-focused {
   border-color: var(--pub-primary);
-  box-shadow: 0 0 0 3px rgba(3, 144, 146, 0.16);
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.1);
 }
 
 .public-explore__search-icon {
@@ -187,7 +187,7 @@
 
 /* The loading cards: the media box shimmers. */
 .public-explore__skeleton-media {
-  background: linear-gradient(90deg, #e6f1f1 25%, #f3f9f9 50%, #e6f1f1 75%);
+  background: linear-gradient(90deg, var(--brand-line) 25%, var(--brand-paper) 50%, var(--brand-line) 75%);
   background-size: 300% 100%;
   animation: public-explore-shimmer 1.4s ease-in-out infinite;
 }

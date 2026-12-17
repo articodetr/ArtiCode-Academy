@@ -24,10 +24,9 @@ import type { CoursePageSection } from '../publicCatalog/CoursePageLayout'
 import { money } from '../school/schoolYear.view'
 import { formatDay, localizedLabel } from '../users/users.format'
 
-// The course page's own look (CatalogCoursePage): the academy's turquoise.
+// The course page's own look (CatalogCoursePage).
 const PAGE_THEME: ThemeConfig = {
-  token: { colorPrimary: '#047c83' },
-  components: { Button: { primaryShadow: '0 1px 2px rgba(4, 124, 131, 0.2)', defaultShadow: 'none' } },
+  components: { Button: { primaryShadow: '0 1px 2px rgba(0, 0, 0, 0.16)', defaultShadow: 'none' } },
 }
 
 export function CatalogDiplomaPage() {
@@ -37,7 +36,7 @@ export function CatalogDiplomaPage() {
   const navigate = useNavigate()
   const [version, setVersion] = useState(0)
   const loaded = useLoad<CatalogDiploma>(`diplomas:catalog:${diplomaId}:${version}`, true, (signal) => getCatalogDiploma(diplomaId, signal))
-  // The course page's own back button (publicCourse.css `.course-back`), readable on the turquoise band.
+  // The course page's own back button (publicCourse.css `.course-back`), readable on the red band.
   const back = (
     <button type="button" className="course-back" onClick={() => void navigate(EXPLORE_DIPLOMAS_PATH)}>
       <span className="course-back__icon" aria-hidden="true">

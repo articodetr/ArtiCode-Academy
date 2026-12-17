@@ -1,3 +1,4 @@
+import { FileSearchOutlined } from '@ant-design/icons'
 import { Button, Result } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
@@ -7,7 +8,7 @@ export function NotFoundPage() {
   const navigate = useNavigate()
   return (
     <Result
-      status="404"
+      icon={<FileSearchOutlined className="result-mark" />}
       title="404"
       subTitle={t('errors.notFound')}
       extra={

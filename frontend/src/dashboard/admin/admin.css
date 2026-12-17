@@ -8,7 +8,7 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
-  color: var(--ac-text, #17243d);
+  color: var(--ac-text);
 }
 
 .admin-home .admin-section__title.ant-typography {
@@ -16,7 +16,7 @@
   font-size: 19px;
   font-weight: 700;
   line-height: 1.4;
-  color: var(--ac-text, #17243d);
+  color: var(--ac-text);
 }
 
 /* ── Welcome ─────────────────────────────────────────────────────────────── */
@@ -29,10 +29,10 @@
   flex-wrap: wrap;
   padding: 20px 24px;
   border-radius: 16px;
-  background: var(--ac-card-bg, #fff);
-  border: 1px solid var(--ac-border, #e5eaf2);
-  /* The academy's gold, as a thin edge at the inline start (the right in Arabic). */
-  border-inline-start: 4px solid var(--ac-accent, #e9ac3c);
+  background: var(--ac-card-bg);
+  border: 1px solid var(--ac-border);
+  /* The identity’s red, as a thin edge at the inline start (the right in Arabic). */
+  border-inline-start: 4px solid var(--ac-accent);
 }
 
 .admin-welcome__text {
@@ -45,13 +45,13 @@
   font-size: 26px;
   font-weight: 700;
   line-height: 1.35;
-  color: var(--ac-text, #17243d);
+  color: var(--ac-text);
 }
 
 .admin-welcome__date.ant-typography {
   display: block;
   font-weight: 600;
-  color: var(--ac-primary, #2e5bba);
+  color: var(--ac-primary);
 }
 
 .admin-home .admin-welcome__intro.ant-typography {
@@ -116,9 +116,9 @@
   min-height: 136px;
   padding: 18px 10px 16px;
   border-radius: 14px;
-  border: 1px solid var(--ac-border, #e5eaf2);
-  background: var(--ac-card-bg, #fff);
-  color: var(--ac-text, #17243d);
+  border: 1px solid var(--ac-border);
+  background: var(--ac-card-bg);
+  color: var(--ac-text);
   text-align: center;
   text-decoration: none;
   transition:
@@ -128,16 +128,16 @@
 }
 
 .admin-action__link:hover {
-  color: var(--ac-text, #17243d);
-  border-color: var(--ac-primary, #2e5bba);
-  box-shadow: 0 6px 18px rgb(30 58 115 / 10%);
+  color: var(--ac-text);
+  border-color: var(--ac-primary);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 10%);
   transform: translateY(-2px);
 }
 
 .admin-action__link:focus-visible {
-  outline: 3px solid var(--ac-primary, #2e5bba);
+  outline: 3px solid var(--ac-primary);
   outline-offset: 2px;
-  border-color: var(--ac-primary, #2e5bba);
+  border-color: var(--ac-primary);
 }
 
 .admin-action__icon {
@@ -147,7 +147,7 @@
   width: 72px;
   height: 72px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--ac-primary, #2e5bba) 7%, transparent);
+  background: color-mix(in srgb, var(--ac-primary) 7%, transparent);
   font-size: 48px;
   line-height: 1;
 }
@@ -248,8 +248,8 @@
   min-width: 0;
   padding: 14px 16px;
   border-radius: 14px;
-  border: 1px solid var(--ac-border, #e5eaf2);
-  background: var(--ac-card-bg, #fff);
+  border: 1px solid var(--ac-border);
+  background: var(--ac-card-bg);
 }
 
 .admin-stat__icon {
@@ -263,24 +263,24 @@
   font-size: 22px;
 }
 
-.admin-stat__icon--blue {
-  color: var(--ac-primary, #2e5bba);
-  background: color-mix(in srgb, var(--ac-primary, #2e5bba) 12%, transparent);
+.admin-stat__icon--red {
+  color: var(--ac-primary);
+  background: color-mix(in srgb, var(--ac-primary) 12%, transparent);
 }
 
-.admin-stat__icon--gold {
-  color: #9a6a12;
-  background: color-mix(in srgb, var(--ac-accent, #e9ac3c) 20%, transparent);
+.admin-stat__icon--black {
+  color: var(--brand-white);
+  background: var(--brand-black);
 }
 
-.admin-stat__icon--green {
-  color: #1f7a4a;
-  background: #e6f4ec;
+.admin-stat__icon--grey {
+  color: var(--brand-charcoal);
+  background: var(--brand-line);
 }
 
-.admin-stat__icon--violet {
-  color: #5b44b2;
-  background: #eeeafb;
+.admin-stat__icon--deep {
+  color: var(--brand-white);
+  background: var(--brand-red);
 }
 
 .admin-stat__body {
@@ -289,14 +289,14 @@
 
 .admin-stat__label {
   font-size: 13px;
-  color: color-mix(in srgb, var(--ac-text, #17243d) 70%, transparent);
+  color: color-mix(in srgb, var(--ac-text) 70%, transparent);
 }
 
 .admin-stat__value {
   font-size: 24px;
   font-weight: 700;
   line-height: 1.3;
-  color: var(--ac-text, #17243d);
+  color: var(--ac-text);
   overflow-wrap: anywhere;
 }
 
@@ -308,7 +308,7 @@
 
 .admin-stat__hint {
   font-size: 12px;
-  color: color-mix(in srgb, var(--ac-text, #17243d) 60%, transparent);
+  color: color-mix(in srgb, var(--ac-text) 60%, transparent);
 }
 
 /* Two tiles per row on a phone (stacked tiles made the page long); a smaller icon leaves the number its room. */
@@ -338,8 +338,8 @@
 .admin-stats__failure {
   padding: 12px;
   border-radius: 14px;
-  border: 1px solid var(--ac-border, #e5eaf2);
-  background: var(--ac-card-bg, #fff);
+  border: 1px solid var(--ac-border);
+  background: var(--ac-card-bg);
 }
 
 /* ── Schedule and notifications ─────────────────────────────────────────── */
@@ -366,8 +366,8 @@
   min-width: 0;
   padding: 18px 20px;
   border-radius: 16px;
-  border: 1px solid var(--ac-border, #e5eaf2);
-  background: var(--ac-card-bg, #fff);
+  border: 1px solid var(--ac-border);
+  background: var(--ac-card-bg);
 }
 
 .admin-panel__header {
@@ -393,7 +393,7 @@
 .admin-lessons__day-title.ant-typography {
   display: block;
   margin-bottom: 4px;
-  color: var(--ac-primary, #2e5bba);
+  color: var(--ac-primary);
 }
 
 .admin-lessons {
@@ -408,7 +408,7 @@
   align-items: center;
   gap: 4px 14px;
   padding: 10px 0;
-  border-top: 1px solid var(--ac-border, #e5eaf2);
+  border-top: 1px solid var(--ac-border);
 }
 
 .admin-lessons .admin-lesson:first-child {
@@ -418,7 +418,7 @@
 .admin-lesson__time {
   font-weight: 600;
   white-space: nowrap;
-  color: var(--ac-primary, #2e5bba);
+  color: var(--ac-primary);
 }
 
 .admin-lesson__body {

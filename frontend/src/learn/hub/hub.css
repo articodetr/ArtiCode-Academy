@@ -1,18 +1,16 @@
 /* The learner pages in the hub look — «دوراتي», «مدرستي» and a guardian's «دروسي» (J-F64 on «دروسي»; Cairo typography &
    TabseetCourse scale refinement J-F66) on the look of «برامجي التعليمية»:
-   self-hosted Cairo font, navy and gold, white cards, a gradient header. Scoped under .hub / .hub-sessions and
+   self-hosted Cairo font, the identity’s red and black, white cards, a gradient header. Scoped under .hub / .hub-sessions and
    written in logical properties, so it follows the page's direction; every grid shrinks to a 320 px phone. */
 
 .hub,
 .hub-sessions {
-  --hub-navy: #113464;
-  --hub-navy-2: #1a4b8c;
-  --hub-gold: #c5a052;
-  --hub-gold-text: #8a6a24;
-  --hub-ink: #1e293b;
-  --hub-muted: #64748b;
-  --hub-line: #e2e8f0;
-  --hub-soft: #f8fafc;
+  --hub-primary: var(--brand-red);
+  --hub-primary-strong: var(--brand-red-strong);
+  --hub-ink: var(--brand-black);
+  --hub-muted: var(--brand-muted);
+  --hub-line: var(--brand-line);
+  --hub-soft: var(--brand-paper);
   --hub-font: 'Public Cairo', 'Public Poppins', 'Segoe UI', Tahoma, 'Noto Sans Arabic', 'Noto Sans', system-ui, sans-serif;
   font-family: var(--hub-font);
   color: var(--hub-ink);
@@ -39,19 +37,19 @@
 .hub-sessions h3.ant-typography {
   font-family: var(--hub-font);
   font-weight: 800;
-  color: var(--hub-navy);
+  color: var(--hub-ink);
 }
 
 .hub-sessions .ant-card {
   border-color: var(--hub-line);
   border-radius: 16px;
-  box-shadow: 0 4px 14px rgb(17 52 100 / 4%);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 4%);
 }
 
 .hub-sessions .ant-table-thead > tr > th {
   font-size: 13px;
   font-weight: 800;
-  color: var(--hub-navy);
+  color: var(--hub-ink);
   background: var(--hub-soft);
 }
 
@@ -59,8 +57,8 @@
   font-size: 13.5px;
 }
 
-.hub-gold {
-  color: var(--hub-gold-text);
+.hub-accent {
+  color: var(--hub-primary-strong);
 }
 
 /* --- Tabs ------------------------------------------------------------------ */
@@ -75,9 +73,9 @@
   padding: 6px 10px;
   font-family: var(--hub-font, 'Public Cairo', 'Public Poppins', 'Segoe UI', Tahoma, 'Noto Sans Arabic', 'Noto Sans', system-ui, sans-serif);
   background: #fff;
-  border: 1px solid var(--hub-line, #e2e8f0);
+  border: 1px solid var(--hub-line, var(--brand-line));
   border-radius: 14px;
-  box-shadow: 0 2px 8px rgb(17 52 100 / 4%);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 4%);
 }
 
 .hub-tab {
@@ -89,7 +87,7 @@
   font-family: inherit;
   font-size: 14px;
   font-weight: 700;
-  color: #64748b;
+  color: var(--brand-muted);
   text-decoration: none;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
@@ -99,19 +97,19 @@
 }
 
 .hub-tab:hover {
-  color: #113464;
-  background: #f1f5f9;
+  color: var(--brand-black);
+  background: var(--brand-paper);
 }
 
 .hub-tab.is-active,
 .hub-tab.is-active:hover {
   color: #fff;
-  background: #113464;
-  box-shadow: 0 4px 12px rgb(17 52 100 / 15%);
+  background: var(--hub-primary);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
 }
 
 .hub-tab.is-active .anticon {
-  color: #c5a052;
+  color: var(--brand-white);
 }
 
 /* --- Header ---------------------------------------------------------------- */
@@ -125,10 +123,10 @@
   margin-block-end: 28px;
   padding: 28px 32px;
   color: #fff;
-  background: linear-gradient(135deg, var(--hub-navy) 0%, var(--hub-navy-2) 100%);
-  border: 1px solid rgb(197 160 82 / 25%);
+  background: linear-gradient(135deg, var(--hub-primary-strong) 0%, var(--hub-primary) 100%);
+  border: 1px solid transparent;
   border-radius: 18px;
-  box-shadow: 0 10px 25px rgb(17 52 100 / 15%);
+  box-shadow: 0 10px 25px rgb(0 0 0 / 15%);
 }
 
 .hub-header__info {
@@ -148,7 +146,7 @@
 }
 
 .hub-header__title .anticon {
-  color: var(--hub-gold);
+  color: var(--brand-white);
   font-size: 24px;
 }
 
@@ -156,7 +154,7 @@
   margin: 0;
   font-size: 14.5px;
   line-height: 1.6;
-  color: #e2e8f0;
+  color: var(--brand-white);
 }
 
 .hub-stats {
@@ -179,7 +177,7 @@
 
 .hub-stat > .anticon {
   font-size: 18px;
-  color: var(--hub-gold);
+  color: var(--brand-white);
 }
 
 .hub-stat__value {
@@ -194,7 +192,7 @@
   display: block;
   margin-block-start: 2px;
   font-size: 12px;
-  color: #cbd5e1;
+  color: var(--brand-white);
 }
 
 /* --- Course cards ---------------------------------------------------------- */
@@ -207,7 +205,7 @@
   margin: 0 0 4px;
   font-size: 19px;
   font-weight: 800;
-  color: var(--hub-navy);
+  color: var(--hub-ink);
 }
 
 .hub-section-head p {
@@ -233,20 +231,20 @@
   background: #fff;
   border: 2px solid var(--hub-line);
   border-radius: 16px;
-  box-shadow: 0 4px 14px rgb(17 52 100 / 4%);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 4%);
   transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .hub-card:hover {
   transform: translateY(-3px);
-  border-color: var(--hub-gold);
-  box-shadow: 0 10px 22px rgb(17 52 100 / 9%);
+  border-color: var(--hub-primary);
+  box-shadow: 0 10px 22px rgb(0 0 0 / 9%);
 }
 
 .hub-card__browse:focus-visible,
 .hub-btn:focus-visible,
 .hub-pill:focus-visible {
-  outline: 2px solid var(--hub-gold);
+  outline: 2px solid var(--brand-black);
   outline-offset: 2px;
 }
 
@@ -267,9 +265,9 @@
   block-size: 48px;
   overflow: hidden;
   font-size: 22px;
-  color: var(--hub-navy);
-  background: #ebf5ff;
-  border: 1px solid #d8e6f5;
+  color: var(--hub-ink);
+  background: var(--brand-red-softer);
+  border: 1px solid var(--brand-red-line);
   border-radius: 12px;
 }
 
@@ -290,7 +288,7 @@
   font-size: 17px;
   font-weight: 800;
   line-height: 1.45;
-  color: var(--hub-navy);
+  color: var(--hub-ink);
   overflow-wrap: anywhere;
 }
 
@@ -304,7 +302,7 @@
 }
 
 .hub-card__teacher .anticon {
-  color: var(--hub-gold);
+  color: var(--hub-primary);
 }
 
 .hub-progress {
@@ -322,7 +320,7 @@
   margin-block-end: 5px;
   font-size: 11.5px;
   font-weight: 700;
-  color: #475569;
+  color: var(--brand-text);
 }
 
 .hub-progress__bar,
@@ -336,7 +334,7 @@
 .hub-progress__fill,
 .hub-row__fill {
   block-size: 100%;
-  background: linear-gradient(90deg, var(--hub-gold) 0%, var(--hub-navy) 100%);
+  background: var(--hub-primary);
   border-radius: 4px;
   transition: inline-size 0.3s ease;
 }
@@ -352,8 +350,8 @@
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 700;
-  color: #334155;
-  background: #f1f5f9;
+  color: var(--brand-text);
+  background: var(--brand-paper);
   border: 1px solid var(--hub-line);
   border-radius: 8px;
   cursor: pointer;
@@ -386,9 +384,9 @@
 }
 
 .hub-badge--recorded {
-  color: #1d4ed8;
-  background: #eff6ff;
-  border-color: #bfdbfe;
+  color: var(--brand-white);
+  background: var(--brand-charcoal);
+  border-color: var(--brand-charcoal);
 }
 
 .hub-badge--progress {
@@ -398,9 +396,9 @@
 }
 
 .hub-badge--kind {
-  color: #475569;
-  background: #f1f5f9;
-  border-color: #e2e8f0;
+  color: var(--brand-text);
+  background: var(--brand-paper);
+  border-color: var(--brand-line);
 }
 
 .hub-row__badges .hub-badge {
@@ -427,14 +425,14 @@
 .hub-btn--play,
 a.hub-btn--play {
   color: #fff;
-  background: var(--hub-navy);
-  box-shadow: 0 2px 8px rgb(17 52 100 / 25%);
+  background: var(--hub-primary);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 25%);
 }
 
 .hub-btn--play:hover,
 a.hub-btn--play:hover {
   color: #fff;
-  background: #0c2748;
+  background: var(--hub-primary-strong);
 }
 
 .hub-btn--live,
@@ -451,14 +449,14 @@ a.hub-btn--live:hover {
 }
 
 .hub-btn--open {
-  color: var(--hub-navy);
+  color: var(--hub-ink);
   background: transparent;
-  border-color: #cbd5e1;
+  border-color: var(--brand-edge);
 }
 
 .hub-btn--open:hover {
   background: var(--hub-soft);
-  border-color: var(--hub-navy);
+  border-color: var(--hub-ink);
 }
 
 /* --- Lessons panel --------------------------------------------------------- */
@@ -473,7 +471,7 @@ a.hub-btn--live:hover {
   background: #fff;
   border: 1px solid var(--hub-line);
   border-radius: 18px;
-  box-shadow: 0 4px 18px rgb(17 52 100 / 5%);
+  box-shadow: 0 4px 18px rgb(0 0 0 / 5%);
   scroll-margin-block-start: var(--ac-sticky-offset, 88px);
 }
 
@@ -485,14 +483,14 @@ a.hub-btn--live:hover {
   gap: 16px;
   margin-block-end: 20px;
   padding-block-end: 20px;
-  border-block-end: 1px solid #f1f5f9;
+  border-block-end: 1px solid var(--brand-paper);
 }
 
 .hub-panel__title {
   margin: 0 0 4px;
   font-size: 20px;
   font-weight: 800;
-  color: var(--hub-navy);
+  color: var(--hub-ink);
   overflow-wrap: anywhere;
 }
 
@@ -532,8 +530,8 @@ a.hub-btn--live:hover {
 
 .hub-pill.is-active {
   color: #fff;
-  background: var(--hub-navy);
-  box-shadow: 0 2px 6px rgb(17 52 100 / 15%);
+  background: var(--hub-primary);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 15%);
 }
 
 .hub-notice {
@@ -568,12 +566,12 @@ a.hub-btn--live:hover {
 }
 
 .hub-player .learn-lesson__title {
-  color: var(--hub-navy);
+  color: var(--hub-ink);
   font-weight: 800;
 }
 
 .hub-player .learn-lesson__eyebrow {
-  color: var(--hub-gold-text);
+  color: var(--hub-primary-strong);
 }
 
 /* --- The list -------------------------------------------------------------- */
@@ -604,7 +602,7 @@ a.hub-btn--live:hover {
   margin: 0 0 10px;
   font-size: 15px;
   font-weight: 800;
-  color: var(--hub-gold-text);
+  color: var(--hub-primary-strong);
 }
 
 .hub-list {
@@ -629,15 +627,15 @@ a.hub-btn--live:hover {
 }
 
 .hub-row:hover {
-  background: #fdfefe;
-  border-color: #cbd5e1;
-  box-shadow: 0 4px 12px rgb(17 52 100 / 4%);
+  background: var(--brand-paper);
+  border-color: var(--brand-edge);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 4%);
 }
 
 .hub-row.is-current {
-  background: #fdfbf5;
-  border-color: var(--hub-gold);
-  box-shadow: 0 0 0 2px rgb(197 160 82 / 20%);
+  background: var(--brand-red-softer);
+  border-color: var(--hub-primary);
+  box-shadow: 0 0 0 2px rgb(200 16 46 / 14%);
 }
 
 .hub-row.is-locked {
@@ -653,8 +651,8 @@ a.hub-btn--live:hover {
   block-size: 34px;
   font-size: 14px;
   font-weight: 800;
-  color: var(--hub-gold-text);
-  background: #fef7e6;
+  color: var(--hub-primary-strong);
+  background: var(--brand-red-soft);
   border-radius: 50%;
 }
 
@@ -699,7 +697,7 @@ a.hub-btn--live:hover {
   margin-block-start: 7px;
   font-size: 12px;
   font-weight: 700;
-  color: var(--hub-navy);
+  color: var(--hub-ink);
 }
 
 .hub-row__track {
@@ -727,8 +725,8 @@ a.hub-btn--live:hover {
   padding: 6px 12px;
   font-size: 12.5px;
   font-weight: 800;
-  color: var(--hub-gold-text);
-  background: #fef7e6;
+  color: var(--hub-primary-strong);
+  background: var(--brand-red-soft);
   border-radius: 9px;
 }
 
@@ -736,7 +734,7 @@ a.hub-btn--live:hover {
   padding: 48px 20px;
   text-align: center;
   background: #fff;
-  border: 2px dashed #cbd5e1;
+  border: 2px dashed var(--brand-edge);
   border-radius: 18px;
 }
 
@@ -776,9 +774,9 @@ a.hub-btn--live:hover {
 }
 
 .hub-card.is-active {
-  background: #fdfefe;
-  border-color: var(--hub-navy);
-  box-shadow: 0 0 0 3px rgb(17 52 100 / 12%), 0 10px 25px rgb(17 52 100 / 8%);
+  background: var(--brand-paper);
+  border-color: var(--hub-primary);
+  box-shadow: 0 0 0 3px rgb(0 0 0 / 12%), 0 10px 25px rgb(0 0 0 / 8%);
 }
 
 /* A chosen card shows its course's lessons below: the whole card is the button; the links and buttons inside sit above it. */
@@ -793,7 +791,7 @@ a.hub-btn--live:hover {
 }
 
 .hub-card__select:focus-visible {
-  outline: 2px solid var(--hub-gold);
+  outline: 2px solid var(--brand-black);
   outline-offset: 2px;
 }
 
@@ -807,8 +805,8 @@ a.hub-btn--live:hover {
 
 /* --- Rows of a lessons panel (J-F67) ----------------------------------------------------------------------------- */
 
-/* A page under .hub-sessions with the gradient header («مدرستي» and a subject page): the navy heading rule of
-   .hub-sessions must not darken the white title of that header (it vanished on the navy gradient). */
+/* A page under .hub-sessions with the gradient header («مدرستي» and a subject page): the dark heading rule of
+   .hub-sessions must not darken the white title of that header (it vanished on the gradient). */
 .hub-sessions .hub-header__title {
   color: #fff;
 }
@@ -879,7 +877,7 @@ a.hub-btn--zoom:focus-visible {
 
 a.hub-btn--meet,
 a.hub-btn--meet:visited {
-  color: #1f1f1f;
+  color: var(--brand-black);
   text-decoration: none;
   background: #fff;
   border-color: #dadce0;
@@ -888,7 +886,7 @@ a.hub-btn--meet:visited {
 
 a.hub-btn--meet:hover,
 a.hub-btn--meet:focus-visible {
-  color: #1f1f1f;
+  color: var(--brand-black);
   background: #f1f3f4;
   border-color: #c4c7c5;
 }
@@ -919,43 +917,43 @@ a.hub-btn--open:visited {
 a.hub-btn--book,
 a.hub-btn--book:visited {
   flex: 1 1 140px;
-  color: var(--hub-navy);
+  color: var(--hub-ink);
   text-decoration: none;
-  background: #ebf5ff;
-  border-color: #d8e6f5;
+  background: var(--brand-white);
+  border-color: var(--brand-edge);
 }
 
 a.hub-btn--book:hover,
 .hub-btn--book:hover {
-  background: #dcecfd;
+  background: var(--brand-paper);
 }
 
 /* «الشهادة» on a card of «دوراتي»: the enrollment's issued certificate, in a new tab (J-F67). */
 a.hub-btn--certificate,
 a.hub-btn--certificate:visited {
   flex: 1 1 140px;
-  color: #8a6a24;
+  color: var(--brand-red-strong);
   text-decoration: none;
-  background: #fdf8ec;
-  border-color: #ecd9a8;
+  background: var(--brand-red-softer);
+  border-color: var(--brand-red-line);
 }
 
 a.hub-btn--certificate:hover {
-  color: #6b5118;
-  background: #f8edcf;
+  color: var(--brand-red-strong);
+  background: var(--brand-red-soft);
 }
 
 /* «الشهادة» before it is issued (J-F68): always there, muted and locked; pressing it says what the course still needs. */
 .hub-btn--certificate.is-locked {
-  color: #64748b;
-  background: #f8fafc;
-  border-color: #e2e8f0;
+  color: var(--brand-muted);
+  background: var(--brand-paper);
+  border-color: var(--brand-line);
   border-style: dashed;
 }
 
 .hub-btn--certificate.is-locked:hover {
-  color: #475569;
-  background: #f1f5f9;
+  color: var(--brand-text);
+  background: var(--brand-paper);
 }
 
 /* The window of the locked «الشهادة» (J-F68): the lessons and exams the certificate still waits for. */
@@ -966,14 +964,14 @@ a.hub-btn--certificate:hover {
 
 .hub-certgaps__intro {
   margin: 0;
-  color: #475569;
+  color: var(--brand-text);
   line-height: 1.8;
 }
 
 .hub-certgaps__part {
   padding: 12px 14px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--brand-paper);
+  border: 1px solid var(--brand-line);
   border-radius: 12px;
 }
 
@@ -984,12 +982,12 @@ a.hub-btn--certificate:hover {
   margin: 0 0 4px;
   font-size: 15px;
   font-weight: 800;
-  color: var(--hub-navy);
+  color: var(--hub-ink);
 }
 
 .hub-certgaps__summary {
   margin: 0;
-  color: #334155;
+  color: var(--brand-text);
   font-weight: 600;
 }
 
@@ -1020,19 +1018,19 @@ a.hub-btn--certificate:hover {
 
 .hub-certgaps__name {
   font-weight: 700;
-  color: #0f172a;
+  color: var(--brand-black);
   overflow-wrap: anywhere;
 }
 
 .hub-certgaps__meta {
   font-size: 12.5px;
-  color: #64748b;
+  color: var(--brand-muted);
 }
 
 .hub-certgaps__more {
   padding-inline-start: 22px;
   font-size: 12.5px;
-  color: #64748b;
+  color: var(--brand-muted);
 }
 
 .hub-certgaps__take {
@@ -1065,11 +1063,11 @@ a.hub-certgaps__open {
 .hub-exams__summary {
   margin: -4px 0 12px;
   font-size: 13px;
-  color: #64748b;
+  color: var(--brand-muted);
 }
 
 .hub-exam-row .hub-row__number {
-  background: #f1f5f9;
+  background: var(--brand-paper);
 }
 
 .hub-exam-row.is-passed .hub-row__number {
@@ -1090,7 +1088,7 @@ a.hub-certgaps__open {
 
 .hub-exam-row__note {
   font-weight: 600;
-  color: #334155;
+  color: var(--brand-text);
 }
 
 .hub-exam-row.is-failed .hub-exam-row__note,
@@ -1149,7 +1147,7 @@ a.hub-certgaps__open {
   font-size: 22px;
   font-weight: 800;
   line-height: 1.4;
-  color: var(--hub-navy);
+  color: var(--hub-ink);
   overflow-wrap: anywhere;
 }
 
@@ -1168,7 +1166,7 @@ a.hub-certgaps__open {
 /* The content in its frame: a video in the dark rounded frame of the reference. */
 .hub-lesson .learn-embed,
 .hub-lesson .learn-media__video {
-  background: #111827;
+  background: var(--brand-black);
   border-radius: 14px;
 }
 
@@ -1256,12 +1254,12 @@ a.hub-certgaps__open {
   block-size: 52px;
   padding: 0;
   font-size: 20px;
-  color: var(--hub-navy);
+  color: var(--hub-ink);
   cursor: pointer;
   background: #fff;
   border: 0;
   border-radius: 50%;
-  box-shadow: 0 8px 24px rgb(15 23 42 / 28%);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 28%);
   transform: translateY(-50%);
   transition:
     background 0.15s ease,
@@ -1278,11 +1276,11 @@ a.hub-certgaps__open {
 
 .hub-player__step:hover:not(:disabled, [aria-disabled='true']) {
   color: #fff;
-  background: var(--hub-navy);
+  background: var(--hub-primary);
 }
 
 .hub-player__step:focus-visible {
-  outline: 3px solid var(--hub-gold);
+  outline: 3px solid var(--brand-black);
   outline-offset: 3px;
 }
 
@@ -1353,14 +1351,14 @@ a.hub-certgaps__open {
 }
 
 .hub-card__link:hover {
-  color: var(--hub-navy-2);
+  color: var(--hub-primary);
   text-decoration: underline;
   text-underline-offset: 4px;
 }
 
 .hub-card__link:focus-visible,
 .hub-card__actions a:focus-visible {
-  outline: 2px solid var(--hub-gold);
+  outline: 2px solid var(--brand-black);
   outline-offset: 2px;
   border-radius: 6px;
 }
@@ -1406,12 +1404,12 @@ a.hub-certgaps__open {
 
 a.hub-card__browse,
 a.hub-card__browse:visited {
-  color: #334155;
+  color: var(--brand-text);
 }
 
 a.hub-btn--open,
 a.hub-btn--open:visited {
-  color: var(--hub-navy);
+  color: var(--hub-ink);
 }
 
 @media (prefers-reduced-motion: reduce) {

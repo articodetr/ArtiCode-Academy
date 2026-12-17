@@ -12,7 +12,6 @@ export const TABSEET_FONT_FAMILY =
 export const HUB_ANTD_THEME: ThemeConfig = {
   token: {
     fontFamily: TABSEET_FONT_FAMILY,
-    colorPrimary: '#113464',
     borderRadius: 10,
   },
 }

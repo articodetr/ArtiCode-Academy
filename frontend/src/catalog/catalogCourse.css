@@ -2,16 +2,16 @@
    content area. Everything here is scoped to `.catalog-course`, so the public page (/explore/:courseId) keeps its look.
 
    PORTAL-04 polish: one scale for the whole page — radii 18 (the page) / 14 (its cards) / 10 (inner blocks), one soft
-   shadow per depth, a 4-px spacing grid, the academy's turquoise and fonts unchanged (--pub-*, publicCatalog.css). The
+   shadow per depth, a 4-px spacing grid, the identity's red and the fonts unchanged (--pub-*, publicCatalog.css). The
    app's header is sticky (AppLayout.css `.app-top`, --ac-sticky-offset), so every sticky bar and scroll target here
    keeps clear of it. Width rules are container queries on `.course-page`: the page sits beside the side menu. */
 
 .catalog-course {
   --cc-radius: 14px;
   --cc-radius-sm: 10px;
-  --cc-shadow: 0 1px 2px rgba(16, 42, 48, 0.05), 0 4px 16px rgba(16, 42, 48, 0.06);
-  --cc-shadow-raised: 0 1px 3px rgba(16, 42, 48, 0.06), 0 12px 32px rgba(16, 42, 48, 0.12);
-  --cc-soft: #f7fafb;
+  --cc-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 4px 16px rgba(0, 0, 0, 0.06);
+  --cc-shadow-raised: 0 1px 3px rgba(0, 0, 0, 0.06), 0 12px 32px rgba(0, 0, 0, 0.12);
+  --cc-soft: var(--brand-paper);
 }
 
 .catalog-course .course-page.course-page--app {
@@ -23,7 +23,7 @@
   background: var(--pub-surface);
   border: 1px solid var(--pub-line);
   border-radius: 18px;
-  box-shadow: 0 1px 2px rgba(16, 42, 48, 0.04);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
 /* ---------- The band and its text ---------- */
@@ -39,7 +39,7 @@
   padding-block: 22px 68px;
 }
 
-/* The way back: a quiet pill on the turquoise, one step above the title. */
+/* The way back: a quiet pill on the red, one step above the title. */
 .catalog-course .course-page__back {
   margin-bottom: 6px;
 }
@@ -117,7 +117,7 @@
 }
 
 .catalog-course__standing .course-availability {
-  box-shadow: 0 1px 2px rgba(16, 42, 48, 0.12);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 }
 
 /* ---------- The enrollment card: the picture, the facts, the course code ---------- */
@@ -445,7 +445,7 @@
   padding-top: 28px;
 }
 
-/* A section's title with a short turquoise mark at its start. */
+/* A section's title with a short red mark at its start. */
 .catalog-course .course-page__section-title {
   display: flex;
   align-items: center;
@@ -603,18 +603,17 @@ ol.catalog-course__description-list > li::marker {
 /* ---------- Side by side, when the page has the room ---------- */
 
 @container (min-width: 960px) {
-  /* A faint light at the band's far end, behind the card — never behind the text, which keeps its contrast on the
-     strong shade. The turquoise gradient is publicCourse.css's own, repeated under the light. */
+  /* A faint light at the band's far end, behind the card — never behind the text, which keeps its contrast. The red gradient is publicCourse.css's own, repeated under the light. */
   .catalog-course .course-page__band {
     background-image:
       radial-gradient(60% 150% at 0% 100%, rgba(255, 255, 255, 0.09), transparent 62%),
-      linear-gradient(to left, var(--pub-primary-strong) 0%, var(--pub-primary-strong) 64%, var(--pub-primary) 100%);
+      linear-gradient(to left, var(--pub-primary) 0%, var(--pub-primary) 64%, var(--pub-primary-strong) 100%);
   }
 
   [dir='ltr'] .catalog-course .course-page__band {
     background-image:
       radial-gradient(60% 150% at 100% 100%, rgba(255, 255, 255, 0.09), transparent 62%),
-      linear-gradient(to right, var(--pub-primary-strong) 0%, var(--pub-primary-strong) 64%, var(--pub-primary) 100%);
+      linear-gradient(to right, var(--pub-primary) 0%, var(--pub-primary) 64%, var(--pub-primary-strong) 100%);
   }
 
   .catalog-course .course-page__hero {

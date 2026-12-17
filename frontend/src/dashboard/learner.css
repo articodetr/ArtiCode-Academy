@@ -232,7 +232,7 @@
 
 .dt-block:hover {
   color: var(--c-text);
-  box-shadow: 0 2px 8px rgba(22, 48, 92, 0.15);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
   z-index: 3;
 }
 
@@ -270,8 +270,8 @@
 
 .dt-block--cancelled {
   opacity: 0.5;
-  background: #eef0f3;
-  border-color: #b8c0cc;
+  background: var(--brand-paper);
+  border-color: var(--brand-edge);
 }
 
 .dt-block--cancelled b {
@@ -416,7 +416,7 @@
 
 .db-day__empty {
   margin: 0;
-  color: #9aa3b2;
+  color: var(--brand-faint);
   font-size: 13px;
 }
 
@@ -482,7 +482,7 @@
 
 .db-tile:hover {
   color: var(--c-text);
-  border-color: #b9c5d8;
+  border-color: var(--brand-edge);
 }
 
 .db-tile--alert {
@@ -522,13 +522,13 @@
   width: 50px;
   height: 50px;
   border-radius: 50%;
-  background: conic-gradient(var(--c-ink) calc(var(--p) * 1%), #e3e8ef 0);
+  background: conic-gradient(var(--c-data) calc(var(--p) * 1%), var(--brand-line) 0);
   display: grid;
   place-items: center;
 }
 
 .db-ring--low {
-  background: conic-gradient(var(--c-mark) calc(var(--p) * 1%), #e3e8ef 0);
+  background: conic-gradient(var(--c-mark) calc(var(--p) * 1%), var(--brand-line) 0);
 }
 
 .db-ring span {
@@ -553,14 +553,14 @@
 .db-bar {
   height: 6px;
   border-radius: 3px;
-  background: #e3e8ef;
+  background: var(--brand-line);
   overflow: hidden;
 }
 
 .db-bar i {
   display: block;
   height: 100%;
-  background: var(--c-ink);
+  background: var(--c-data);
 }
 
 .db-bar--full i {
@@ -577,8 +577,8 @@
 .db-tag {
   padding: 3px 11px;
   border-radius: 20px;
-  background: var(--c-ink-soft);
-  color: var(--c-ink);
+  background: var(--brand-paper);
+  color: var(--brand-charcoal);
   font-size: 13px;
 }
 
@@ -640,11 +640,11 @@
   width: 100%;
   max-width: 64px;
   border-radius: 5px 5px 0 0;
-  background: var(--c-ink-soft);
+  background: var(--c-data-soft);
 }
 
 .db-chart__col--now i {
-  background: var(--c-ink);
+  background: var(--c-data);
 }
 
 .db-chart__col span {
@@ -662,7 +662,7 @@
   border-radius: 6px;
   overflow: hidden;
   margin-bottom: 14px;
-  background: #e3e8ef;
+  background: var(--brand-line);
 }
 
 .db-legend {
@@ -689,7 +689,7 @@
 }
 
 .db-age1 {
-  background: #7d93ba;
+  background: var(--brand-faint);
 }
 
 .db-age2 {
@@ -1140,8 +1140,8 @@
   min-width: 52px;
   padding: 2px 8px;
   border-radius: 6px;
-  background: var(--c-ink-soft);
-  color: var(--c-ink);
+  background: var(--brand-paper);
+  color: var(--brand-charcoal);
   font-size: 12px;
   font-weight: 600;
   text-align: center;

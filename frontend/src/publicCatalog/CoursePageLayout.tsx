@@ -1,4 +1,4 @@
-// The frame of a course page, public (/explore/:courseId) or signed in (/catalog/:courseId): a turquoise band with the
+// The frame of a course page, public (/explore/:courseId) or signed in (/catalog/:courseId): a red band with the
 // course's title, badges and short text, the enrollment card beside it and running into the white area below, and the
 // sections under a bar of links. It holds no rule of its own: each page hands in what the server said and its own
 // enrollment controls. A section with no data is simply not handed in, and the bar shows only with two or more.

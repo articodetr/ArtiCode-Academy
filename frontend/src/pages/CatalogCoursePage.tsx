@@ -38,16 +38,15 @@ import { formatMoney } from '../payments/payments.format'
 import { CourseEnrollCard, CoursePageLayout } from '../publicCatalog/CoursePageLayout'
 import type { CoursePageSection } from '../publicCatalog/CoursePageLayout'
 import { courseBadgesOf, subjectNameOf } from '../publicCatalog/publicCatalog.view'
+import { BRAND } from '../theme/brand'
 import { localizedLabel } from '../users/users.format'
 
-// The page's buttons in the academy's turquoise: the stronger shade (--pub-primary-strong), where white text keeps 4.5:1.
-// A light shadow under a primary button (antd's default reads as a dark rim on the turquoise), none under the others,
-// and the seats bar in the academy's turquoise instead of antd's blue.
+// A light shadow under a primary button (antd's default reads as a rim of its colour), none under the others, and the
+// seats bar in black: a full red bar would read as an alarm.
 const COURSE_PAGE_THEME: ThemeConfig = {
-  token: { colorPrimary: '#047c83' },
   components: {
-    Button: { primaryShadow: '0 1px 2px rgba(4, 124, 131, 0.2)', defaultShadow: 'none' },
-    Progress: { defaultColor: '#039092' },
+    Button: { primaryShadow: '0 1px 2px rgba(0, 0, 0, 0.16)', defaultShadow: 'none' },
+    Progress: { defaultColor: BRAND.charcoal },
   },
 }
 
@@ -180,7 +179,7 @@ export function CatalogCoursePage() {
       {t('catalog.detail.back')}
     </Button>
   )
-  // On the band: the course page's own way back (publicCourse.css `.course-back`), a quiet pill on the turquoise.
+  // On the band: the course page's own way back (publicCourse.css `.course-back`), a quiet pill on the red.
   const heroBack = (
     <button type="button" className="course-back" onClick={() => navigate('/catalog')}>
       <span className="course-back__icon" aria-hidden="true">
@@ -328,7 +327,7 @@ export function CatalogCoursePage() {
           summary={summary || undefined}
           status={
             // The reader's own standing as the band's pills (publicCourse.css `.course-availability`): dark text on white,
-            // readable on the turquoise whatever the state.
+            // readable on the red whatever the state.
             course.mine.enrolled || course.mine.pending ? (
               <span className="catalog-course__standing">
                 {course.mine.enrolled ? (

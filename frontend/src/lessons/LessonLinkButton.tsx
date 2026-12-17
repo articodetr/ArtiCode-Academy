@@ -1,7 +1,7 @@
 // J-F83 (Jallal's request): a lesson's link button in the look of the service it opens — a YouTube video as YouTube's
 // red play button with the label inside, a Zoom meeting in Zoom's blue with a camera, a Google Meet call in Meet's
 // white button with its four-colour camera (shapes close to theirs, drawn here — no logo file). Any other link keeps the
-// academy's look: green «الانضمام» with a link icon, navy «مشاهدة الفيديو» with a play icon. Opens in a new tab.
+// academy's look: green «الانضمام» with a link icon, red «مشاهدة الفيديو» with a play icon. Opens in a new tab.
 import { LinkOutlined, PlayCircleOutlined } from '@ant-design/icons'
 import { linkProviderOf } from './linkProvider'
 import type { LinkProvider } from './linkProvider'
@@ -12,7 +12,7 @@ export interface LessonLinkButtonProps {
   label: string
   /** The lesson's title, read after the label by a screen reader. */
   context: string
-  /** The academy's own look when the link is not a known service: `join` green, `watch` navy. */
+  /** The academy's own look when the link is not a known service: `join` green, `watch` red. */
   kind: 'join' | 'watch'
 }
 

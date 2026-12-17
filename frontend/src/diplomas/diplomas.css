@@ -7,18 +7,18 @@
   place-items: center;
   width: 100%;
   overflow: hidden;
-  background: var(--diploma-tint-bg, #e0f4f4);
+  background: var(--diploma-tint-bg, var(--brand-cover-0-bg));
 }
 
-.diploma-cover--t0 { --diploma-tint-bg: #e0f4f4; --diploma-tint-mark: rgba(3, 144, 146, 0.45); }
-.diploma-cover--t1 { --diploma-tint-bg: #e7f4ef; --diploma-tint-mark: rgba(26, 127, 90, 0.45); }
-.diploma-cover--t2 { --diploma-tint-bg: #fcf1de; --diploma-tint-mark: rgba(176, 110, 18, 0.45); }
-.diploma-cover--t3 { --diploma-tint-bg: #efecfa; --diploma-tint-mark: rgba(94, 75, 182, 0.45); }
-.diploma-cover--t4 { --diploma-tint-bg: #e6f3f6; --diploma-tint-mark: rgba(23, 117, 139, 0.45); }
+.diploma-cover--t0 { --diploma-tint-bg: var(--brand-cover-0-bg); --diploma-tint-mark: color-mix(in srgb, var(--brand-cover-0-fg) 50%, transparent); }
+.diploma-cover--t1 { --diploma-tint-bg: var(--brand-cover-1-bg); --diploma-tint-mark: color-mix(in srgb, var(--brand-cover-1-fg) 50%, transparent); }
+.diploma-cover--t2 { --diploma-tint-bg: var(--brand-cover-2-bg); --diploma-tint-mark: color-mix(in srgb, var(--brand-cover-2-fg) 50%, transparent); }
+.diploma-cover--t3 { --diploma-tint-bg: var(--brand-cover-3-bg); --diploma-tint-mark: color-mix(in srgb, var(--brand-cover-3-fg) 50%, transparent); }
+.diploma-cover--t4 { --diploma-tint-bg: var(--brand-cover-4-bg); --diploma-tint-mark: color-mix(in srgb, var(--brand-cover-4-fg) 50%, transparent); }
 
 .diploma-cover__mark {
   font-size: 40px;
-  color: var(--diploma-tint-mark, rgba(3, 144, 146, 0.45));
+  color: var(--diploma-tint-mark, var(--brand-cover-0-fg));
 }
 
 .diploma-cover__img {
@@ -29,11 +29,11 @@
   object-fit: cover;
 }
 
-/* The diploma page's band: the photo under a dark turquoise veil, so the white title keeps its contrast. The inline
+/* The diploma page's band: the photo under a dark veil, so the white title keeps its contrast. The inline
    `--diploma-band-photo` is the photo's url(). It beats the band's own gradients (catalogCourse.css) by specificity. */
 .catalog-course .course-page__band.diploma-band {
   background-image:
-    linear-gradient(rgba(2, 62, 66, 0.78), rgba(2, 62, 66, 0.86)),
+    linear-gradient(rgba(0, 0, 0, 0.66), rgba(0, 0, 0, 0.76)),
     var(--diploma-band-photo);
   background-size: cover;
   background-position: center;

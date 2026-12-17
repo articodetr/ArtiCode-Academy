@@ -127,7 +127,7 @@
   border: 1px solid var(--c-line);
   border-radius: 14px;
   background: var(--c-surface);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
   transition:
     box-shadow 0.2s ease,
     border-color 0.2s ease;
@@ -135,7 +135,7 @@
 
 .ms-ccard:hover {
   border-color: color-mix(in srgb, var(--c-ink) 22%, var(--c-line));
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
 }
 
 .ms-ccard__media {
@@ -177,38 +177,38 @@
 }
 
 .ms-ccard__placeholder--t0 {
-  --tint-bg: #e8f1fb;
-  --tint-shape: #d6e6f8;
-  --tint-dot: rgba(15, 108, 189, 0.16);
-  --tint-fg: #0f6cbd;
+  --tint-bg: var(--brand-cover-0-bg);
+  --tint-shape: var(--brand-cover-0-shape);
+  --tint-dot: var(--brand-cover-0-dot);
+  --tint-fg: var(--brand-cover-0-fg);
 }
 
 .ms-ccard__placeholder--t1 {
-  --tint-bg: #e7f4ef;
-  --tint-shape: #d3ebe1;
-  --tint-dot: rgba(26, 127, 90, 0.16);
-  --tint-fg: #1a7f5a;
+  --tint-bg: var(--brand-cover-1-bg);
+  --tint-shape: var(--brand-cover-1-shape);
+  --tint-dot: var(--brand-cover-1-dot);
+  --tint-fg: var(--brand-cover-1-fg);
 }
 
 .ms-ccard__placeholder--t2 {
-  --tint-bg: #fcf1de;
-  --tint-shape: #f7e2bd;
-  --tint-dot: rgba(176, 110, 18, 0.16);
-  --tint-fg: #a8660f;
+  --tint-bg: var(--brand-cover-2-bg);
+  --tint-shape: var(--brand-cover-2-shape);
+  --tint-dot: var(--brand-cover-2-dot);
+  --tint-fg: var(--brand-cover-2-fg);
 }
 
 .ms-ccard__placeholder--t3 {
-  --tint-bg: #efecfa;
-  --tint-shape: #e0daf5;
-  --tint-dot: rgba(94, 75, 182, 0.16);
-  --tint-fg: #5e4bb6;
+  --tint-bg: var(--brand-cover-3-bg);
+  --tint-shape: var(--brand-cover-3-shape);
+  --tint-dot: var(--brand-cover-3-dot);
+  --tint-fg: var(--brand-cover-3-fg);
 }
 
 .ms-ccard__placeholder--t4 {
-  --tint-bg: #e6f3f6;
-  --tint-shape: #d0e8ee;
-  --tint-dot: rgba(23, 117, 139, 0.16);
-  --tint-fg: #17758b;
+  --tint-bg: var(--brand-cover-4-bg);
+  --tint-shape: var(--brand-cover-4-shape);
+  --tint-dot: var(--brand-cover-4-dot);
+  --tint-fg: var(--brand-cover-4-fg);
 }
 
 .ms-ccard__badge {
@@ -220,7 +220,7 @@
 .ms-ccard__badge .ant-tag {
   margin: 0;
   border-radius: 999px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 }
 
 .ms-ccard__body {

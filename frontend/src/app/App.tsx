@@ -4,6 +4,7 @@ import enUS from 'antd/locale/en_US'
 import { useTranslation } from 'react-i18next'
 import { AuthProvider } from '../auth/AuthProvider'
 import { DEFAULT_LANGUAGE, directionOf, isLanguage } from '../i18n/language'
+import { BRAND_THEME } from '../theme/brand'
 import { AppRouter } from './router'
 
 const FONT_FAMILY =
@@ -20,8 +21,9 @@ export default function App() {
       direction={directionOf(language)}
       locale={language === 'ar' ? arEG : enUS}
       theme={{
+        ...BRAND_THEME,
         token: {
-          colorPrimary: '#0f6cbd',
+          ...BRAND_THEME.token,
           borderRadius: 8,
           fontFamily: FONT_FAMILY,
         },
