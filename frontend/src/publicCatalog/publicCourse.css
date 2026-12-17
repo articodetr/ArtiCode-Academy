@@ -27,7 +27,7 @@
   font-size: 12px;
   font-weight: 600;
   line-height: 1.6;
-  box-shadow: 0 1px 3px rgba(20, 32, 51, 0.12);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 
 .course-badge bdi {
@@ -72,12 +72,11 @@
   grid-template-columns: [full-start] var(--pub-gutter) [main-start side-start] minmax(0, 1fr) [main-end side-end] var(--pub-gutter) [full-end];
 }
 
-/* The band is the academy's turquoise in its stronger shade, where white small text keeps a contrast of at least 4.5:1
-   (on --pub-primary it would be 3.9:1). In one column the text spans the band, so the whole band is that shade. */
+/* The band is the identity’s red; white small text on it is 5.9:1. */
 .course-page__band {
   grid-column: full;
   grid-row: 1;
-  background: var(--pub-primary-strong);
+  background: var(--pub-primary);
 }
 
 .course-page__hero {
@@ -137,7 +136,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #8a94a6;
+  background: var(--brand-faint);
 }
 
 .course-availability--available .course-availability__dot {
@@ -232,7 +231,7 @@
   background: var(--pub-surface);
   border: 1px solid var(--pub-line);
   border-radius: 16px;
-  box-shadow: 0 10px 30px rgba(20, 60, 66, 0.14);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
 }
 
 .course-enroll .public-card__media {
@@ -458,7 +457,7 @@
   margin: 0;
   padding: 10px 14px;
   border-radius: var(--pub-radius);
-  background: var(--pub-primary-softer);
+  background: var(--brand-paper);
   color: var(--pub-detail);
   font-size: 13.5px;
   line-height: 1.8;
@@ -548,8 +547,8 @@
   padding: 1px 8px;
   border: 1px solid var(--pub-line);
   border-radius: 999px;
-  background: var(--pub-primary-softer);
-  color: var(--pub-primary-strong);
+  background: var(--brand-paper);
+  color: var(--pub-text);
   font-weight: 600;
 }
 
@@ -568,13 +567,13 @@
     grid-template-rows: auto 1fr;
   }
 
-  /* The text now keeps to the reading side, at most about 63% of the band: the lighter shade starts past it. */
+  /* The text now keeps to the reading side, at most about 63% of the band: the deeper shade starts past it. */
   .course-page__band {
-    background: linear-gradient(to left, var(--pub-primary-strong) 0%, var(--pub-primary-strong) 64%, var(--pub-primary) 100%);
+    background: linear-gradient(to left, var(--pub-primary) 0%, var(--pub-primary) 64%, var(--pub-primary-strong) 100%);
   }
 
   [dir='ltr'] .course-page__band {
-    background: linear-gradient(to right, var(--pub-primary-strong) 0%, var(--pub-primary-strong) 64%, var(--pub-primary) 100%);
+    background: linear-gradient(to right, var(--pub-primary) 0%, var(--pub-primary) 64%, var(--pub-primary-strong) 100%);
   }
 
   .course-page__hero {

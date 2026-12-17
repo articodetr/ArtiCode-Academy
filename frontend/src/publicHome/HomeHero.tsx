@@ -245,7 +245,7 @@ function HeroFigures({ stats }: { stats: HomeStats }) {
   )
 }
 
-/** The lower edge: two soft crests in the colour of the page, a thin turquoise one behind them. */
+/** The lower edge: two soft crests in the colour of the page, a thin red one behind them. */
 function HeroWave() {
   const crest = 'M0,46 C220,104 430,-4 720,44 C1010,92 1210,4 1440,40 L1440,110 L0,110 Z'
   return (

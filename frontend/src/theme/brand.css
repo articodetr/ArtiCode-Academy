@@ -1,0 +1,49 @@
+/* The platform's identity (TSK-102, D-R241): red and white first, black beside them. These names are the only place the
+   identity's colours are written — every stylesheet reads them, and theme/brand.ts repeats the few that Ant Design needs
+   as literal values (theme/brand.test.ts keeps the two the same). To change the identity, change this file and that one.
+
+   Red is the brand, the main action and what is selected; black is the side menu, the top strip, the footer, headings,
+   the chosen answer of an exam and the bars of a chart; white and the light greys are the page. Colours that carry a
+   meaning of their own stay out of here: green for done, amber for «needs attention», the bright red of an error, and
+   the colours of YouTube, Zoom, Meet and Google. */
+:root {
+  --brand-red: #c8102e;
+  --brand-red-strong: #a30d25;
+  --brand-red-line: #eeb4bd;
+  --brand-red-soft: #fbe7ea;
+  --brand-red-softer: #fef5f6;
+  /* Red words and marks on a black ground (4.5:1 and more). */
+  --brand-red-on-dark: #ff8593;
+
+  --brand-black: #141414;
+  --brand-charcoal: #2b2b2b;
+  --brand-text: #333333;
+  --brand-muted: #636363;
+  --brand-faint: #858585;
+  --brand-edge: #cfcccc;
+  --brand-line: #e6e3e3;
+  --brand-paper: #f7f6f6;
+  --brand-white: #ffffff;
+
+  /* The covers of a course, a subject or a diploma without a picture: five grounds of the same family. */
+  --brand-cover-0-bg: #fbe7ea;
+  --brand-cover-0-shape: #f5d0d6;
+  --brand-cover-0-dot: rgb(200 16 46 / 16%);
+  --brand-cover-0-fg: #c8102e;
+  --brand-cover-1-bg: #efeded;
+  --brand-cover-1-shape: #e1dddd;
+  --brand-cover-1-dot: rgb(0 0 0 / 13%);
+  --brand-cover-1-fg: #2b2b2b;
+  --brand-cover-2-bg: #262626;
+  --brand-cover-2-shape: #363636;
+  --brand-cover-2-dot: rgb(255 255 255 / 13%);
+  --brand-cover-2-fg: #ffffff;
+  --brand-cover-3-bg: #a30d25;
+  --brand-cover-3-shape: #b52439;
+  --brand-cover-3-dot: rgb(255 255 255 / 16%);
+  --brand-cover-3-fg: #ffffff;
+  --brand-cover-4-bg: #f7f1f1;
+  --brand-cover-4-shape: #ecdcde;
+  --brand-cover-4-dot: rgb(122 13 33 / 14%);
+  --brand-cover-4-fg: #7a0d21;
+}

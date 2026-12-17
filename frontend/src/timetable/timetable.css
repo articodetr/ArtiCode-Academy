@@ -1,50 +1,52 @@
 /*
  * Weekly calendar of /schedule (J-F08). The design language follows the
- * reference agreed for J-F08: a white rounded surface, pastel slot cards
- * placed by time, a deep-purple accent for the selected day/date, a compact
+ * reference agreed for J-F08: a white rounded surface, toned slot cards
+ * placed by time, the identity’s red for the selected day/date, a compact
  * month calendar and an "upcoming" list beside the week. Logical properties
  * (inline-start/end) keep Arabic RTL and English LTR mirrored. Text colours on
- * the pastel tones meet WCAG AA (4.5:1) — the tones below were checked.
+ * the tones meet WCAG AA (4.5:1) — the tones below were checked.
  */
 .tt {
-  --tt-accent: #6a4fe0;
-  --tt-accent-strong: #5a40cf;
-  --tt-accent-soft: #eee9fd;
-  --tt-accent-wash: #f7f5fe;
-  --tt-accent-ink: #4b36b8;
-  --tt-ink: #25204a;
-  --tt-text: #3f3b5f;
-  --tt-muted: #6f6a8c;
-  --tt-line: #ece9f5;
-  --tt-hourline: #f3f1f9;
-  --tt-surface: #ffffff;
+  --tt-accent: var(--brand-red);
+  --tt-accent-strong: var(--brand-red-strong);
+  --tt-accent-soft: var(--brand-red-soft);
+  --tt-accent-wash: var(--brand-paper);
+  --tt-accent-ink: var(--brand-red-strong);
+  --tt-ink: var(--brand-black);
+  --tt-text: var(--brand-text);
+  --tt-muted: var(--brand-muted);
+  --tt-line: var(--brand-line);
+  --tt-hourline: #efeded;
+  --tt-surface: var(--brand-white);
   --tt-axis: 56px;
   container-type: inline-size;
   color: var(--tt-text);
 }
 
 .tt-tone-0 {
-  --tt-tone-bg: #dcf0f7;
-  --tt-tone-ink: #0d4f69;
-  --tt-tone-sub: #2c6b84;
+  --tt-tone-bg: #fbe1e5;
+  --tt-tone-ink: #7a0d21;
+  --tt-tone-sub: #8c2a3b;
 }
 
 .tt-tone-1 {
-  --tt-tone-bg: #efe5f8;
-  --tt-tone-ink: #4c2a72;
-  --tt-tone-sub: #6d4b90;
+  --tt-tone-bg: #eae7e7;
+  --tt-tone-ink: var(--brand-black);
+  --tt-tone-sub: #4d4848;
 }
 
 .tt-tone-2 {
-  --tt-tone-bg: #fbedf3;
-  --tt-tone-ink: #7b2b4f;
-  --tt-tone-sub: #95506e;
+  --tt-tone-bg: var(--brand-charcoal);
+  --tt-tone-ink: #ffffff;
+  --tt-tone-sub: #dcd8d8;
+  --tt-tone-chip: var(--brand-black);
 }
 
 .tt-tone-3 {
-  --tt-tone-bg: #e5e9fb;
-  --tt-tone-ink: #26357f;
-  --tt-tone-sub: #4a5799;
+  --tt-tone-bg: var(--brand-red-strong);
+  --tt-tone-ink: #ffffff;
+  --tt-tone-sub: #ffe1e5;
+  --tt-tone-chip: #7a0d21;
 }
 
 /* ---- surface and layout ---------------------------------------------- */
@@ -79,8 +81,8 @@
   border-radius: 20px;
   padding: 12px 20px;
   box-shadow:
-    0 1px 2px rgba(37, 32, 74, 0.05),
-    0 18px 40px -28px rgba(76, 54, 184, 0.35);
+    0 1px 2px rgba(0, 0, 0, 0.05),
+    0 18px 40px -28px rgba(0, 0, 0, 0.35);
 }
 
 .tt-toolbar {
@@ -253,7 +255,7 @@
 .tt-dayhead.is-selected {
   background: var(--tt-accent);
   color: #fff;
-  box-shadow: 0 8px 18px -10px rgba(106, 79, 224, 0.9);
+  box-shadow: 0 8px 18px -10px rgba(163, 13, 37, 0.7);
 }
 
 .tt-dayhead.is-selected .tt-dayhead__num {
@@ -303,11 +305,11 @@
 }
 
 .tt-col.is-selected {
-  background-color: #fcfbff;
+  background-color: var(--brand-red-softer);
 }
 
 .tt-col.is-off {
-  background-color: #fbfafd;
+  background-color: #fbfafa;
 }
 
 .tt-col__list {
@@ -363,11 +365,11 @@
   pointer-events: auto;
   max-width: 360px;
   padding: 20px 24px;
-  border: 1px dashed #d8d1f5;
+  border: 1px dashed var(--brand-edge);
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.94);
   text-align: center;
-  box-shadow: 0 12px 30px -24px rgba(37, 32, 74, 0.5);
+  box-shadow: 0 12px 30px -24px rgba(0, 0, 0, 0.5);
 }
 
 .tt-empty__title {
@@ -413,7 +415,7 @@
 }
 
 .tt-event:hover {
-  box-shadow: 0 10px 22px -14px rgba(37, 32, 74, 0.55);
+  box-shadow: 0 10px 22px -14px rgba(0, 0, 0, 0.55);
   transform: translateY(-1px);
 }
 
@@ -559,7 +561,7 @@
   padding: 0 6px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.7);
-  color: var(--tt-tone-ink, var(--tt-accent-ink));
+  color: var(--tt-tone-chip, var(--tt-tone-ink, var(--tt-accent-ink)));
   font-size: 11px;
   font-weight: 600;
   line-height: 18px;
@@ -708,7 +710,7 @@
 .tt-slot.is-cascade > .tt-event:hover {
   box-shadow:
     0 0 0 1.5px var(--tt-surface),
-    0 10px 22px -14px rgba(37, 32, 74, 0.55);
+    0 10px 22px -14px rgba(0, 0, 0, 0.55);
 }
 
 /* A one-row (tiny) card of a cascade is too narrow for its course and its start on one row: the start would
@@ -992,7 +994,7 @@
 }
 
 .tt-month__day:hover {
-  background: #e3dcfb;
+  background: var(--brand-red-line);
 }
 
 .tt-month__day.is-today {
@@ -1381,7 +1383,7 @@
 
 .tt-mobile-empty {
   padding: 28px 16px;
-  border: 1px dashed #d8d1f5;
+  border: 1px dashed var(--brand-edge);
   border-radius: 16px;
   text-align: center;
 }

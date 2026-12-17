@@ -40,7 +40,7 @@ describe('publicCatalog.css', () => {
     expect(declarations('.public-card__cover').get('object-fit')).toBe('cover')
   })
 
-  it('draws «عرض الدورة» full width, white with a turquoise border', () => {
+  it('draws «عرض الدورة» full width, white with a border in the main colour', () => {
     const action = declarations('.public-card .public-card__action')
     expect(action.get('width')).toBe('100%')
     expect(action.get('background')).toBe('var(--pub-surface)')
@@ -71,7 +71,7 @@ describe('publicCatalog.css', () => {
   })
 
   it('draws the keyboard focus ring on the stretched area itself — no :has() needed', () => {
-    expect(declarations('.public-card .public-card__link:focus-visible::after').get('outline')).toBe('2px solid #039092')
+    expect(declarations('.public-card .public-card__link:focus-visible::after').get('outline')).toBe('2px solid var(--pub-primary)')
     expect(css.replace(/@supports \(scrollbar-gutter: stable\)[\s\S]*?\n\}/, '')).not.toContain(':has(')
   })
 
@@ -110,8 +110,8 @@ describe('publicCatalog.css', () => {
   it('shows the enrollment status as a labelled pill, and the card details in a darker grey than page-level lines', () => {
     for (const state of ['available', 'full', 'closed']) {
       const rule = declarations(`.public-card__availability--${state}`)
-      expect(rule.get('background'), state).toMatch(/^#/)
-      expect(rule.get('border-color'), state).toMatch(/^#/)
+      expect(rule.get('background'), state).toMatch(/^(#|var\(--brand-)/)
+      expect(rule.get('border-color'), state).toMatch(/^(#|var\(--brand-)/)
       expect(rule.get('color'), state).toBeTruthy()
     }
     expect(declarations('.public-card .public-card__summary').get('color')).toBe('var(--pub-detail)')

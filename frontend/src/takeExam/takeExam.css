@@ -7,8 +7,8 @@
   min-block-size: 100vh;
   display: flex;
   flex-direction: column;
-  background: #f5f6f8;
-  color: #1f1f1f;
+  background: var(--brand-paper);
+  color: var(--brand-black);
 }
 
 .take-sr-only {
@@ -26,7 +26,7 @@
 
 .take-muted {
   margin: 0;
-  color: #5f6368;
+  color: var(--brand-muted);
 }
 
 /* --- The way back and the language (scrolls away) ---------------------------------------------------------- */
@@ -39,7 +39,7 @@
   padding-block: 8px;
   padding-inline: 24px;
   background: #fff;
-  border-block-end: 1px solid #eef0f2;
+  border-block-end: 1px solid var(--brand-line);
 }
 
 .take-topbar__spacer {
@@ -51,7 +51,7 @@
   align-items: center;
   gap: 6px;
   min-block-size: 32px;
-  color: #0f6cbd;
+  color: var(--brand-black);
   text-decoration: none;
 }
 
@@ -62,7 +62,7 @@
 .take-back-link:focus-visible,
 .take-link-button:focus-visible,
 .take-attempts a:focus-visible {
-  outline: 2px solid #0f6cbd;
+  outline: 2px solid var(--brand-black);
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -80,7 +80,7 @@
   padding-block: 10px;
   padding-inline: 24px;
   background: #fff;
-  border-block-end: 1px solid #e6e8eb;
+  border-block-end: 1px solid var(--brand-line);
 }
 
 .take-header__titles {
@@ -100,7 +100,7 @@
 
 .take-header__meta {
   margin: 0;
-  color: #5f6368;
+  color: var(--brand-muted);
   font-size: 13px;
   overflow-wrap: anywhere;
 }
@@ -121,14 +121,14 @@
   box-sizing: border-box;
   padding-block: 6px;
   padding-inline: 12px;
-  color: #1f1f1f;
-  background: #f7f8fa;
-  border: 2px solid #d5d9de;
+  color: var(--brand-black);
+  background: var(--brand-paper);
+  border: 2px solid var(--brand-edge);
   border-radius: 8px;
 }
 
 .take-timer__label {
-  color: #5f6368;
+  color: var(--brand-muted);
   font-size: 13px;
 }
 
@@ -167,7 +167,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  color: #5f6368;
+  color: var(--brand-muted);
   font-size: 13px;
 }
 
@@ -183,7 +183,7 @@
 .take-link-button {
   min-block-size: 32px;
   padding: 0;
-  color: #0f6cbd;
+  color: var(--brand-black);
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
@@ -193,7 +193,7 @@
 
 .take-link-button:disabled,
 .take-link-button[aria-disabled='true'] {
-  color: #8a9097;
+  color: var(--brand-faint);
   text-decoration: none;
   cursor: not-allowed;
 }
@@ -221,7 +221,7 @@
   padding-block: 20px;
   padding-inline: 24px;
   background: #fff;
-  border: 1px solid #e6e8eb;
+  border: 1px solid var(--brand-line);
   border-radius: 8px;
 }
 
@@ -257,7 +257,7 @@
 
 .take-leave-note {
   margin: 0;
-  color: #5f6368;
+  color: var(--brand-muted);
   font-size: 13px;
 }
 
@@ -297,7 +297,7 @@
 }
 
 .take-question__points {
-  color: #5f6368;
+  color: var(--brand-muted);
   font-size: 13px;
 }
 
@@ -325,32 +325,32 @@
   padding-inline: 14px;
   cursor: pointer;
   background: #fff;
-  border: 1px solid #c9ced4;
+  border: 1px solid var(--brand-edge);
   border-radius: 8px;
 }
 
 .take-option:hover {
-  border-color: #6ea8de;
+  border-color: var(--brand-faint);
 }
 
 .take-option--selected {
-  background: #f0f6fd;
-  border-color: #0f6cbd;
-  box-shadow: inset 0 0 0 1px #0f6cbd;
+  background: var(--brand-paper);
+  border-color: var(--brand-black);
+  box-shadow: inset 0 0 0 1px var(--brand-black);
 }
 
 .take-option--disabled {
-  color: #5f6368;
+  color: var(--brand-muted);
   cursor: not-allowed;
-  background: #f7f8fa;
+  background: var(--brand-paper);
 }
 
 .take-option--disabled:hover {
-  border-color: #c9ced4;
+  border-color: var(--brand-edge);
 }
 
 .take-option--selected.take-option--disabled:hover {
-  border-color: #0f6cbd;
+  border-color: var(--brand-black);
 }
 
 .take-option__input {
@@ -359,17 +359,17 @@
   block-size: 20px;
   margin-block: 3px 0;
   margin-inline: 0;
-  accent-color: #0f6cbd;
+  accent-color: var(--brand-black);
   cursor: inherit;
 }
 
 .take-option__input:focus-visible {
-  outline: 2px solid #0f6cbd;
+  outline: 2px solid var(--brand-black);
   outline-offset: 2px;
 }
 
 .take-option:has(.take-option__input:focus-visible) {
-  outline: 2px solid #0f6cbd;
+  outline: 2px solid var(--brand-black);
   outline-offset: 2px;
 }
 
@@ -437,31 +437,31 @@
   inline-size: 44px;
   block-size: 44px;
   padding: 0;
-  color: #1f1f1f;
+  color: var(--brand-black);
   font: inherit;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
   background: #fff;
-  border: 2px dashed #8a9097;
+  border: 2px dashed var(--brand-faint);
   border-radius: 8px;
 }
 
 /* Answered: filled. Unanswered: a dashed outline. The difference is the fill, not the colour alone. */
 .take-navigator__button--answered {
   color: #fff;
-  background: #0f6cbd;
-  border: 2px solid #0f6cbd;
+  background: var(--brand-black);
+  border: 2px solid var(--brand-black);
 }
 
 .take-navigator__button[aria-current='true'] {
   box-shadow:
     0 0 0 2px #fff,
-    0 0 0 4px #1f1f1f;
+    0 0 0 4px var(--brand-black);
 }
 
 .take-navigator__button:focus-visible {
-  outline: 2px solid #0f6cbd;
+  outline: 2px solid var(--brand-black);
   outline-offset: 5px;
 }
 
@@ -471,7 +471,7 @@
   gap: 6px 14px;
   margin: 0;
   padding: 0;
-  color: #5f6368;
+  color: var(--brand-muted);
   font-size: 12px;
   list-style: none;
 }
@@ -486,17 +486,17 @@
   box-sizing: border-box;
   inline-size: 14px;
   block-size: 14px;
-  border: 2px dashed #8a9097;
+  border: 2px dashed var(--brand-faint);
   border-radius: 4px;
 }
 
 .take-navigator__swatch--answered {
-  background: #0f6cbd;
-  border: 2px solid #0f6cbd;
+  background: var(--brand-black);
+  border: 2px solid var(--brand-black);
 }
 
 .take-navigator__swatch--current {
-  border: 3px solid #1f1f1f;
+  border: 3px solid var(--brand-black);
 }
 
 /* --- Review and submit ------------------------------------------------------------------------------------- */
@@ -561,7 +561,7 @@
 }
 
 .take-finished__status {
-  color: #5f6368;
+  color: var(--brand-muted);
 }
 
 .take-zone {
@@ -589,7 +589,7 @@
 }
 
 .take-result__facts dt {
-  color: #5f6368;
+  color: var(--brand-muted);
   font-size: 13px;
 }
 
@@ -622,7 +622,7 @@
   flex-direction: column;
   gap: 8px;
   padding-block-end: 16px;
-  border-block-end: 1px solid #eef0f2;
+  border-block-end: 1px solid var(--brand-line);
 }
 
 .take-answer:last-child {
@@ -664,13 +664,13 @@
   gap: 6px 8px;
   padding-block: 8px;
   padding-inline: 12px;
-  border: 1px solid #e6e8eb;
+  border: 1px solid var(--brand-line);
   border-radius: 6px;
 }
 
 .take-answer__option--chosen {
-  background: #f0f6fd;
-  border-color: #0f6cbd;
+  background: var(--brand-paper);
+  border-color: var(--brand-black);
 }
 
 .take-answer__dot {
@@ -678,13 +678,13 @@
   box-sizing: border-box;
   inline-size: 12px;
   block-size: 12px;
-  border: 2px solid #8a9097;
+  border: 2px solid var(--brand-faint);
   border-radius: 50%;
 }
 
 .take-answer__option--chosen .take-answer__dot {
-  background: #0f6cbd;
-  border-color: #0f6cbd;
+  background: var(--brand-black);
+  border-color: var(--brand-black);
 }
 
 .take-answer__text {

@@ -1,5 +1,5 @@
 // The frame of the academy's public pages (MOD-20, D-R138; PORTAL-04 #208):
-// a header of two rows (TSK-100, after the owner's Tawasul site) — a turquoise strip with the certificate check,
+// a header of two rows (TSK-100, after the owner's Tawasul site) — a black strip with the certificate check,
 // «إنشاء حساب» and the language, and under it a white bar — with the academy's logo and name (API-205 — a neutral «الأكاديمية»
 // after a failed read, nothing while it runs; a plain book badge stands in for a
 // logo the academy has not set, never a product mark) leading to the public home
@@ -8,7 +8,7 @@
 // visitor, «فصولي» for a learner, «لوحة التحكم» for staff, nothing while the
 // session is still being restored; while the server says the academy lets a visitor
 // register (`selfRegistration`), a visitor also gets a quiet «إنشاء حساب» in the
-// strip and in the phone menu — then the page and a turquoise footer with the
+// strip and in the phone menu — then the page and a black footer with the
 // academy's name, a line about it, the same links and the copyright in the
 // academy's name. There is no blog, contact or social link: the server holds none.
 // A page that reads API-205 itself hands its reading in (`academy`), so the
@@ -45,7 +45,6 @@ import './publicCatalog.css'
 
 const PUBLIC_THEME = {
   token: {
-    colorPrimary: '#039092',
     borderRadius: 8,
     fontFamily: "'Public Poppins', 'Public Cairo', 'Segoe UI', Tahoma, 'Noto Sans Arabic', 'Noto Sans', system-ui, sans-serif",
   },

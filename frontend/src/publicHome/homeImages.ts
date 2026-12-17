@@ -5,7 +5,7 @@
 // Islamic studies desk with books and a notebook (the content); an empty Quran classroom
 // with study desks (the class); a Quran on a wooden rehal, cut out and set before the
 // page's own star lattice (the follow-up). Cropped wide again in TSK-099 from the originals.
-// All scenes: photorealistic, teal accents, no people, readable text, logos or watermarks.
+// All scenes: photorealistic, no people, readable text, logos or watermarks.
 // Existing filenames and slot keys remain compatible with saved academy settings.
 import aboutLearners from './images/about-learners.webp'
 import heroStudent from './images/hero-student.webp'

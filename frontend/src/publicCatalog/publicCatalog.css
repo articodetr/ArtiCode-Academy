@@ -2,40 +2,38 @@
    app layout. The page covers the viewport with its own background (Ant Design's App wrapper has no height —
    LoginPage.css).
 
-   The design tokens live here as custom properties, so an academy's own colours can replace them in one place once
-   the server offers them (no such field exists yet — nothing here is read from the academy). The colours are sampled from
-   the owner's reference picture: `--pub-primary` is the one Ant Design gets too (PUBLIC_THEME in PublicShell.tsx). The
-   menu of a phone and the windows of the home page open in a portal outside `.public-catalog`, so they carry the same
-   tokens. */
+   The design tokens live here as custom properties, over the identity (theme/brand.css), which Ant Design reads
+   through theme/brand.ts. The menu of a phone and the windows of the home page open in a portal outside
+   `.public-catalog`, so they carry the same tokens. */
 .public-catalog,
 .public-menu,
 .public-dialog,
 .course-page--app,
 .public-card--app {
-  --pub-primary: #039092;
-  --pub-primary-strong: #047c83;
-  --pub-primary-soft: #dfeff4;
-  --pub-primary-softer: #f0f9fa;
-  --pub-highlight: #02a0a5;
-  --pub-gradient: linear-gradient(100deg, #00b3ba 0%, #049298 55%, #058c98 100%);
-  --pub-accent: #00b3ba;
-  --pub-accent-soft: #dff5f5;
-  --pub-ink: #1d2a30;
-  --pub-text: #33454b;
-  --pub-muted: #62757b;
+  --pub-primary: var(--brand-red);
+  --pub-primary-strong: var(--brand-red-strong);
+  --pub-primary-soft: var(--brand-red-soft);
+  --pub-primary-softer: var(--brand-red-softer);
+  --pub-highlight: var(--brand-red);
+  --pub-gradient: linear-gradient(100deg, var(--brand-red) 0%, var(--brand-red-strong) 100%);
+  --pub-accent: var(--brand-red);
+  --pub-accent-soft: var(--brand-red-soft);
+  --pub-ink: var(--brand-black);
+  --pub-text: var(--brand-text);
+  --pub-muted: var(--brand-muted);
   /* The details of a card (summary, facts, status): darker than --pub-muted, for small text on white. */
-  --pub-detail: #4a5c62;
-  --pub-line: #e3ecee;
-  --pub-card-line: #e6e4f0;
-  --pub-surface: #ffffff;
-  --pub-page: #ffffff;
-  /* The dark ground of the home page and of the footer, and the brass of the star lattice drawn on it (TSK-099). */
-  --pub-deep: #07292d;
-  --pub-brass: #d3b072;
+  --pub-detail: #4f4c4c;
+  --pub-line: var(--brand-line);
+  --pub-card-line: var(--brand-line);
+  --pub-surface: var(--brand-white);
+  --pub-page: var(--brand-white);
+  /* The dark ground of the home page and of the footer, and the red of the star lattice drawn on it (TSK-099). */
+  --pub-deep: var(--brand-black);
+  --pub-lattice: var(--brand-red);
   --pub-footer: var(--pub-deep);
   --pub-radius: 8px;
-  --pub-shadow: 0 3px 12px rgba(58, 52, 110, 0.08);
-  --pub-shadow-hover: 0 8px 24px rgba(4, 124, 131, 0.18);
+  --pub-shadow: 0 3px 12px rgba(0, 0, 0, 0.07);
+  --pub-shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.14);
   --pub-content: 1200px;
   --pub-gutter: 24px;
   font-family: 'Public Poppins', 'Public Cairo', 'Segoe UI', Tahoma, 'Noto Sans Arabic', 'Noto Sans', system-ui, sans-serif;
@@ -43,7 +41,7 @@
 
 /* The gradient starts on the reading side. */
 [dir='rtl'] .public-catalog {
-  --pub-gradient: linear-gradient(260deg, #00b3ba 0%, #049298 55%, #058c98 100%);
+  --pub-gradient: linear-gradient(260deg, var(--brand-red) 0%, var(--brand-red-strong) 100%);
 }
 
 .public-catalog {
@@ -69,7 +67,7 @@
 
 /* ---------- Header ---------- */
 
-/* Two rows (TSK-100): the turquoise strip and the white bar. `--pub-header` is what of them stays in view: both on a
+/* Two rows (TSK-100): the black strip and the white bar. `--pub-header` is what of them stays in view: both on a
    desktop, the bar alone on a smaller or a low screen, where the strip scrolls away. */
 .public-catalog {
   --pub-strip: 44px;
@@ -83,18 +81,15 @@
   z-index: 20;
   border-bottom: 1px solid var(--pub-line);
   background: #fff;
-  box-shadow: 0 4px 14px rgba(7, 41, 45, 0.07);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.07);
 }
 
 /* White on either end of the strip is at least 4.5:1. */
 .public-catalog__strip {
-  background: linear-gradient(to right, #055a60, #047f86);
+  background: var(--brand-black);
   color: #fff;
 }
 
-[dir='rtl'] .public-catalog__strip {
-  background: linear-gradient(to left, #055a60, #047f86);
-}
 
 .public-catalog__strip-inner {
   display: flex;
@@ -255,7 +250,7 @@
 .public-catalog__nav-link:hover,
 .public-catalog__nav-link.active {
   background: var(--pub-primary-soft);
-  color: #03666c;
+  color: var(--pub-primary-strong);
 }
 
 .public-catalog__nav-link:focus-visible {
@@ -286,12 +281,12 @@
   height: 40px;
   padding-inline: 20px;
   border-radius: 10px;
-  background: var(--pub-primary-strong);
+  background: var(--pub-primary);
   font-weight: 700;
 }
 
 .public-catalog__actions .ant-btn:not(:disabled):hover {
-  background: #03666c;
+  background: var(--pub-primary-strong);
 }
 
 .public-register-link:focus-visible {
@@ -405,7 +400,7 @@
 
 .public-card--link:hover {
   transform: translateY(-3px);
-  border-color: #b9e0e2;
+  border-color: var(--brand-red-line);
   box-shadow: var(--pub-shadow-hover);
 }
 
@@ -458,38 +453,38 @@
 }
 
 .public-card__placeholder--t0 {
-  --tint-bg: #e0f4f4;
-  --tint-shape: #caecec;
-  --tint-dot: rgba(3, 144, 146, 0.16);
-  --tint-fg: #039092;
+  --tint-bg: var(--brand-cover-0-bg);
+  --tint-shape: var(--brand-cover-0-shape);
+  --tint-dot: var(--brand-cover-0-dot);
+  --tint-fg: var(--brand-cover-0-fg);
 }
 
 .public-card__placeholder--t1 {
-  --tint-bg: #e7f4ef;
-  --tint-shape: #d3ebe1;
-  --tint-dot: rgba(26, 127, 90, 0.16);
-  --tint-fg: #1a7f5a;
+  --tint-bg: var(--brand-cover-1-bg);
+  --tint-shape: var(--brand-cover-1-shape);
+  --tint-dot: var(--brand-cover-1-dot);
+  --tint-fg: var(--brand-cover-1-fg);
 }
 
 .public-card__placeholder--t2 {
-  --tint-bg: #fcf1de;
-  --tint-shape: #f7e2bd;
-  --tint-dot: rgba(176, 110, 18, 0.16);
-  --tint-fg: #a8660f;
+  --tint-bg: var(--brand-cover-2-bg);
+  --tint-shape: var(--brand-cover-2-shape);
+  --tint-dot: var(--brand-cover-2-dot);
+  --tint-fg: var(--brand-cover-2-fg);
 }
 
 .public-card__placeholder--t3 {
-  --tint-bg: #efecfa;
-  --tint-shape: #e0daf5;
-  --tint-dot: rgba(94, 75, 182, 0.16);
-  --tint-fg: #5e4bb6;
+  --tint-bg: var(--brand-cover-3-bg);
+  --tint-shape: var(--brand-cover-3-shape);
+  --tint-dot: var(--brand-cover-3-dot);
+  --tint-fg: var(--brand-cover-3-fg);
 }
 
 .public-card__placeholder--t4 {
-  --tint-bg: #e6f3f6;
-  --tint-shape: #d0e8ee;
-  --tint-dot: rgba(23, 117, 139, 0.16);
-  --tint-fg: #17758b;
+  --tint-bg: var(--brand-cover-4-bg);
+  --tint-shape: var(--brand-cover-4-shape);
+  --tint-dot: var(--brand-cover-4-dot);
+  --tint-fg: var(--brand-cover-4-fg);
 }
 
 /* The badges on the picture, smaller than on a course page: they wrap inside the picture and a long one ends in an
@@ -552,7 +547,7 @@
 }
 
 .public-card .public-card__link:focus-visible::after {
-  outline: 2px solid #039092;
+  outline: 2px solid var(--pub-primary);
   outline-offset: 3px;
   border-radius: var(--pub-radius);
 }
@@ -653,13 +648,13 @@
 }
 
 .public-card__availability--closed {
-  border-color: #dde2ea;
-  background: #f3f5f8;
-  color: #44505f;
+  border-color: var(--brand-line);
+  background: var(--brand-paper);
+  color: var(--brand-text);
 }
 
 .public-card__availability--closed .public-card__dot {
-  background: #8a94a6;
+  background: var(--brand-faint);
 }
 
 .public-price {
@@ -789,7 +784,7 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  border: 1px solid #d9d9d9;
+  border: 1px solid var(--brand-edge);
   border-radius: 8px;
 }
 
@@ -812,8 +807,8 @@
 .public-catalog__footer::before {
   display: block;
   height: 46px;
-  border-bottom: 1px solid var(--pub-brass);
-  background: var(--pub-brass);
+  border-bottom: 1px solid var(--pub-lattice);
+  background: var(--pub-lattice);
   -webkit-mask: url('./lattice.svg') center / 46px 46px repeat-x, linear-gradient(#000 0 0) bottom / 100% 1px no-repeat;
   mask: url('./lattice.svg') center / 46px 46px repeat-x, linear-gradient(#000 0 0) bottom / 100% 1px no-repeat;
   content: '';

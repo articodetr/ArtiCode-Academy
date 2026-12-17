@@ -145,7 +145,7 @@ export function HubLessons({ course, onProgress, examsFocus = 0, onExamClosed, c
       <div className="hub-panel__head">
         <div>
           <h2 className="hub-panel__title">
-            <span>{t('myLessons.hub.panel.title')}</span> <span className="hub-gold">{courseName}</span>
+            <span>{t('myLessons.hub.panel.title')}</span> <span className="hub-accent">{courseName}</span>
           </h2>
           <p className="hub-panel__hint">{t('myLessons.hub.panel.hint', context)}</p>
         </div>

@@ -64,27 +64,26 @@ const SIDE_MENU_THEME: ThemeConfig = {
 
 /**
  * The horizontal pill navigation bar for learner-only viewers on desktop/tablet (J-F66), matching TabseetCourse's
- * pill bar (#113464 navy active pill, #C5A052 gold active icon, self-hosted Cairo 14px/700).
+ * pill bar (a red active pill — theme/brand.css —, self-hosted Cairo 14px/700).
  */
 const LEARNER_NAV_THEME: ThemeConfig = {
   token: {
     fontFamily: TABSEET_FONT_FAMILY,
-    colorPrimary: '#113464',
     borderRadius: 10,
   },
   components: {
     Menu: {
       horizontalItemBorderRadius: 10,
-      horizontalItemHoverBg: '#f1f5f9',
-      horizontalItemHoverColor: '#113464',
-      horizontalItemSelectedBg: '#113464',
-      horizontalItemSelectedColor: '#ffffff',
+      horizontalItemHoverBg: 'var(--brand-red-soft)',
+      horizontalItemHoverColor: 'var(--brand-red-strong)',
+      horizontalItemSelectedBg: 'var(--brand-red)',
+      horizontalItemSelectedColor: 'var(--brand-white)',
       horizontalLineHeight: '36px',
-      itemColor: '#64748b',
+      itemColor: 'var(--brand-muted)',
       itemBg: 'transparent',
       activeBarHeight: 0,
       activeBarBorderWidth: 0,
-      colorPrimaryBorder: '#c5a052',
+      colorPrimaryBorder: 'var(--brand-black)',
       lineWidthFocus: 2,
     },
   },

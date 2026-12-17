@@ -8,8 +8,8 @@
   min-block-size: 100vh;
   display: flex;
   flex-direction: column;
-  background: #f5f6f8;
-  color: #1f1f1f;
+  background: var(--brand-paper);
+  color: var(--brand-black);
 }
 
 .learn-sr-only {
@@ -26,7 +26,7 @@
 }
 
 .learn-muted {
-  color: #5f6368;
+  color: var(--brand-muted);
 }
 
 /* --- Header ---------------------------------------------------------------- */
@@ -38,7 +38,7 @@
   padding-block: 12px;
   padding-inline: 24px;
   background: #fff;
-  border-block-end: 1px solid #e6e8eb;
+  border-block-end: 1px solid var(--brand-line);
 }
 
 .learn-header__row {
@@ -78,7 +78,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: #0f6cbd;
+  color: var(--brand-red);
   text-decoration: none;
 }
 
@@ -89,7 +89,7 @@
 .learn-header__back:focus-visible,
 .learn-section__link:focus-visible,
 .learn-resource:focus-visible {
-  outline: 2px solid #0f6cbd;
+  outline: 2px solid var(--brand-red);
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -110,14 +110,14 @@
   max-inline-size: 480px;
   block-size: 8px;
   overflow: hidden;
-  background: #e8eaed;
+  background: var(--brand-line);
   border-radius: 4px;
 }
 
 .learn-progress__fill {
   display: block;
   block-size: 100%;
-  background: #0f6cbd;
+  background: var(--brand-red);
   border-radius: 4px;
 }
 
@@ -145,7 +145,7 @@
   padding-inline: 12px;
   overflow-y: auto;
   background: #fff;
-  border-inline-end: 1px solid #e6e8eb;
+  border-inline-end: 1px solid var(--brand-line);
 }
 
 .learn-sidebar:focus {
@@ -179,7 +179,7 @@
 .learn-level {
   margin-block-end: 8px;
   background: #fff;
-  border: 1px solid #e6e8eb;
+  border: 1px solid var(--brand-line);
   border-radius: 8px;
 }
 
@@ -200,12 +200,12 @@
 }
 
 .learn-level__toggle:hover {
-  background: #f7f9fb;
+  background: var(--brand-paper);
 }
 
 .learn-level__toggle:focus-visible,
 .learn-item:focus-visible {
-  outline: 2px solid #0f6cbd;
+  outline: 2px solid var(--brand-red);
   outline-offset: 2px;
 }
 
@@ -226,29 +226,29 @@
 }
 
 .learn-level__opens {
-  color: #5f6368;
+  color: var(--brand-muted);
   font-size: 12px;
   font-weight: 400;
 }
 
 .learn-level--locked .learn-level__name {
-  color: #5f6368;
+  color: var(--brand-muted);
 }
 
 .learn-state--locked {
-  color: #8a9097;
+  color: var(--brand-faint);
   font-size: 14px;
 }
 
 .learn-level__count {
   flex: none;
-  color: #5f6368;
+  color: var(--brand-muted);
   font-size: 12px;
 }
 
 .learn-level__chevron {
   flex: none;
-  color: #5f6368;
+  color: var(--brand-muted);
   font-size: 12px;
   transition: transform 0.2s ease;
 }
@@ -276,35 +276,35 @@
   color: inherit;
   text-decoration: none;
   background: #fff;
-  border: 1px solid #eceef1;
+  border: 1px solid var(--brand-line);
   border-radius: 6px;
 }
 
 .learn-item:hover {
   color: inherit;
-  border-color: #9cc4ec;
+  border-color: var(--brand-red-line);
 }
 
 .learn-item[aria-current='page'] {
-  background: #f0f6fd;
-  border-color: #0f6cbd;
-  box-shadow: inset 0 0 0 1px #0f6cbd;
+  background: var(--brand-red-softer);
+  border-color: var(--brand-red);
+  box-shadow: inset 0 0 0 1px var(--brand-red);
 }
 
 /* A lesson of a level not open yet (D-R145): listed, not a link. */
 .learn-item--locked {
-  color: #5f6368;
+  color: var(--brand-muted);
   cursor: not-allowed;
-  background: #f7f8fa;
+  background: var(--brand-paper);
 }
 
 .learn-item--locked:hover {
-  color: #5f6368;
-  border-color: #eceef1;
+  color: var(--brand-muted);
+  border-color: var(--brand-line);
 }
 
 .learn-item--locked .learn-kind-icon {
-  color: #8a9097;
+  color: var(--brand-faint);
 }
 
 /* --- Class sessions under the levels (D-R143) -------------------------------- */
@@ -312,7 +312,7 @@
 .learn-csessions {
   margin-block-start: 16px;
   background: #fff;
-  border: 1px solid #e6e8eb;
+  border: 1px solid var(--brand-line);
   border-radius: 8px;
 }
 
@@ -351,7 +351,7 @@
   inline-size: 100%;
   padding-block: 6px;
   padding-inline: 4px;
-  color: #0f6cbd;
+  color: var(--brand-red);
   font: inherit;
   font-size: 13px;
   text-align: start;
@@ -363,7 +363,7 @@
 
 .learn-csessions__past-toggle:focus-visible,
 .learn-csession__lesson:focus-visible {
-  outline: 2px solid #0f6cbd;
+  outline: 2px solid var(--brand-red);
   outline-offset: 2px;
 }
 
@@ -378,7 +378,7 @@
   gap: 4px;
   padding-block: 8px;
   padding-inline: 10px;
-  border: 1px solid #eceef1;
+  border: 1px solid var(--brand-line);
   border-radius: 6px;
   overflow-wrap: anywhere;
 }
@@ -400,7 +400,7 @@
 }
 
 a.learn-csession__lesson {
-  color: #0f6cbd;
+  color: var(--brand-red);
 }
 
 .learn-csession__meta {
@@ -447,7 +447,7 @@ a.learn-csession__lesson {
 
 .learn-kind-icon {
   flex: none;
-  color: #0f6cbd;
+  color: var(--brand-red);
   font-size: 16px;
 }
 
@@ -470,7 +470,7 @@ a.learn-csession__lesson {
   flex-wrap: wrap;
   align-items: center;
   gap: 2px 8px;
-  color: #5f6368;
+  color: var(--brand-muted);
   font-size: 12px;
 }
 
@@ -491,11 +491,11 @@ a.learn-csession__lesson {
 }
 
 .learn-state--not_started {
-  border: 2px dashed #b4b9bf;
+  border: 2px dashed var(--brand-faint);
 }
 
 .learn-state--in_progress {
-  border: 2px solid #0f6cbd;
+  border: 2px solid var(--brand-black);
 }
 
 .learn-state--completed {
@@ -510,7 +510,7 @@ a.learn-csession__lesson {
   padding-block: 20px;
   padding-inline: 24px;
   background: #fff;
-  border: 1px solid #e6e8eb;
+  border: 1px solid var(--brand-line);
   border-radius: 8px;
 }
 
@@ -522,7 +522,7 @@ a.learn-csession__lesson {
 
 .learn-lesson__eyebrow {
   margin: 0;
-  color: #5f6368;
+  color: var(--brand-muted);
   font-size: 13px;
 }
 
@@ -544,7 +544,7 @@ a.learn-csession__lesson {
   align-items: center;
   gap: 4px 12px;
   margin: 0;
-  color: #5f6368;
+  color: var(--brand-muted);
 }
 
 .learn-lesson__kind {
@@ -617,7 +617,7 @@ a.learn-csession__lesson {
 /* A YouTube lesson in its dark frame (J-F69 — Jallal's reference): a video YouTube refuses to play here says so
    inside the frame, with the red «مشاهدة على YouTube»; the same link sits under the frame. */
 .learn-embed--framed {
-  background: #111827;
+  background: var(--brand-black);
   border-radius: 14px;
 }
 
@@ -632,7 +632,7 @@ a.learn-csession__lesson {
   padding: 24px;
   text-align: center;
   color: #fff;
-  background: #111827;
+  background: var(--brand-black);
 }
 
 .learn-embed__blocked p {
@@ -662,7 +662,7 @@ a.learn-csession__lesson {
 
 .learn-youtube__button:focus-visible,
 .learn-youtube__link:focus-visible {
-  outline: 3px solid #c5a052;
+  outline: 3px solid var(--brand-black);
   outline-offset: 3px;
 }
 
@@ -674,12 +674,12 @@ a.learn-csession__lesson {
   gap: 6px;
   font-size: 14px;
   font-weight: 700;
-  color: #113464;
+  color: var(--brand-black);
   text-decoration: none;
 }
 
 .learn-youtube__link:hover {
-  color: #1a4b8c;
+  color: var(--brand-red);
   text-decoration: underline;
 }
 
@@ -688,9 +688,9 @@ a.learn-csession__lesson {
 .learn-watch {
   padding-block: 12px;
   padding-inline: 16px;
-  color: #113464;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
+  color: var(--brand-black);
+  background: var(--brand-paper);
+  border: 1px solid var(--brand-line);
   border-radius: 12px;
 }
 
@@ -706,13 +706,13 @@ a.learn-csession__lesson {
 .learn-watch__track {
   block-size: 8px;
   overflow: hidden;
-  background: rgb(17 52 100 / 12%);
+  background: rgb(0 0 0 / 12%);
   border-radius: 5px;
 }
 
 .learn-watch__fill {
   block-size: 100%;
-  background: linear-gradient(90deg, #c5a052 0%, #113464 100%);
+  background: var(--brand-red);
   border-radius: 5px;
   transition: inline-size 0.4s ease;
 }
@@ -757,7 +757,7 @@ a.learn-csession__lesson {
 }
 
 .learn-activity__after {
-  color: #5c5c5c;
+  color: var(--brand-muted);
   font-size: 13px;
 }
 
@@ -769,7 +769,7 @@ a.learn-csession__lesson {
 }
 
 .learn-attachment__icon {
-  color: #0f6cbd;
+  color: var(--brand-red);
   font-size: 32px;
 }
 
@@ -817,7 +817,7 @@ a.learn-csession__lesson {
   justify-content: space-between;
   gap: 8px 12px;
   padding-block: 8px;
-  border-block-end: 1px solid #f0f1f3;
+  border-block-end: 1px solid var(--brand-line);
 }
 
 .learn-list__row:last-child {
@@ -849,7 +849,7 @@ a.learn-csession__lesson {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #0f6cbd;
+  color: var(--brand-red);
   overflow-wrap: anywhere;
 }
 
@@ -862,7 +862,7 @@ a.learn-csession__lesson {
 .learn-section__link {
   display: inline-block;
   margin-block-start: 8px;
-  color: #0f6cbd;
+  color: var(--brand-red);
 }
 
 .learn-completion {
@@ -966,7 +966,7 @@ a.learn-csession__lesson {
 .learn-done__hint {
   margin: 8px 0 0;
   font-size: 13px;
-  color: #64748b;
+  color: var(--brand-muted);
 }
 
 @media (max-width: 991.98px) {

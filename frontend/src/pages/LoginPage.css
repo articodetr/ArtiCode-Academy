@@ -10,7 +10,7 @@
   justify-content: center;
   padding: 24px;
   box-sizing: border-box;
-  background: linear-gradient(135deg, #0f6cbd 0%, #0b3d6e 100%);
+  background: linear-gradient(135deg, var(--brand-red) 0%, var(--brand-black) 100%);
 }
 
 .login-card {

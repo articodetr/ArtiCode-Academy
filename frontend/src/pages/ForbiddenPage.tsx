@@ -1,3 +1,4 @@
+import { LockOutlined } from '@ant-design/icons'
 import { Button, Result } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
@@ -7,7 +8,7 @@ export function ForbiddenPage() {
   const navigate = useNavigate()
   return (
     <Result
-      status="403"
+      icon={<LockOutlined className="result-mark" />}
       title="403"
       subTitle={t('errors.forbidden')}
       extra={

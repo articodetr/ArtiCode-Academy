@@ -32,7 +32,8 @@ describe('the hub look of the learner pages — TabseetCourse Cairo typography a
     expect(fontsCss).not.toMatch(/https?:\/\//i)
     expect(TABSEET_FONT_FAMILY).toContain("'Public Cairo'")
     expect(HUB_ANTD_THEME.token?.fontFamily).toBe(TABSEET_FONT_FAMILY)
-    expect(HUB_ANTD_THEME.token?.colorPrimary).toBe('#113464')
+    // The colours are the identity's, inherited from app/App.tsx (TSK-102).
+    expect(HUB_ANTD_THEME.token).not.toHaveProperty('colorPrimary')
   })
 
   it('applies Cairo and the exact TabseetCourse typography scale across .hub and .hub-sessions', async () => {

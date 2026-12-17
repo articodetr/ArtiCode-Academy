@@ -118,9 +118,9 @@
 
 /* Administrative school pages only; do not change teacher/student grids. */
 .school-admin {
-  --school-ink: #1b3768;
-  --school-border: #e2e8f0;
-  --school-soft: #eff6ff;
+  --school-ink: var(--brand-black);
+  --school-border: var(--brand-line);
+  --school-soft: var(--brand-red-soft);
   min-inline-size: 0;
 }
 .school-admin .school-heading { gap: 8px; margin-block-end: 20px; }
@@ -129,13 +129,13 @@
 .school-admin .school-detail-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .school-admin .school-stat-card,
 .school-admin .school-card,
-.school-admin-panel { border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 2px 6px rgb(15 23 42 / 3%); }
+.school-admin-panel { border: 1px solid var(--brand-line); border-radius: 12px; box-shadow: 0 2px 6px rgb(0 0 0 / 3%); }
 .school-admin .school-stat-card .ant-card-body { padding: 16px; display: flex; align-items: center; gap: 12px; min-block-size: 92px; }
 .school-admin .school-stat-card .ant-statistic { min-inline-size: 0; }
-.school-admin .school-stat-card .ant-statistic-title { color: #64748b; font-size: 13px; overflow-wrap: anywhere; }
+.school-admin .school-stat-card .ant-statistic-title { color: var(--brand-muted); font-size: 13px; overflow-wrap: anywhere; }
 .school-admin .school-stat-card .ant-statistic-content { color: var(--school-ink); font-weight: 600; font-size: 26px; }
 .school-admin .school-stat-icon,
-.school-admin .school-unit-icon { flex: 0 0 42px; inline-size: 42px; block-size: 42px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--school-soft); color: #1469b8; font-size: 20px; }
+.school-admin .school-unit-icon { flex: 0 0 42px; inline-size: 42px; block-size: 42px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--school-soft); color: var(--brand-red); font-size: 20px; }
 .school-admin .school-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 285px), 1fr)); gap: 16px; }
 .school-admin .school-card .ant-card-body { padding: 18px; gap: 16px; }
 .school-admin .school-card { min-block-size: 186px; }
@@ -143,7 +143,7 @@
 .school-admin .school-card__head { align-items: center; }
 .school-admin .school-card__counts { padding-block: 12px; border-block: 1px solid var(--school-border); gap: 8px 16px; }
 .school-admin .school-card__actions { gap: 6px; }
-.school-admin .school-card--inactive { opacity: 1; background: #fafafa; }
+.school-admin .school-card--inactive { opacity: 1; background: var(--brand-paper); }
 .school-admin .school-grade-subjects { margin-block-end: 20px; }
 .school-admin .school-admin-tabs > .ant-tabs-nav { margin-block-end: 16px; }
 .school-admin .school-admin-panel > .ant-card-body { padding: 20px; }
@@ -152,7 +152,7 @@
 .school-toolbar__filters { flex: 1 1 320px; }
 .school-toolbar__filters > .ant-input-affix-wrapper { flex: 1 1 200px; max-inline-size: 360px; }
 .school-toolbar__filters > .ant-select { min-inline-size: 144px; }
-.school-admin .ant-table-thead > tr > th, .school-subjects-panel .ant-table-thead > tr > th { background: #f5f7fa; color: #334155; }
+.school-admin .ant-table-thead > tr > th, .school-subjects-panel .ant-table-thead > tr > th { background: var(--brand-paper); color: var(--brand-text); }
 .school-admin .ant-table-tbody > tr > td, .school-subjects-panel .ant-table-tbody > tr > td { padding-block: 15px; }
 @media (max-width: 1250px) {
   .school-admin .school-stats { grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); }

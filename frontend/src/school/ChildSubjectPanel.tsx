@@ -32,7 +32,7 @@ export function ChildSubjectPanel({ subject, child }: ChildSubjectPanelProps) {
   const heading = (label: string) => (
     <div className="hub-panel__head">
       <h2 className="hub-panel__title">
-        <span>{label}:</span> <span className="hub-gold">{name}</span>
+        <span>{label}:</span> <span className="hub-accent">{name}</span>
       </h2>
     </div>
   )

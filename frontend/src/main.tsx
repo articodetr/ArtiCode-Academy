@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './i18n'
+import './theme/brand.css'
 import './index.css'
 import App from './app/App'
 import { labelUnlabelledSelects } from './common/selectLabels'

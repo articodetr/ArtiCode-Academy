@@ -14,7 +14,7 @@
 // the student's interface — their scheduled exams, and a student's own entry
 // leads to its content from the details.
 import { CalendarOutlined, FilterOutlined, LeftOutlined, ReloadOutlined, RightOutlined, UnorderedListOutlined } from '@ant-design/icons'
-import { Alert, Badge, Button, ConfigProvider, Segmented, Spin, Switch, Tooltip } from 'antd'
+import { Alert, Badge, Button, Segmented, Spin, Switch, Tooltip } from 'antd'
 import { useMemo, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAcademy } from '../academy/useAcademy'
@@ -26,6 +26,7 @@ import { SlotDrawer } from './SlotDrawer'
 import { addDays, calendarDateIn, minutesNowIn, weekDatesOf, weekdayInWeek, weekdayOf } from './timetable.dates'
 import type { CalendarDate } from './timetable.dates'
 import { describeScheduleFailure, failureMessage } from './timetable.errors'
+import { BRAND } from '../theme/brand'
 import { formatDateRange, formatLongDate, weekdayOrder } from './timetable.format'
 import { visibleWeekdays } from './timetable.layout'
 import type { TimetableEntry, TimetableMode } from './timetable.model'
@@ -42,7 +43,6 @@ import './timetable.css'
 export type TimetableView = 'week' | 'day'
 
 /** The deep purple of the selected states; antd controls inside the calendar take it as their primary colour. */
-const ACCENT = '#6a4fe0'
 const NO_FILTERS: AcademyFilters = {}
 
 const MOBILE_QUERY = '(max-width: 767.98px)'
@@ -340,7 +340,7 @@ export function TimetableScreen({ canReadAcademy, canReadMine, canPickTeacher, c
   )
 
   return (
-    <ConfigProvider theme={{ token: { colorPrimary: ACCENT } }}>
+    <>
       <div className={phone ? 'tt tt-mobile' : 'tt'}>
         {modeSwitch ? <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 16 }}>{modeSwitch}</div> : null}
         {academy.error && !academy.academy ? <Alert type="warning" showIcon style={{ marginBottom: 16 }} title={t('schedule.calendar.settingsFallback')} /> : null}
@@ -348,7 +348,7 @@ export function TimetableScreen({ canReadAcademy, canReadMine, canPickTeacher, c
           {toolbar}
           {filtersBar && phone ? (
             <div style={{ marginBottom: 12 }}>
-              <Badge count={activeFilterCount} size="small" color={ACCENT}>
+              <Badge count={activeFilterCount} size="small" color={BRAND.red}>
                 <Button icon={<FilterOutlined />} aria-expanded={filtersOpen} onClick={() => setFiltersOpen((value) => !value)}>
                   {t('schedule.filters.toggle')}
                 </Button>
@@ -369,6 +369,6 @@ export function TimetableScreen({ canReadAcademy, canReadMine, canPickTeacher, c
           contentLinks={mode === 'mine' && isStudent}
         />
       </div>
-    </ConfigProvider>
+    </>
   )
 }

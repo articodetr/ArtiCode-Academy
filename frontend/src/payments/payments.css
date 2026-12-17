@@ -106,7 +106,7 @@
   flex: 1 1 220px;
   height: 8px;
   border-radius: 999px;
-  background: var(--c-ink-soft);
+  background: var(--c-line);
   overflow: hidden;
 }
 

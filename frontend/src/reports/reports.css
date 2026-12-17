@@ -92,7 +92,7 @@
   width: 64px;
   height: 6px;
   border-radius: 3px;
-  background: var(--c-ink-soft);
+  background: var(--c-line);
   overflow: hidden;
   display: inline-block;
 }
@@ -100,7 +100,7 @@
 .rp-rate__bar i {
   display: block;
   height: 100%;
-  background: var(--c-ink);
+  background: var(--c-data);
 }
 
 .rp-rate--low .rp-rate__bar i {
@@ -131,7 +131,7 @@
 }
 
 .rp-chart .db-chart__col i {
-  background: var(--c-ink);
+  background: var(--c-data);
 }
 
 /* The month bars: a bar's height is its share (`--rp-bar`, 0..1, set by FinancialTab) of the column less the room the
@@ -168,7 +168,7 @@
   cursor: pointer;
 }
 
-/* Invoiced (light) behind collected (navy) in one bar. */
+/* Invoiced (light) behind collected (dark) in one bar. */
 .rp-pair {
   position: relative;
   display: inline-block;
@@ -185,11 +185,11 @@
 }
 
 .rp-pair__invoiced {
-  background: var(--c-ink-soft);
+  background: var(--c-data-soft);
 }
 
 .rp-pair__collected {
-  background: var(--c-ink);
+  background: var(--c-data);
 }
 
 @media (max-width: 575.98px) {

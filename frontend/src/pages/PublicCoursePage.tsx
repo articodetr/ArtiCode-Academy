@@ -30,7 +30,7 @@
 // keep it; without one it leads to /explore. Only ever /explore: the search is a
 // value of `q`, never an address.
 //
-// The look (the course redesign): CoursePageLayout — a turquoise band with the
+// The look (the course redesign): CoursePageLayout — a red band with the
 // title, badges, counts, short text and availability; the enrollment card beside
 // it; «الوصف» and «الخطة الدراسية» below, each only with real data. API-237 has no
 // learning outcomes and no teacher, so neither section exists.

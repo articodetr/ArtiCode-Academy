@@ -126,7 +126,8 @@ describe('AuthLayout.css', () => {
   it('covers the viewport with a light page, never a full-screen gradient', () => {
     expect(valuesOf('.auth-layout', 'min-height')).toEqual(['100vh', '100dvh'])
     expect(valuesOf('.auth-layout', 'background')).toEqual(['var(--auth-page)'])
-    expect(valuesOf('.auth-layout', '--auth-page')[0]).toMatch(/^#f[0-9a-f]{5}$/i)
+    // The light page grey of the identity (theme/brand.css, TSK-102).
+    expect(valuesOf('.auth-layout', '--auth-page')).toEqual(['var(--brand-paper)'])
   })
 
   it('centres one card of at most 440 px that takes the full width of a phone, with the public pages’ typefaces', () => {

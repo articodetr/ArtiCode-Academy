@@ -50,8 +50,8 @@
 }
 
 .notif-item--unread .notif-item__dot {
-  background: var(--c-mark);
-  box-shadow: 0 0 0 3px var(--c-mark-soft);
+  background: var(--brand-red);
+  box-shadow: 0 0 0 3px var(--brand-red-soft);
 }
 
 .notif-item__main {
@@ -68,7 +68,7 @@
 
 .notif-item--unread .notif-item__title {
   font-weight: 700;
-  color: var(--c-ink);
+  color: var(--brand-black);
 }
 
 .notif-item__body {
@@ -88,8 +88,8 @@
 .notif-category.ant-tag {
   margin: 0;
   border-color: var(--c-line);
-  background: var(--c-ink-soft);
-  color: var(--c-ink);
+  background: var(--brand-paper);
+  color: var(--brand-charcoal);
 }
 
 .notif-sr-only {

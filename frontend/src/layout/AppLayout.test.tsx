@@ -670,7 +670,7 @@ describe('AppLayout — the grouped side menu (Admin Dashboard Modern Redesign, 
     expect(labels).toContain(ar.nav.mySchool)
   })
 
-  it('styles the learner horizontal navigation bar with self-hosted Cairo 14px/700, 18px icons, TabseetCourse 1140px centered container, navy/gold active states, and print suppression (J-F66)', async () => {
+  it('styles the learner horizontal navigation bar with self-hosted Cairo 14px/700, 18px icons, TabseetCourse 1140px centered container, a red active entry, and print suppression (J-F66)', async () => {
     const css = (await layoutCss()).replace(/\r\n/g, '\n')
     expect(css).toContain('.app-learner-nav')
     expect(css).toContain('--ac-learner-max: 1140px')
@@ -678,8 +678,7 @@ describe('AppLayout — the grouped side menu (Admin Dashboard Modern Redesign, 
     expect(css).toContain('font-size: 14px')
     expect(css).toContain('font-size: 18px')
     expect(css).toContain('font-weight: 700')
-    expect(css).toContain('background: #113464')
-    expect(css).toContain('color: #c5a052')
+    expect(css).toMatch(/\.app-learner-nav[^{]*ant-menu-item-selected[^{]*\{[^}]*background: var\(--brand-red\)/)
     expect(css).toMatch(/@media\s+print\s*\{[\s\S]*\.app-learner-nav[\s\S]*display:\s*none\s*!important/)
   })
 

@@ -71,7 +71,7 @@ export function MySchoolSubjectPanel({ subject, course, lessons, onProgress }: M
               <section className="hub-panel" aria-label={`${t('school.mySchool.tabs.grades')}: ${name}`}>
                 <div className="hub-panel__head">
                   <h2 className="hub-panel__title">
-                    <span>{t('school.mySchool.tabs.grades')}:</span> <span className="hub-gold">{name}</span>
+                    <span>{t('school.mySchool.tabs.grades')}:</span> <span className="hub-accent">{name}</span>
                   </h2>
                 </div>
                 <SubjectGrades key={gradesVersion} classId={course.class.id} studentId={course.student.id} />
