@@ -2,7 +2,8 @@
 // (Settings → Homepage Images). The keys are the server's keys
 // (`settings.homepageImages.<key>`) and the keys of HOME_IMAGES, which stays the
 // built-in default of each place. `width`/`height` are the frame each picture
-// is shown in on /home (publicHome.css) on a desktop: the admin preview uses the same
+// is shown in on /home (publicHome.css) on a desktop — since TSK-100 each is a slide of the opening, so all four
+// share one frame: the admin preview uses the same
 // frame, and a chosen picture whose shape differs from it gets a warning — its edges
 // are hidden (`object-fit: cover`), it is never stretched.
 import { HOME_IMAGES } from './homeImages'
@@ -22,9 +23,9 @@ export interface HomeImageSlot {
 
 export const HOME_IMAGE_SLOTS: Readonly<Record<HomeImageKey, HomeImageSlot>> = {
   heroStudent: { key: 'heroStudent', defaultSrc: HOME_IMAGES.heroStudent, width: 1600, height: 900 },
-  aboutLearners: { key: 'aboutLearners', defaultSrc: HOME_IMAGES.aboutLearners, width: 1200, height: 640 },
-  promoTraining: { key: 'promoTraining', defaultSrc: HOME_IMAGES.promoTraining, width: 1200, height: 640 },
-  whyClassroom: { key: 'whyClassroom', defaultSrc: HOME_IMAGES.whyClassroom, width: 1200, height: 640 },
+  aboutLearners: { key: 'aboutLearners', defaultSrc: HOME_IMAGES.aboutLearners, width: 1600, height: 900 },
+  promoTraining: { key: 'promoTraining', defaultSrc: HOME_IMAGES.promoTraining, width: 1600, height: 900 },
+  whyClassroom: { key: 'whyClassroom', defaultSrc: HOME_IMAGES.whyClassroom, width: 1600, height: 900 },
 }
 
 export function isHomeImageKey(value: unknown): value is HomeImageKey {

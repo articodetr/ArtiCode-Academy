@@ -9,10 +9,10 @@ export const homepageImages = {
   retry: 'إعادة المحاولة',
   refresh: 'تحديث',
   sections: {
-    heroStudent: 'افتتاحية الصفحة (بعرضها كاملاً)',
-    aboutLearners: '«من نحن» — دروس مرتّبة بوسائط متعددة',
-    promoTraining: '«من نحن» — متابعة من البيت',
-    whyClassroom: '«من نحن» — فصل ومعلّمون يتابعونك',
+    heroStudent: 'الشريحة 1 — الترحيب',
+    aboutLearners: 'الشريحة 2 — دروس مرتّبة بوسائط متعددة',
+    promoTraining: 'الشريحة 4 — متابعة من البيت',
+    whyClassroom: 'الشريحة 3 — فصل ومعلّمون يتابعونك',
   },
   status: {
     default: 'افتراضية',

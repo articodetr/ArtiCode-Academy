@@ -1,6 +1,6 @@
 // PORTAL-04 (#208) — the academy's public home page (/home): what a visitor, a learner and staff see of API-205 and
 // API-236, where each action leads, and that every failing section fails alone (closed catalog, error, empty).
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { useLocation } from 'react-router'
 import { afterEach, describe, expect, it } from 'vitest'
 import { ACADEMY_PUBLIC_PATH } from '../api/academy'
@@ -65,6 +65,8 @@ const hero = () => within(document.querySelector<HTMLElement>('.public-home__her
 const programs = () => within(screen.getByTestId('home-programs'))
 const header = () => within(document.querySelector<HTMLElement>('.public-catalog__header')!)
 const footer = () => within(screen.getByTestId('public-footer'))
+/** One figure of the opening («7 برامج»); null when it is not stated. */
+const figure = (key: 'programs' | 'lessons' | 'hours' | 'openClasses') => document.querySelector<HTMLElement>(`[data-testid="home-stats"] [data-figure="${key}"]`)
 const button = (scope: ReturnType<typeof within>, text: string) => scope.getByText(text).closest('button')!
 const path = async () => (await screen.findByTestId('path')).textContent
 /** The source of each of the four pictures of /home right now (null: the place is missing). */
@@ -88,17 +90,22 @@ describe('PublicHomePage', () => {
     // The same card as the public catalog: level, price and open classes from the server only.
     expect(within(screen.getByTestId(`public-card-${PUBLIC_COURSE_IDS[0]}`)).getByText(pc.card.free)).toBeInTheDocument()
 
-    // One h1: the heading of the welcome band; the academy’s name is in the welcome line above it.
+    // One h1: the heading of the welcome slide; the academy’s name is in the welcome line above it.
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(ph.hero.title)
 
-    // The header: the name, the main links and the sign-in; never a «register» button. The line that accounts come
-    // from the academy is said once, in the welcome band.
+    // The header: the name, the main links, the parts of the page, the certificate check and the sign-in; never a
+    // «register» link while the academy keeps registration closed.
     expect(header().getByText('أكاديمية النور')).toBeInTheDocument()
     expect(header().getByText(pc.header.homeLink).closest('a')).toHaveAttribute('href', '/home')
     expect(header().getByText(pc.header.programsLink).closest('a')).toHaveAttribute('href', '/explore')
+    expect(header().getByText(pc.header.classesLink).closest('a')).toHaveAttribute('href', '/home#classes')
+    expect(header().getByText(pc.header.newsLink).closest('a')).toHaveAttribute('href', '/home#news')
+    expect(header().getByText(pc.header.certificatesLink).closest('a')).toHaveAttribute('href', '/home#certificate')
+    expect(header().getByText(pc.header.aboutLink).closest('a')).toHaveAttribute('href', '/home#about')
+    expect(header().getByText(pc.header.verifyLink).closest('a')).toHaveAttribute('href', '/verify')
+    expect(header().getByRole('link', { name: pc.header.searchLink })).toHaveAttribute('href', '/explore')
     expect(header().getByText(pc.header.signIn).closest('button')).toBeInTheDocument()
-    expect(hero().getByText(ph.hero.accountsNote)).toBeInTheDocument()
-    expect(screen.getAllByText(ph.hero.accountsNote)).toHaveLength(1)
+    expect(screen.getAllByText(ph.steps.signIn.text)).toHaveLength(1)
     expect(document.body.textContent).not.toMatch(/إنشاء حساب|أنشئ حساب/)
 
     // The footer: the same links, the certificate check and the academy’s own name.
@@ -124,11 +131,11 @@ describe('PublicHomePage', () => {
     await programs().findByText('برنامج 0')
     expect(programs().getByText('برنامج 5')).toBeInTheDocument()
     expect(programs().queryByText('برنامج 6')).not.toBeInTheDocument()
-    const stats = within(screen.getByTestId('home-stats'))
-    expect(stats.getByText(ph.stats.programs).closest('div')).toHaveTextContent('8+')
-    expect(stats.getByText(ph.stats.lessons).closest('div')).toHaveTextContent('40+')
-    expect(stats.getByText(ph.stats.hours).closest('div')).toHaveTextContent('20+')
-    expect(stats.getByText(ph.stats.openClasses).closest('div')).toHaveTextContent('8+')
+    // The figure, then its word in the form the number asks for.
+    expect(figure('programs')).toHaveTextContent(`${ph.stats.programs_few}8+`)
+    expect(figure('lessons')).toHaveTextContent(`${ph.stats.lessons_many}40+`)
+    expect(figure('hours')).toHaveTextContent(`${ph.stats.hours_many}20+`)
+    expect(figure('openClasses')).toHaveTextContent(`${ph.stats.openClasses_few}8+`)
   })
 
   it('keeps a course nobody can join off the page, while the figures still count every course read', async () => {
@@ -143,10 +150,9 @@ describe('PublicHomePage', () => {
     expect(programs().queryByText('برنامج ممتلئ')).not.toBeInTheDocument()
     expect(programs().getByText(ph.programs.subtitle)).toBeInTheDocument()
     expect(programs().getByText(ph.programs.all)).toBeInTheDocument()
-    const stats = within(screen.getByTestId('home-stats'))
-    expect(stats.getByText(ph.stats.programs).closest('div')).toHaveTextContent('3')
-    expect(stats.getByText(ph.stats.lessons).closest('div')).toHaveTextContent('9')
-    expect(stats.getByText(ph.stats.openClasses).closest('div')).toHaveTextContent('3')
+    expect(figure('programs')).toHaveTextContent('3')
+    expect(figure('lessons')).toHaveTextContent('9')
+    expect(figure('openClasses')).toHaveTextContent('3')
   })
 
   it('shows the first published courses, marked «قريبًا» and without an invitation to join, when none can be joined', async () => {
@@ -180,32 +186,33 @@ describe('PublicHomePage', () => {
     expect(programs().getByText(en.publicHome.programs.noneJoinable)).toBeInTheDocument()
   })
 
-  it('invents nothing: no figures without programs, and no testimonials or articles section', async () => {
+  it('states no figure without programs and no testimonial, and labels the two sample sections as samples', async () => {
     mockHomeApi(() => jsonResponse(404, CATALOG_NOT_PUBLIC), { catalogPublic: false })
     renderPage()
 
     await screen.findByTestId('home-programs-closed')
     expect(screen.queryByTestId('home-stats')).not.toBeInTheDocument()
     expect(screen.queryByTestId('home-testimonials')).not.toBeInTheDocument()
-    expect(screen.queryByTestId('home-articles')).not.toBeInTheDocument()
-    expect(hero().queryByText(ph.stats.programs)).not.toBeInTheDocument()
+    // The samples asked for by the project's manager (TSK-100); everything else on the page is the server's or a fact.
+    for (const id of ['home-classes', 'home-news']) expect(within(screen.getByTestId(id)).getByText(ar.publicHomeSamples.badge), id).toBeInTheDocument()
+    expect(screen.getAllByText(ar.publicHomeSamples.badge)).toHaveLength(2)
   })
 
-  it('puts the academy’s figures in the opening, beside its words', async () => {
-    mockHomeApi(() => jsonResponse(200, makePublicList([makePublicCard()])))
+  it('puts the academy’s figures in the opening, and leaves a zero figure out', async () => {
+    mockHomeApi(() => jsonResponse(200, makePublicList([makePublicCard({ openClasses: 0, hasFreeSeat: false })])))
     renderPage()
     expect(await hero().findByTestId('home-stats')).toBeInTheDocument()
-    expect(hero().getByText(ph.stats.programs)).toBeInTheDocument()
+    expect(figure('programs')).toHaveTextContent(`${ph.stats.programs_one}1`)
+    expect(figure('openClasses')).toBeNull()
   })
 
-  it('tells «من نحن» in three pictures with their words, and the way to the programs only while they can be browsed', async () => {
+  it('answers «لماذا الأكاديمية؟» in six points, with the way to the programs only while they can be browsed', async () => {
     mockHomeApi(() => jsonResponse(200, makePublicList([makePublicCard()])))
     const open = renderPage()
     await programs().findByText('أساسيات بايثون')
     const about = () => within(document.querySelector<HTMLElement>('#about')!)
-    const panels = about().getAllByRole('listitem')
-    expect(panels.map((panel) => within(panel).getByRole('heading', { level: 3 }).textContent)).toEqual([ph.about.panels.content.title, ph.about.panels.class.title, ph.about.panels.followUp.title])
-    expect(panels.map((panel) => panel.querySelector('img')?.getAttribute('data-home-image'))).toEqual(['aboutLearners', 'whyClassroom', 'promoTraining'])
+    expect(about().getByRole('heading', { level: 2 })).toHaveTextContent('لماذا أكاديمية النور؟')
+    expect(about().getAllByRole('heading', { level: 3 }).map((title) => title.textContent)).toEqual(Object.values(ph.about.points).map((point) => point.title))
     fireEvent.click(button(about(), ph.about.action))
     expect(await path()).toBe('/explore')
     open.unmount()
@@ -216,32 +223,44 @@ describe('PublicHomePage', () => {
     expect(about().queryByText(ph.about.action)).not.toBeInTheDocument()
   })
 
-  it('lays the header over the opening picture, and gives it its own ground once the page is scrolled', async () => {
+  it('leads with the round signs to parts that stand on the page, and to all the programs only while they can be browsed', async () => {
     mockHomeApi(() => jsonResponse(200, makePublicList([makePublicCard()])))
-    renderPage()
+    const open = renderPage()
     await programs().findByText('أساسيات بايثون')
-    const bar = document.querySelector('.public-catalog__header')!
-    expect(bar).toHaveClass('public-catalog__header--overlay', 'public-catalog__header--clear')
-    const scrollTo = (y: number) =>
-      act(() => {
-        Object.defineProperty(window, 'scrollY', { configurable: true, value: y })
-        window.dispatchEvent(new Event('scroll'))
-      })
-    scrollTo(400)
-    expect(bar).toHaveClass('public-catalog__header--overlay')
-    expect(bar).not.toHaveClass('public-catalog__header--clear')
-    scrollTo(0)
-    expect(bar).toHaveClass('public-catalog__header--clear')
+    const signs = () => within(screen.getByTestId('home-shortcuts'))
+    for (const key of ['about', 'programs', 'classes', 'news', 'start', 'certificate'] as const) {
+      expect(signs().getByText(ph.shortcuts[key]).closest('a'), key).toHaveAttribute('href', `/home#${key}`)
+      expect(document.getElementById(key), key).not.toBeNull()
+    }
+    expect(signs().getByText(ph.programs.all).closest('a')).toHaveAttribute('href', '/explore')
+    open.unmount()
+
+    mockHomeApi(() => jsonResponse(404, CATALOG_NOT_PUBLIC), { catalogPublic: false })
+    renderPage()
+    await screen.findByTestId('home-programs-closed')
+    expect(signs().getByText(ph.shortcuts.programs)).toBeInTheDocument()
+    expect(signs().queryByText(ph.programs.all)).not.toBeInTheDocument()
   })
 
-  it('sends a visitor’s search to /explore in the address', async () => {
-    mockHomeApi(() => jsonResponse(200, makePublicList([makePublicCard()])))
-    renderPage()
-    await programs().findByText('أساسيات بايثون')
-
-    fireEvent.change(hero().getByRole('textbox', { name: pc.list.searchLabel }), { target: { value: '  بايثون  ' } })
-    fireEvent.click(button(hero(), ph.hero.browse))
-    expect(await path()).toBe(`/explore?q=${encodeURIComponent('بايثون')}`)
+  it('goes to the part of the page the address names', async () => {
+    const seen: string[] = []
+    const original = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = function (this: Element) {
+      seen.push(this.id)
+    }
+    try {
+      mockHomeApi(() => jsonResponse(200, makePublicList([makePublicCard()])))
+      renderPage()
+      await programs().findByText('أساسيات بايثون')
+      expect(seen).toEqual([])
+      fireEvent.click(within(screen.getByTestId('home-shortcuts')).getByText(ph.shortcuts.start))
+      await waitFor(() => expect(seen).toEqual(['start']))
+      // The same sign again: the viewer has scrolled away since.
+      fireEvent.click(within(screen.getByTestId('home-shortcuts')).getByText(ph.shortcuts.start))
+      await waitFor(() => expect(seen).toEqual(['start', 'start']))
+    } finally {
+      Element.prototype.scrollIntoView = original
+    }
   })
 
   it('opens the phone menu with the main links', async () => {
@@ -252,7 +271,10 @@ describe('PublicHomePage', () => {
     fireEvent.click(header().getByRole('button', { name: new RegExp(pc.header.openMenu) }))
     const menu = await screen.findByRole('dialog')
     expect(within(menu).getByText(pc.header.programsLink).closest('a')).toHaveAttribute('href', '/explore')
-    expect(within(menu).getByText(pc.header.certificatesLink).closest('a')).toHaveAttribute('href', '/verify')
+    expect(within(menu).getByText(pc.header.classesLink).closest('a')).toHaveAttribute('href', '/home#classes')
+    expect(within(menu).getByText(pc.header.newsLink).closest('a')).toHaveAttribute('href', '/home#news')
+    expect(within(menu).getByText(pc.header.certificatesLink).closest('a')).toHaveAttribute('href', '/home#certificate')
+    expect(within(menu).getByText(pc.header.verifyLink).closest('a')).toHaveAttribute('href', '/verify')
     expect(within(menu).getByText(pc.header.aboutLink).closest('a')).toHaveAttribute('href', '/home#about')
   })
 
@@ -305,7 +327,7 @@ describe('PublicHomePage', () => {
     expect(footer().queryByText(pc.header.programsLink)).not.toBeInTheDocument()
     expect(programs().queryByText(ph.programs.all)).not.toBeInTheDocument()
     expect(programs().queryByText(ph.programs.subtitle)).not.toBeInTheDocument()
-    // Sign-in twice only — the header and the welcome band; the closed panel and the closing band add none.
+    // Sign-in twice only — the header and the opening; the closed panel and the closing band add none.
     expect(within(closed).queryByRole('button')).not.toBeInTheDocument()
     expect(screen.queryByTestId('home-cta')).not.toBeInTheDocument()
     expect(screen.getAllByText(pc.header.signIn)).toHaveLength(2)
@@ -371,7 +393,7 @@ describe('PublicHomePage', () => {
 
     renderPage(auth)
     await programs().findByText('أساسيات بايثون')
-    // «مدرستي» twice (header, welcome band) — no closing band repeating it.
+    // «دوراتي» twice (header, opening) — no closing band repeating it.
     expect(screen.queryByTestId('home-cta')).not.toBeInTheDocument()
     fireEvent.click(button(hero(), ph.hero.browse))
     expect(await path()).toBe('/catalog')
@@ -465,7 +487,6 @@ describe('PublicHomePage', () => {
       const { fetchMock } = mockHomeApi(list, academy)
       renderPage()
       await programs().findByText('أساسيات بايثون')
-      expect(hero().getByText(ph.hero.accountsNote)).toBeInTheDocument()
       expect(screen.getByText(ph.steps.signIn.text)).toBeInTheDocument()
       expect(registerLinks()).toHaveLength(0)
       expect(document.body.textContent).not.toContain(entry.accountsNote)
@@ -479,7 +500,7 @@ describe('PublicHomePage', () => {
       renderPage()
       await programs().findByText('أساسيات بايثون')
       expect(await screen.findByText(ph.hero.welcome)).toBeInTheDocument()
-      expect(hero().getByText(ph.hero.accountsNote)).toBeInTheDocument()
+      expect(screen.getByText(ph.steps.signIn.text)).toBeInTheDocument()
       expect(registerLinks()).toHaveLength(0)
     })
 
@@ -489,8 +510,7 @@ describe('PublicHomePage', () => {
       const link = await screen.findByTestId('home-register')
       expect(link).toHaveAttribute('href', '/register')
       expect(link).toHaveTextContent(entry.createAccount)
-      expect(hero().getByText(new RegExp(entry.accountsNote))).toBeInTheDocument()
-      expect(document.body.textContent).not.toContain(ph.hero.accountsNote)
+      expect(screen.getByText(entry.accountsNote)).toBeInTheDocument()
       expect(document.body.textContent).not.toContain(ph.steps.signIn.text)
       // A link, not a second button beside «استعرض البرامج».
       expect(hero().queryByRole('button', { name: new RegExp(entry.createAccount) })).not.toBeInTheDocument()
@@ -553,7 +573,6 @@ describe('PublicHomePage', () => {
       const link = await screen.findByTestId('home-register')
       expect(link).toHaveTextContent(en.studentRegistration.entry.createAccount)
       expect(document.body.textContent).toContain(en.studentRegistration.entry.accountsNote)
-      expect(document.body.textContent).not.toContain(en.publicHome.hero.accountsNote)
       expect(document.body.textContent).not.toContain(en.publicHome.steps.signIn.text)
     })
   })
@@ -565,14 +584,12 @@ describe('PublicHomePage', () => {
 
       await screen.findByText('مرحبًا بك في أكاديمية النور')
       expect(pictures()).toEqual({ ...DEFAULT_PICTURES, heroStudent: HERO_URL, whyClassroom: WHY_URL })
-      // Each in its own place; only the opening's is fetched first.
-      const heroPicture = document.querySelector('.public-home__hero-figure img')
-      expect(heroPicture).toHaveAttribute('src', HERO_URL)
-      expect(heroPicture).toHaveAttribute('alt', '')
-      expect(heroPicture).toHaveAttribute('fetchpriority', 'high')
-      const panels = [...document.querySelectorAll('#about .public-home__panel img')]
-      expect(panels.map((image) => image.getAttribute('src'))).toEqual([HOME_IMAGES.aboutLearners, WHY_URL, HOME_IMAGES.promoTraining])
-      for (const image of panels) expect(image).toHaveAttribute('loading', 'lazy')
+      // Each behind its own slide; only the welcome's is fetched with the page, and all are decoration.
+      const slides = [...document.querySelectorAll('.public-home__hero-figure img')]
+      expect(slides.map((image) => image.getAttribute('src'))).toEqual([HERO_URL, HOME_IMAGES.aboutLearners, WHY_URL, HOME_IMAGES.promoTraining])
+      for (const image of slides) expect(image).toHaveAttribute('alt', '')
+      expect(slides.map((image) => image.getAttribute('loading'))).toEqual(['eager', 'lazy', 'lazy', 'lazy'])
+      expect(slides[0]).toHaveAttribute('fetchpriority', 'high')
     })
 
     it('shows the four defaults when the academy has none of its own', async () => {

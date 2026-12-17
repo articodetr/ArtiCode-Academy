@@ -34,7 +34,7 @@ export function HomePrograms({ programs, viewer }: { programs: HomeProgramsReadi
   const hrefOf = (courseId: string) => (canOpen ? coursePathFor(viewer, courseId) : null)
 
   return (
-    <section className="public-home__section" aria-labelledby="public-home-programs" data-testid="home-programs">
+    <section id="programs" className="public-home__section" aria-labelledby="public-home-programs" data-testid="home-programs">
       <div className="public-home__container">
         {/* When none of the cards takes a learner now, the line says so rather than invite to join them. */}
         <HomeSectionHead

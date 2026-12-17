@@ -55,7 +55,7 @@
   --course-side: 400px;
   --course-gap: 40px;
   /* The public header's height: the section bar stops under it and a section scrolls to just below the bar. */
-  --course-sticky-top: 68px;
+  --course-sticky-top: var(--pub-header, 117px);
   container-type: inline-size;
   width: 100%;
   color: var(--pub-text);
@@ -601,12 +601,6 @@
       position: sticky;
       top: calc(var(--course-sticky-top) + 16px);
     }
-  }
-}
-
-@media (max-width: 767px) {
-  .course-page {
-    --course-sticky-top: 62px;
   }
 }
 
