@@ -10,8 +10,8 @@
 // The page lays out full-width bands (`bleed`) under the header of every public page. Since TSK-100 it follows the
 // owner's Tawasul site: a slider of four pictures with the academy's figures, «لماذا …؟» in four numbered cards
 // (TSK-104), the programs, the diplomas, the classes, the news, the four steps, the certificate and the closing strip.
-// Since TSK-105 the opening stands its words beside two framed pictures on the page's white ground (HomeHero) — it is
-// still that slider, with the same four pictures.
+// Since TSK-108 the opening is one wide picture card with the words over its lower part (HomeHero; TSK-105 had stood
+// the words beside two upright frames) — it is still that slider, with the same four places for a picture.
 // The row of round signs that stood under the opening («إلى أين تريد؟») is gone (TSK-107, the manager's request): the
 // header's links lead to the parts of the page, and each part keeps its `id`.
 import { useEffect } from 'react'
