@@ -6,6 +6,7 @@
 // with study desks (the class); a Quran on a wooden rehal, cut out and set before the
 // page's own star lattice (the follow-up). Cropped wide again in TSK-099 from the originals.
 // All scenes: photorealistic, no people, readable text, logos or watermarks.
+// Since TSK-105 the opening shows each in an upright frame (homeImageSlots.ts): the middle of these wide scenes.
 // Existing filenames and slot keys remain compatible with saved academy settings.
 import aboutLearners from './images/about-learners.webp'
 import heroStudent from './images/hero-student.webp'

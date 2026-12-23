@@ -11,6 +11,8 @@
 // owner's Tawasul site: a slider of four pictures with the academy's figures, a row of round signs leading to the parts
 // of the page, «لماذا …؟» in four numbered cards (TSK-104), the programs, the diplomas, the classes, the news, the three
 // steps, the certificate and the closing strip.
+// Since TSK-105 the opening stands its words beside two framed pictures on the page's white ground (HomeHero) — it is
+// still that slider, with the same four pictures.
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router'

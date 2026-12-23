@@ -113,10 +113,11 @@ describe('EXIF orientation — a turned photo is measured as the browser shows i
   it('checks the limits and warns on the turned size', () => {
     // Stored 9000 × 100 is refused whichever way it shows; the refusal names the size the browser would show.
     expect(inspectPicture(jpegBytes({ width: 9000, height: 100, orientation: 6 }))).toEqual({ refusal: { reason: 'dimensions', width: 100, height: 9000 } })
-    const turned = inspectPicture(jpegBytes({ width: 900, height: 1600, orientation: 6, byteOrder: 'MM' }))
+    // Stored lying down, 1040 × 720: turned a quarter it stands in the opening's upright frame, 720 × 1040.
+    const turned = inspectPicture(jpegBytes({ width: 1040, height: 720, orientation: 6, byteOrder: 'MM' }))
     expect('info' in turned && pictureWarnings(HOME_IMAGE_SLOTS.heroStudent, turned.info)).toEqual([])
-    const upright = inspectPicture(jpegBytes({ width: 900, height: 1600, orientation: 1 }))
-    expect('info' in upright && pictureWarnings(HOME_IMAGE_SLOTS.heroStudent, upright.info)).toEqual(['small', 'cropped'])
+    const lying = inspectPicture(jpegBytes({ width: 1040, height: 720, orientation: 1 }))
+    expect('info' in lying && pictureWarnings(HOME_IMAGE_SLOTS.heroStudent, lying.info)).toEqual(['small', 'cropped'])
   })
 })
 
@@ -133,21 +134,22 @@ const info = (width: number, height: number, overrides: Partial<PictureInfo> = {
 
 describe('pictureWarnings — how the picture will look in its frame (never a refusal)', () => {
   it('says nothing for a picture of the frame’s size and shape, or larger in the same proportions', () => {
-    expect(pictureWarnings(HOME_IMAGE_SLOTS.heroStudent, info(1600, 900))).toEqual([])
-    expect(pictureWarnings(HOME_IMAGE_SLOTS.heroStudent, info(3840, 2160, { contentType: 'image/jpeg' }))).toEqual([])
-    expect(pictureWarnings(HOME_IMAGE_SLOTS.aboutLearners, info(1920, 1024, { contentType: 'image/webp' }))).toEqual([])
+    expect(pictureWarnings(HOME_IMAGE_SLOTS.heroStudent, info(720, 1040))).toEqual([])
+    expect(pictureWarnings(HOME_IMAGE_SLOTS.heroStudent, info(1440, 2080, { contentType: 'image/jpeg' }))).toEqual([])
+    // A common 3 : 4 portrait is 8% wider than the frame: inside the tolerance.
+    expect(pictureWarnings(HOME_IMAGE_SLOTS.aboutLearners, info(1080, 1440, { contentType: 'image/webp' }))).toEqual([])
   })
 
   it('warns about a picture smaller than the frame', () => {
-    expect(pictureWarnings(HOME_IMAGE_SLOTS.promoTraining, info(600, 320))).toEqual(['small'])
-    expect(pictureWarnings(HOME_IMAGE_SLOTS.whyClassroom, info(1200, 630))).toEqual(['small'])
+    expect(pictureWarnings(HOME_IMAGE_SLOTS.promoTraining, info(360, 520))).toEqual(['small'])
+    expect(pictureWarnings(HOME_IMAGE_SLOTS.whyClassroom, info(700, 1010))).toEqual(['small'])
   })
 
-  it('warns about another shape, whose edges the frame cuts off: an upright portrait in the wide opening too', () => {
-    // 1920 × 1280 is a fifth narrower than 1200 × 640.
+  it('warns about another shape, whose edges the frame cuts off: a wide photo in the upright frame of the opening, a square one too', () => {
+    // 1920 × 1280 is more than twice as wide as the frame: only its middle would show.
     expect(pictureWarnings(HOME_IMAGE_SLOTS.aboutLearners, info(1920, 1280, { contentType: 'image/jpeg' }))).toEqual(['cropped'])
-    expect(pictureWarnings(HOME_IMAGE_SLOTS.heroStudent, info(1800, 2400))).toEqual(['cropped'])
-    expect(pictureWarnings(HOME_IMAGE_SLOTS.heroStudent, info(760, 981))).toEqual(['small', 'cropped'])
+    expect(pictureWarnings(HOME_IMAGE_SLOTS.heroStudent, info(2400, 2400))).toEqual(['cropped'])
+    expect(pictureWarnings(HOME_IMAGE_SLOTS.heroStudent, info(1600, 900))).toEqual(['small', 'cropped'])
   })
 
   it('draws the shape line at 15% wider or narrower than the frame', () => {

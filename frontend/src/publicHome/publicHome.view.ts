@@ -100,3 +100,13 @@ export function homeStatsOf(cards: readonly PublicCourseCard[], more: boolean): 
 export function formatHomeStat(value: number, partial: boolean): string {
   return `${new Intl.NumberFormat('en-US').format(value)}${partial ? '+' : ''}`
 }
+
+/**
+ * A title around the words it stresses (TSK-105): what stands before them, the words, what stands after. The words are
+ * part of the title itself (the last place they stand in), so the heading stays one sentence; a title that does not
+ * hold them is left whole.
+ */
+export function accentParts(title: string, accent: string): [before: string, stressed: string, after: string] {
+  const at = accent ? title.lastIndexOf(accent) : -1
+  return at < 0 ? [title, '', ''] : [title.slice(0, at), accent, title.slice(at + accent.length)]
+}

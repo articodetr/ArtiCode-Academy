@@ -618,8 +618,8 @@ describe('PublicHomePage', () => {
       // The programs are already shown; the pictures still wait for API-205, each in its frame.
       await programs().findByText('أساسيات بايثون')
       expect(pictures()).toEqual(Object.fromEntries(HOME_IMAGE_KEYS.map((key) => [key, HOME_IMAGE_PLACEHOLDER])))
-      expect(document.querySelector('.public-home__hero-figure img')).toHaveAttribute('width', '1600')
-      expect(document.querySelector('.public-home__hero-figure img')).toHaveAttribute('height', '900')
+      expect(document.querySelector('.public-home__hero-figure img')).toHaveAttribute('width', '720')
+      expect(document.querySelector('.public-home__hero-figure img')).toHaveAttribute('height', '1040')
 
       answer(jsonResponse(200, makePublicAcademy({ name: NAME, catalogPublic: true, homepageImages: OWN_PICTURES })))
       await screen.findByText('مرحبًا بك في أكاديمية النور')

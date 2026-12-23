@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '../api/client'
 import { makePublicCard } from '../test/publicCatalog'
-import { catalogOpenOf, formatHomeStat, homeProgramsOf, homeProgramsPath, homeProgramsStateOf, homeStatsOf } from './publicHome.view'
+import { accentParts, catalogOpenOf, formatHomeStat, homeProgramsOf, homeProgramsPath, homeProgramsStateOf, homeStatsOf } from './publicHome.view'
 
 const closed = new ApiError(404, 'closed', { statusCode: 404, code: 'catalog_not_public' })
 const notFound = new ApiError(404, 'gone', { statusCode: 404, code: 'course_not_found' })
@@ -85,5 +85,15 @@ describe('publicHome.view', () => {
   it('writes a figure in Latin digits, with «+» for a lower bound', () => {
     expect(formatHomeStat(1250, false)).toBe('1,250')
     expect(formatHomeStat(48, true)).toBe('48+')
+  })
+
+  // TEST-415 (TSK-105): the words of a title the opening draws in the identity's colour.
+  it('cuts a title round its stressed words, and leaves it whole when they are not in it', () => {
+    expect(accentParts('طوّر مستقبلك عبر التعلّم الاحترافي', 'التعلّم الاحترافي')).toEqual(['طوّر مستقبلك عبر ', 'التعلّم الاحترافي', ''])
+    expect(accentParts('Lessons in several media, in order', 'several media')).toEqual(['Lessons in ', 'several media', ', in order'])
+    // The last place they stand in, and the three parts always make the title again.
+    expect(accentParts('من البيت إلى البيت', 'البيت')).toEqual(['من البيت إلى ', 'البيت', ''])
+    expect(accentParts('متابعة من البيت', 'من المدرسة')).toEqual(['متابعة من البيت', '', ''])
+    expect(accentParts('متابعة من البيت', '')).toEqual(['متابعة من البيت', '', ''])
   })
 })
