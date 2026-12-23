@@ -1,5 +1,6 @@
-// TSK-106: «كيف تبدأ الدراسة؟» as four pins standing on one line. What jsdom cannot show — the pins on their line, their
-// tones, two beside each other on a phone and the motion — is in publicHome.css.test.ts and was checked in a real browser.
+// TSK-109: «كيف تبدأ الدراسة؟» as a staircase that climbs to an arrow. What jsdom cannot show — the steps one rise above
+// each other, their tones, the list under the drawing and the motion — is in publicHome.css.test.ts and was checked in a
+// real browser.
 import { act, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ar } from '../i18n/ar'
@@ -11,7 +12,7 @@ const ORDER = ['choose', 'signIn', 'enroll', 'learn'] as const
 
 type Notify = (entries: { isIntersecting: boolean }[]) => void
 
-/** An observer the test fires by hand: jsdom has none, and the pins then simply stand there. */
+/** An observer the test fires by hand: jsdom has none, and the staircase then simply stands there. */
 function fakeObserver() {
   let notify: Notify = () => {}
   const observe = vi.fn()
@@ -27,12 +28,13 @@ function fakeObserver() {
   return { observe, disconnect, scroll: (isIntersecting: boolean) => act(() => notify([{ isIntersecting }])) }
 }
 
+const stairs = () => screen.getByTestId('home-stairs')
 const list = () => screen.getByTestId('home-steps')
 
 describe('HomeSteps', () => {
   afterEach(() => vi.unstubAllGlobals())
 
-  it('lays the way to the first lesson in four steps, each a pin with its name and one line under it', () => {
+  it('lays the way to the first lesson in four steps, each with its name and one line', () => {
     renderWithProviders(<HomeSteps />)
 
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(steps.title)
@@ -41,27 +43,41 @@ describe('HomeSteps', () => {
     const items = within(list()).getAllByRole('listitem')
     expect(items.map((item) => within(item).getByRole('heading', { level: 3 }).textContent)).toEqual(ORDER.map((key) => steps[key].title))
     expect(items.map((item) => item.querySelector('p')?.textContent)).toEqual(ORDER.map((key) => steps[key].text))
-    for (const item of items) {
-      // The name of a step stands on the white face of its pin; the pin itself is a drawing.
-      const pin = item.querySelector('.public-home__pin')!
-      expect(pin.querySelector('.public-home__pin-face h3')).not.toBeNull()
-      expect(pin.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
-      expect(pin.querySelector('svg')).toHaveAttribute('viewBox', '0 0 200 292')
-      expect(pin.querySelector('.public-home__pin-icon')).toHaveAttribute('aria-hidden', 'true')
-    }
   })
 
-  it('numbers the steps under the line for the eye only: the list counts them for a screen reader', () => {
+  it('draws the staircase for the eye only: three folded steps with a climber on each, then the arrow', () => {
     renderWithProviders(<HomeSteps />)
 
-    const labels = within(list())
+    const art = stairs().querySelector('.public-home__stair-art')!
+    // The drawing says nothing a screen reader needs: the list under it carries the steps.
+    expect(art).toHaveAttribute('aria-hidden', 'true')
+    expect(within(art as HTMLElement).queryByRole('heading')).toBeNull()
+    expect(art.nextElementSibling).toBe(list())
+
+    const drawn = [...art.querySelectorAll('.public-home__stair')]
+    expect(drawn).toHaveLength(4)
+    for (const step of drawn) expect(step.querySelector('.public-home__stair-face svg')).not.toBeNull()
+    // A step folds down towards the next one; the last one is the arrow, with a head and no fold.
+    expect(drawn.map((step) => step.querySelector('.public-home__stair-fold') !== null)).toEqual([true, true, true, false])
+    expect(drawn.map((step) => step.querySelector('.public-home__stair-head') !== null)).toEqual([false, false, false, true])
+    expect(drawn.map((step) => step.classList.contains('public-home__stair--goal'))).toEqual([false, false, false, true])
+    // One looks ahead, one runs, one has planted a flag; nobody stands on the point of the arrow.
+    expect(drawn.map((step) => step.querySelector('.public-home__climber')?.getAttribute('data-pose') ?? null)).toEqual(['point', 'run', 'flag', null])
+    for (const climber of art.querySelectorAll('.public-home__climber')) expect(climber).toHaveAttribute('viewBox', '0 0 48 56')
+  })
+
+  it('numbers the steps for the eye only: the list counts them for a screen reader', () => {
+    renderWithProviders(<HomeSteps />)
+
+    const numbers = within(list())
       .getAllByRole('listitem')
-      .map((item) => item.querySelector('.public-home__step-label')!)
-    expect(labels.map((label) => label.textContent)).toEqual(['01', '02', '03', '04'].map((number) => `${steps.label} ${number}`))
-    for (const label of labels) {
-      expect(label).toHaveAttribute('aria-hidden', 'true')
+      .map((item) => item.querySelector('.public-home__step-number')!)
+    expect(numbers.map((number) => number.textContent)).toEqual(['01', '02', '03', '04'])
+    for (const number of numbers) {
+      expect(number).toHaveAttribute('aria-hidden', 'true')
       // The digits keep their order in the Arabic line.
-      expect(label.querySelector('bdi')).toHaveAttribute('dir', 'ltr')
+      expect(number.tagName).toBe('BDI')
+      expect(number).toHaveAttribute('dir', 'ltr')
     }
   })
 
@@ -82,25 +98,25 @@ describe('HomeSteps', () => {
     expect(items[3]!.querySelector('p')).toHaveTextContent(steps.learn.text)
   })
 
-  it('shows the pins at once where nothing can tell that the section came into view', () => {
+  it('shows the staircase at once where nothing can tell that the section came into view', () => {
     renderWithProviders(<HomeSteps />)
-    expect(list()).toHaveClass('public-home__steps--shown')
+    expect(stairs()).toHaveClass('public-home__stairs--shown')
   })
 
-  it('raises the pins once, when the section is scrolled to', () => {
+  it('raises the steps once, when the section is scrolled to', () => {
     const observer = fakeObserver()
     renderWithProviders(<HomeSteps />)
 
     expect(observer.observe).toHaveBeenCalledTimes(1)
-    expect(observer.observe).toHaveBeenCalledWith(list())
-    expect(list()).not.toHaveClass('public-home__steps--shown')
+    expect(observer.observe).toHaveBeenCalledWith(stairs())
+    expect(stairs()).not.toHaveClass('public-home__stairs--shown')
 
-    // Still below the screen: the pins keep waiting.
+    // Still below the screen: the steps keep waiting.
     observer.scroll(false)
-    expect(list()).not.toHaveClass('public-home__steps--shown')
+    expect(stairs()).not.toHaveClass('public-home__stairs--shown')
 
     observer.scroll(true)
-    expect(list()).toHaveClass('public-home__steps--shown')
+    expect(stairs()).toHaveClass('public-home__stairs--shown')
     expect(observer.disconnect).toHaveBeenCalled()
     // Shown for good: scrolling away and back does not play it again.
     expect(observer.observe).toHaveBeenCalledTimes(1)

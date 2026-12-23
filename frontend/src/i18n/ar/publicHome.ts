@@ -84,8 +84,6 @@ export const publicHome = {
   steps: {
     title: 'كيف تبدأ الدراسة؟',
     subtitle: 'أربع خطوات من اختيار البرنامج إلى متابعة دروسك.',
-    // «الخطوة 01» under the line of the pins (TSK-106): the page adds the number.
-    label: 'الخطوة',
     choose: {
       title: 'اختر برنامجك',
       text: 'تصفّح البرامج واقرأ نبذة كل برنامج ومحتواه ورسومه.',
