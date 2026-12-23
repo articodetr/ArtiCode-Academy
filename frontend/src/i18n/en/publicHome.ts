@@ -86,18 +86,23 @@ export const publicHome: typeof arPublicHome = {
   },
   steps: {
     title: 'How do you start?',
-    subtitle: 'Three steps from choosing a program to following your lessons.',
+    subtitle: 'Four steps from choosing a program to following your lessons.',
+    label: 'Step',
     choose: {
-      title: 'Choose your program',
+      title: 'Choose a program',
       text: 'Browse the programs and read each one’s overview, content and fees.',
     },
     signIn: {
-      title: 'Sign in with your account',
+      title: 'Sign in',
       text: 'Sign in with your account to enroll in a program and start learning.',
     },
+    enroll: {
+      title: 'Join a class',
+      text: 'At once for a free program; after payment and the academy’s approval for a paid one.',
+    },
     learn: {
-      title: 'Enroll and start learning',
-      text: 'Enroll in a class — at once for a free program, after payment and the academy’s approval for a paid one — then follow your lessons in My courses.',
+      title: 'Follow your lessons',
+      text: 'Your lessons stand in order in My courses, and you carry on from your last one.',
     },
   },
   stats: {
