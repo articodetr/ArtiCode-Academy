@@ -43,17 +43,6 @@ export const publicHome = {
       play: 'تشغيل التبديل التلقائي',
     },
   },
-  // The round signs under the opening, one for each part of the page.
-  shortcuts: {
-    label: 'أقسام الصفحة',
-    title: 'إلى أين تريد؟',
-    programs: 'البرامج',
-    classes: 'الفصول',
-    news: 'الأخبار',
-    start: 'كيف تبدأ',
-    about: 'من نحن',
-    certificate: 'الشهادات',
-  },
   programs: {
     title: 'استكشف برامجنا التعليمية',
     subtitle: 'من برامج الأكاديمية المنشورة: محتواها ومدتها ورسومها.',
