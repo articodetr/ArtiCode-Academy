@@ -99,7 +99,7 @@ describe('HomepageImagesManager — Settings → «صور الصفحة الرئ�
     expect(within(hero).getByText(/^آخر تغيير: /)).toBeInTheDocument()
     expect(pictureOf('heroStudent')).toBe('/api/academy/media/0123456789abcdef0123456789abcdef.png')
     expect(buttonIn(hero, T.actions.reset)).toBeEnabled()
-    expect(within(hero).getByText(fill(T.recommended.photo, { size: dims(720, 1040) }))).toBeInTheDocument()
+    expect(within(hero).getByText(fill(T.recommended.photo, { size: dims(1600, 900) }))).toBeInTheDocument()
 
     // The others show their built-in picture, «افتراضية», and nothing to restore.
     for (const key of ['aboutLearners', 'promoTraining', 'whyClassroom'] as const) {
@@ -143,7 +143,7 @@ describe('HomepageImagesManager — Settings → «صور الصفحة الرئ�
     expect(within(hero).getByText(T.pending.hint)).toBeInTheDocument()
     // Warnings never block: smaller than recommended, and another shape than the frame's.
     expect(within(hero).getByText(T.warnings.title)).toBeInTheDocument()
-    expect(within(hero).getByText(fill(T.warnings.small, { size: dims(720, 1040) }))).toBeInTheDocument()
+    expect(within(hero).getByText(fill(T.warnings.small, { size: dims(1600, 900) }))).toBeInTheDocument()
     expect(within(hero).getByText(T.warnings.cropped)).toBeInTheDocument()
     expect(writesOf(calls)).toEqual([])
     // Nothing to restore while a choice is pending (the place is on its default anyway).
@@ -172,7 +172,7 @@ describe('HomepageImagesManager — Settings → «صور الصفحة الرئ�
     renderManager()
     await screen.findByTestId('homepage-image-aboutLearners')
 
-    const bytes = jpegBytes({ width: 1080, height: 1560 })
+    const bytes = jpegBytes({ width: 1920, height: 1024 })
     choose('aboutLearners', pictureFile(bytes, 'class.jpg', 'image/jpeg'))
     await chosen('aboutLearners')
     expect(pictureOf('aboutLearners')).toBe(dataUrlOf(bytes, 'image/jpeg'))
@@ -322,12 +322,12 @@ describe('HomepageImagesManager — Settings → «صور الصفحة الرئ�
     renderManager()
     await screen.findByTestId('homepage-image-heroStudent')
 
-    // Stored 1040 × 720 with EXIF orientation 6 (big-endian): the browser shows it turned, 720 × 1040 — the upright frame of the opening.
-    const bytes = jpegBytes({ width: 1040, height: 720, orientation: 6, byteOrder: 'MM' })
+    // Stored 900 × 1600 with EXIF orientation 6 (big-endian): the browser shows it turned, 1600 × 900 — the hero's shape.
+    const bytes = jpegBytes({ width: 900, height: 1600, orientation: 6, byteOrder: 'MM' })
     choose('heroStudent', pictureFile(bytes, 'hero.jpg', 'image/jpeg'))
     await chosen('heroStudent')
     const hero = card('heroStudent')
-    expect(within(hero).getByText(fill(T.pending.details, { type: 'JPEG', size: dims(720, 1040), bytes: '1 كيلوبايت' }))).toBeInTheDocument()
+    expect(within(hero).getByText(fill(T.pending.details, { type: 'JPEG', size: dims(1600, 900), bytes: '1 كيلوبايت' }))).toBeInTheDocument()
     // Turned it has the frame's size and shape: nothing to warn about.
     expect(hero.querySelector('.homepage-images__warnings')).toBeNull()
 

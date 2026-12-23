@@ -10,20 +10,15 @@ export const publicHome: typeof arPublicHome = {
     welcomeNamed: 'Welcome to {{name}}',
     welcome: 'Welcome',
     title: 'Transform your future through professional learning',
-    titleAccent: 'professional learning',
     subtitle: 'Structured programs in units and lessons that you follow step by step, with your progress in My courses.',
     browse: 'Browse programs',
     signIn: 'Sign in',
     mySchool: 'My courses',
     dashboard: 'Dashboard',
-    notes: {
-      teachers: 'Teachers who follow you',
-      certificate: 'Verifiable certificates',
-    },
     slides: {
-      content: { eyebrow: 'What you study', title: 'Ordered lessons in several media', accent: 'several media', text: 'Units and lessons in a clear order: video, audio, text and files, with your progress saved in My courses.' },
-      class: { eyebrow: 'Learning with a teacher', title: 'A class and teachers who follow you', accent: 'follow you', text: 'Sessions with your class, assignments your teachers grade with feedback, and exams whose results you find in your account.' },
-      followUp: { eyebrow: 'For guardians', title: 'Follow-up from home', accent: 'from home', text: 'Notifications of lessons, work and results, and an account for guardians to follow their children’s lessons and results.' },
+      content: { eyebrow: 'What you study', title: 'Ordered lessons in several media', text: 'Units and lessons in a clear order: video, audio, text and files, with your progress saved in My courses.' },
+      class: { eyebrow: 'Learning with a teacher', title: 'A class and teachers who follow you', text: 'Sessions with your class, assignments your teachers grade with feedback, and exams whose results you find in your account.' },
+      followUp: { eyebrow: 'For guardians', title: 'Follow-up from home', text: 'Notifications of lessons, work and results, and an account for guardians to follow their children’s lessons and results.' },
     },
     slider: {
       label: 'Opening of the page',

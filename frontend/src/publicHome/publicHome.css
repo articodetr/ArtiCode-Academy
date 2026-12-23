@@ -1,7 +1,7 @@
 /* The academy's public home page (/home), inside PublicShell: full-width bands whose content sits in the shell's centred
-   column. The colours and the typeface are the shell's tokens (publicCatalog.css). Its opening (TSK-105) stands on the
-   page's white ground: the words at the reading start, two upright framed pictures at the reading end — still the slider
-   of TSK-100 — and «لماذا …؟» follows it at once (TSK-107 took away the row of round signs that stood between them).
+   column. The colours and the typeface are the shell's tokens (publicCatalog.css). Its opening (TSK-108) is ONE wide
+   rounded card that a picture fills, the words in white over its lower part — under the picture, on the page's ground,
+   below 992 px — still the slider of TSK-100 — and «لماذا …؟» follows it at once (TSK-107 took away the row of round signs that stood between them).
    One shape of TSK-099 stays: the eight-point star lattice (the frame of the certificate). HomeNotice (the last part of
    «Programs») is also used by /explore and /explore/diplomas, outside `.public-home`. */
 .public-home {
@@ -110,46 +110,122 @@
   outline-offset: 3px;
 }
 
-/* ---------- The opening: words beside two framed pictures (TSK-105) ---------- */
+/* ---------- The opening: one wide picture card, the words over its lower part (TSK-108) ---------- */
 
-/* On the page's own ground: the words at the reading start, the pictures at the reading end. `--hero-turn` mirrors the
-   marks that are drawn for one direction. */
+/* `--hero-*` are the colours of the words: white over the picture's shade, and the page's own ink below 992 px, where
+   the words stand under the picture. */
 .public-home__hero {
-  --hero-turn: 1;
+  --hero-ink: var(--brand-white);
+  --hero-soft: color-mix(in srgb, var(--brand-white) 90%, transparent);
+  --hero-sign: var(--brand-white);
+  --hero-sign-ink: var(--brand-black);
+  --hero-hover: var(--brand-white);
   position: relative;
-  padding: 44px 0 44px;
+  padding: 20px 0 44px;
   overflow: clip;
   background: var(--pub-page);
 }
 
-[dir='rtl'] .public-home__hero {
-  --hero-turn: -1;
-}
-
+/* The card is wider than the page's column — and in a low window narrower than it, so that the card, held down to the
+   height that is left, never grows flatter than 2.4 : 1: a flatter one would cut the picture's name or its faces. */
 .public-home__hero-inner {
-  display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
-  align-items: center;
-  gap: 40px 56px;
+  max-width: 1440px;
+  max-width: min(1440px, calc(max(440px, 100svh - var(--pub-header) - 100px) * 2.4 + 2 * var(--pub-gutter)));
 }
 
-.public-home__hero-words {
+/* 16 : 9 where the window is tall enough, and never taller than what is left under the header once the line of figures
+   and controls has its place too: then the picture loses its lower edge and a little of its upper one, never its sides. */
+.public-home__hero-card {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  min-width: 0;
+  justify-content: flex-end;
+  /* Stated, so a height that is held back never narrows the card through its shape. */
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 440px;
+  max-height: calc(100vh - var(--pub-header) - 100px);
+  max-height: calc(100svh - var(--pub-header) - 100px);
+  overflow: hidden;
+  border-radius: var(--home-radius);
 }
 
-/* The words of all the slides lie in one cell, so the opening keeps the height of the longest; a shorter one stands on the
-   buttons. */
+/* The ground shows until a picture arrives: dark, so the white words are read in every state. */
+.public-home__hero-pictures {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--brand-charcoal);
+}
+
+/* The pictures lie on one another. The one that leaves stays whole under the one that comes in, so the ground never
+   shows through between two pictures. */
+.public-home__hero-figure {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0s 0.8s;
+}
+
+.public-home__hero-figure[hidden] {
+  display: none;
+}
+
+.public-home__hero-figure--shown {
+  z-index: 1;
+  opacity: 1;
+  transition: opacity 0.8s ease-out;
+}
+
+/* A picture fills the card without being stretched. Cut, it keeps its upper part: the built-in one carries the name
+   there. */
+.public-home__hero-figure img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+}
+
+.public-home__hero-figure--shown img {
+  animation: public-home-settle 1.8s cubic-bezier(0.22, 0.7, 0.2, 1) both;
+}
+
+@keyframes public-home-settle {
+  from {
+    transform: scale(1.04);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* The words lie on a shade that deepens downwards, so they are read over any picture. */
+.public-home__hero-words {
+  display: grid;
+  gap: clamp(14px, 2.8vh, 22px);
+  padding: clamp(56px, 11vh, 88px) 40px clamp(26px, 5vh, 40px);
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--brand-black) 90%, transparent) 0%,
+    color-mix(in srgb, var(--brand-black) 70%, transparent) 52%,
+    color-mix(in srgb, var(--brand-black) 30%, transparent) 82%,
+    transparent 100%
+  );
+  color: var(--hero-ink);
+}
+
+/* The words of all the slides lie in one cell, so the opening keeps the height of the longest. */
 .public-home__slides {
   display: grid;
-  width: 100%;
+  min-width: 0;
 }
 
 .public-home__slide {
   grid-area: 1 / 1;
   align-self: end;
+  max-width: 720px;
   visibility: hidden;
   opacity: 0;
   transform: translateY(14px);
@@ -168,104 +244,73 @@
     transform 0.5s cubic-bezier(0.22, 0.7, 0.2, 1) 0.15s;
 }
 
-/* The line over a title, in a soft pill; a small burst stands at its far corner. */
+.public-home__hero-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* The line over a title, in a pill of frosted glass. */
 .public-home__hero-eyebrow {
-  position: relative;
   display: inline-flex;
   align-items: center;
   max-width: 100%;
-  min-height: 40px;
-  padding: 4px 20px;
+  min-height: 36px;
+  padding: 3px 16px;
   box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--brand-white) 40%, transparent);
   border-radius: 999px;
-  background: var(--pub-primary-soft);
-  color: var(--pub-primary-strong);
-  font-size: 16px;
+  background: color-mix(in srgb, var(--brand-white) 16%, transparent);
+  color: var(--hero-ink);
+  font-size: 15px;
   font-weight: 600;
   line-height: 1.6;
-}
-
-.public-home__hero-eyebrow::after,
-.public-home__hero-spark {
-  background: var(--pub-primary);
-  -webkit-mask: url('./images/spark.svg') center / contain no-repeat;
-  mask: url('./images/spark.svg') center / contain no-repeat;
-}
-
-.public-home__hero-eyebrow::after {
-  position: absolute;
-  top: -24px;
-  inset-inline-end: -30px;
-  width: 32px;
-  height: 32px;
-  transform: scaleX(var(--hero-turn));
-  content: '';
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 
 /* While the academy's name loads the pill is the skeleton itself. */
-.public-home__hero-eyebrow[aria-busy='true'] {
+.public-home .public-home__hero-eyebrow[aria-busy='true'] {
   padding: 0;
+  border: 0;
   background: none;
-}
-
-.public-home__hero-eyebrow[aria-busy='true']::after {
-  content: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .public-home__welcome-skeleton.ant-skeleton-element .ant-skeleton-input {
   width: 220px;
-  height: 40px;
+  height: 36px;
   border-radius: 999px;
+  background: color-mix(in srgb, var(--hero-ink) 22%, transparent);
 }
 
 .public-home .public-home__hero-title {
-  margin: 18px 0 0;
-  color: var(--pub-ink);
-  font-size: clamp(32px, 4vw, 54px);
+  margin: 0;
+  color: var(--hero-ink);
+  font-size: clamp(28px, min(3.3vw, 5vh), 48px);
   font-weight: 700;
-  line-height: 1.16;
+  line-height: 1.18;
   letter-spacing: -0.02em;
+  text-shadow: 0 2px 22px color-mix(in srgb, var(--brand-black) 45%, transparent);
   text-wrap: balance;
 }
 
 /* Cairo draws smaller and taller than Poppins; Arabic letters are joined, so they are never spaced. */
 [dir='rtl'] .public-home .public-home__hero-title {
-  font-size: clamp(34px, 4.5vw, 60px);
+  font-size: clamp(28px, min(3.4vw, 5.2vh), 50px);
   font-weight: 800;
   line-height: 1.42;
   letter-spacing: 0;
 }
 
-/* The words a title stresses: the identity's red (5.9:1 on white), a drawn line under them. */
-.public-home__hero-accent {
-  position: relative;
-  display: inline-block;
-  color: var(--pub-primary);
-}
-
-.public-home__hero-accent svg {
-  position: absolute;
-  inset-inline: 0;
-  bottom: -0.14em;
-  width: 100%;
-  height: 0.24em;
-  overflow: visible;
-  transform: scaleX(var(--hero-turn));
-}
-
-.public-home__hero-accent path {
-  fill: none;
-  stroke: var(--brand-black);
-  stroke-width: 4px;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-}
-
 .public-home__hero-subtitle {
-  max-width: 56ch;
-  margin: 20px 0 0;
-  color: var(--pub-detail);
-  font-size: 17px;
+  max-width: 52ch;
+  margin: 14px 0 0;
+  color: var(--hero-soft);
+  font-size: 16px;
   line-height: 1.85;
   text-wrap: pretty;
 }
@@ -275,18 +320,17 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 14px 24px;
+  gap: 12px 18px;
   min-height: 52px;
-  margin-top: 30px;
 }
 
 .public-home .public-home__hero-actions .ant-btn-primary {
   height: 52px;
-  padding-inline: 30px;
-  box-shadow: 0 12px 26px color-mix(in srgb, var(--pub-primary) 30%, transparent);
+  padding-inline: 26px;
+  box-shadow: 0 12px 26px color-mix(in srgb, var(--pub-primary) 34%, transparent);
 }
 
-/* The second action, a link or a button: a round black sign, then its words. */
+/* The second action, a link or a button: a round sign, then its words. */
 .public-home__hero-second,
 .public-home .public-home__hero-second.ant-btn {
   display: inline-flex;
@@ -298,7 +342,7 @@
   border-radius: 999px;
   background: none;
   box-shadow: none;
-  color: var(--pub-ink);
+  color: var(--hero-ink);
   font-size: 16px;
   font-weight: 700;
   text-decoration: none;
@@ -311,52 +355,117 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  background: var(--brand-black);
-  color: var(--brand-white);
+  background: var(--hero-sign);
+  color: var(--hero-sign-ink);
   font-size: 19px;
-  transition: background-color 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
 }
 
 .public-home__hero-second:hover,
 .public-home .public-home__hero-second.ant-btn:not(:disabled):hover,
 .public-home .public-home__hero-second.ant-btn:not(:disabled):active {
   background: none;
-  color: var(--pub-primary-strong);
+  color: var(--hero-hover);
 }
 
 .public-home__hero-second:hover .public-home__hero-second-sign,
 .public-home__hero-second.ant-btn:hover .ant-btn-icon {
   background: var(--pub-primary);
+  color: var(--brand-white);
 }
 
 .public-home__hero .ant-btn:focus-visible,
-.public-home__hero-second:focus-visible,
-.public-home__slider button:focus-visible {
-  outline: 3px solid var(--pub-ink);
+.public-home__hero-second:focus-visible {
+  outline: 3px solid var(--hero-ink);
   outline-offset: 3px;
 }
 
-/* The academy's figures in a row: each number over its word, a fine line between two of them. */
+/* From 992 px the words share the columns and the rows of one grid: the pill and the title at the reading start, down
+   both rows; the line of text at the reading end, and the actions right under it. Without subgrid they stay one under
+   another at the reading start. */
+@supports (grid-template-rows: subgrid) {
+  @media (min-width: 992px) {
+    .public-home__hero-words {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      grid-template-rows: 1fr auto;
+      column-gap: 48px;
+    }
+
+    .public-home__slides {
+      grid-area: 1 / 1 / 3 / 3;
+      grid-template-columns: subgrid;
+      grid-template-rows: subgrid;
+    }
+
+    .public-home__slide {
+      display: grid;
+      grid-area: 1 / 1 / 3 / 3;
+      grid-template-columns: subgrid;
+      grid-template-rows: subgrid;
+      max-width: none;
+    }
+
+    .public-home__hero-head {
+      grid-area: 1 / 1 / 3 / 2;
+      align-self: end;
+    }
+
+    .public-home__hero-subtitle {
+      grid-area: 1 / 2;
+      align-self: end;
+      margin: 0;
+    }
+
+    .public-home__hero-actions {
+      grid-area: 2 / 2;
+    }
+  }
+
+  /* A narrower card: two even columns, so the two actions still stand on one line. */
+  @media (min-width: 992px) and (max-width: 1199px) {
+    .public-home__hero-words {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: 32px;
+      padding-inline: 32px;
+    }
+  }
+}
+
+/* Under the card: the academy's figures at the reading start, moving through the slides at the reading end. */
+.public-home__hero-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 32px;
+  min-height: 44px;
+  margin-top: 16px;
+  padding-inline: 8px;
+}
+
 .public-home__figures {
   max-width: 100%;
-  margin-top: 34px;
 }
 
 .public-home__figures dl {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px 0;
+  gap: 8px 0;
   margin: 0;
 }
 
+/* Each number before its word, a fine line between two figures. */
 .public-home__figures dl > div {
   display: flex;
-  flex-direction: column-reverse;
-  gap: 2px;
-  padding-inline: 26px;
+  flex-direction: row-reverse;
+  align-items: baseline;
+  gap: 8px;
+  padding-inline: 22px;
   border-inline-start: 1px solid var(--pub-line);
 }
 
@@ -375,201 +484,18 @@
 .public-home__figures dd {
   margin: 0;
   color: var(--pub-ink);
-  font-size: 30px;
+  font-size: 24px;
   font-weight: 800;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
 
-/* The pictures: the stage of the two frames, and the controls under it. */
-.public-home__hero-art {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  min-width: 0;
-}
-
-/* Every place on the stage is a share of its own size, so the drawing is the same at any width. */
-.public-home__hero-stage {
-  position: relative;
-  width: min(100%, 520px);
-  aspect-ratio: 52 / 46;
-}
-
-/* An upright frame with round ends. Its fine line is slipped towards the reading end and down. */
-.public-home__hero-frame {
-  position: absolute;
-  border-radius: 999px;
-}
-
-.public-home__hero-frame::before {
-  position: absolute;
-  inset-block: 5% -5%;
-  inset-inline: 7% -7%;
-  border: 2px solid var(--brand-black);
-  border-radius: inherit;
-  content: '';
-}
-
-.public-home__hero-frame--main {
-  top: 2%;
-  inset-inline-start: 9%;
-  width: 53%;
-  height: 87%;
-}
-
-.public-home__hero-frame--next {
-  bottom: 4%;
-  inset-inline-end: 3%;
-  width: 27%;
-  height: 43%;
-}
-
-/* The ground of a frame shows until its picture arrives. */
-.public-home__hero-clip {
-  position: relative;
-  isolation: isolate;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  border-radius: inherit;
-  background: var(--pub-primary);
-}
-
-.public-home__hero-frame--next .public-home__hero-clip {
-  background: var(--pub-primary-soft);
-}
-
-/* The pictures of a frame lie on one another. The one that leaves stays whole under the one that comes in, so the
-   ground never shows through between two pictures. */
-.public-home__hero-figure,
-.public-home__hero-peek {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transition: opacity 0s 0.8s;
-}
-
-.public-home__hero-figure[hidden] {
-  display: none;
-}
-
-.public-home__hero-figure--shown,
-.public-home__hero-peek--shown {
-  z-index: 1;
-  opacity: 1;
-  transition: opacity 0.8s ease-out;
-}
-
-/* A wide picture shows its middle, a little above the centre: where a face usually is. */
-.public-home__hero-figure img,
-.public-home__hero-peek img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 32%;
-}
-
-.public-home__hero-figure--shown img {
-  animation: public-home-settle 1.8s cubic-bezier(0.22, 0.7, 0.2, 1) both;
-}
-
-@keyframes public-home-settle {
-  from {
-    transform: scale(1.05);
-  }
-  to {
-    transform: none;
-  }
-}
-
-/* The two notes that float over the frames: the first at the far upper side of the large one, the second at its near
-   lower side. */
-.public-home__hero-notes {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.public-home__hero-notes li {
-  position: absolute;
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  padding: 10px 18px;
-  border: 1px solid var(--pub-line);
-  border-radius: 999px;
-  background: var(--brand-white);
-  box-shadow: var(--pub-shadow-hover);
-  color: var(--pub-ink);
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.5;
-  white-space: nowrap;
-}
-
-.public-home__hero-notes .anticon {
-  color: var(--pub-primary);
-  font-size: 19px;
-}
-
-.public-home__hero-notes li:first-child {
-  top: 9%;
-  inset-inline-start: 45%;
-}
-
-.public-home__hero-notes li:last-child {
-  bottom: 15%;
-  inset-inline-start: 0;
-}
-
-.public-home__hero-dot {
-  position: absolute;
-  border-radius: 50%;
-}
-
-.public-home__hero-dot--red {
-  top: 30%;
-  inset-inline-end: 19%;
-  width: 26px;
-  height: 26px;
-  background: var(--pub-primary);
-}
-
-.public-home__hero-dot--black {
-  bottom: 1%;
-  inset-inline-end: 35%;
-  width: 20px;
-  height: 20px;
-  background: var(--brand-black);
-}
-
-.public-home__hero-spark {
-  position: absolute;
-  width: 34px;
-  height: 34px;
-}
-
-.public-home__hero-spark--far {
-  top: 0;
-  inset-inline-end: 1%;
-  transform: scaleX(var(--hero-turn));
-}
-
-.public-home__hero-spark--near {
-  bottom: 5%;
-  inset-inline-start: 1%;
-  transform: scale(calc(-1 * var(--hero-turn)), -1);
-}
-
-/* Moving through it, under the pictures: an arrow at each side, the dots and «pause» between them. */
+/* An arrow at each side, the dots and «pause» between them. */
 .public-home__slider {
   display: flex;
   align-items: center;
   gap: 6px;
+  margin-inline-start: auto;
 }
 
 .public-home__slider button {
@@ -583,6 +509,11 @@
   background: none;
   color: var(--pub-ink);
   cursor: pointer;
+}
+
+.public-home__slider button:focus-visible {
+  outline: 3px solid var(--pub-ink);
+  outline-offset: 3px;
 }
 
 .public-home__slider .public-home__slider-arrow {
@@ -1727,31 +1658,55 @@
     padding-top: 0;
   }
 
-  /* One column: the words in the middle, the pictures under them. */
+  /* The picture stands whole, and the words follow it on the page's own ground. */
   .public-home__hero {
-    padding: 40px 0 36px;
+    --hero-ink: var(--pub-ink);
+    --hero-soft: var(--pub-detail);
+    --hero-sign: var(--brand-black);
+    --hero-sign-ink: var(--brand-white);
+    --hero-hover: var(--pub-primary-strong);
+    padding: 20px 0 36px;
   }
 
-  .public-home__hero-inner {
-    grid-template-columns: minmax(0, 1fr);
+  .public-home__hero-card {
+    display: block;
+    aspect-ratio: auto;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+    border-radius: 0;
+  }
+
+  .public-home__hero-pictures {
+    position: relative;
+    inset: auto;
+    z-index: 0;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 20px;
+  }
+
+  .public-home__hero-figure img {
+    object-position: 50% 50%;
   }
 
   .public-home__hero-words {
-    align-items: center;
-    text-align: center;
+    padding: 24px 4px 0;
+    background: none;
   }
 
-  .public-home__hero-subtitle {
-    margin-inline: auto;
+  .public-home__hero-eyebrow {
+    border-color: transparent;
+    background: var(--pub-primary-soft);
+    color: var(--pub-primary-strong);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
-  .public-home__hero-actions,
-  .public-home__figures dl {
-    justify-content: center;
-  }
-
-  .public-home__hero-stage {
-    width: min(100%, 460px);
+  .public-home .public-home__hero-title,
+  [dir='rtl'] .public-home .public-home__hero-title {
+    font-size: clamp(28px, 5.4vw, 40px);
+    text-shadow: none;
   }
 
   .public-home__courses,
@@ -1810,9 +1765,7 @@
     margin-bottom: 28px;
   }
 
-  .public-home__section-subtitle,
-  .public-home__hero-subtitle,
-  .public-home__hero-eyebrow {
+  .public-home__section-subtitle {
     font-size: 16px;
   }
 
@@ -1883,45 +1836,27 @@
 }
 
 @media (max-width: 575px) {
-  /* The notes and the marks of the opening grow smaller with its stage. */
   .public-home__hero {
-    padding: 30px 0 28px;
+    padding: 16px 0 28px;
   }
 
-  .public-home__hero-eyebrow::after {
-    inset-inline-end: -22px;
-    width: 26px;
-    height: 26px;
+  .public-home__hero-pictures {
+    border-radius: 16px;
   }
 
-  .public-home__hero-notes li {
-    gap: 7px;
-    padding: 7px 13px;
-    font-size: 13px;
+  .public-home__hero-words {
+    padding-top: 20px;
   }
 
-  .public-home__hero-notes .anticon {
-    font-size: 16px;
+  /* The figures wrap here, so no line stands between two of them; the controls stand in the middle under them. */
+  .public-home__hero-foot {
+    flex-direction: column;
+    align-items: stretch;
+    padding-inline: 4px;
   }
 
-  .public-home__hero-dot--red {
-    width: 18px;
-    height: 18px;
-  }
-
-  .public-home__hero-dot--black {
-    width: 14px;
-    height: 14px;
-  }
-
-  .public-home__hero-spark {
-    width: 26px;
-    height: 26px;
-  }
-
-  /* The figures wrap here, so no line stands between two of them. */
   .public-home__figures dl {
-    gap: 12px 28px;
+    gap: 6px 22px;
   }
 
   .public-home__figures dl > div {
@@ -1934,7 +1869,12 @@
   }
 
   .public-home__figures dd {
-    font-size: 24px;
+    font-size: 20px;
+  }
+
+  .public-home__slider {
+    justify-content: center;
+    margin-inline-start: 0;
   }
 
   .public-home__classes {
@@ -2036,8 +1976,6 @@
 
   .public-home__hero-figure,
   .public-home__hero-figure--shown,
-  .public-home__hero-peek,
-  .public-home__hero-peek--shown,
   .public-home__slide,
   .public-home__slider-dots button::before,
   .public-home__class > img,

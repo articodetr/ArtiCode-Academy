@@ -3,11 +3,11 @@
 // (`settings.homepageImages.<key>`) and the keys of HOME_IMAGES, which stays the
 // built-in default of each place. `width`/`height` are the frame each picture
 // is shown in on /home (publicHome.css) — since TSK-100 each is a slide of the opening, so all four
-// share one frame, and since TSK-105 that frame is UPRIGHT: the tall rounded frame beside the words
-// (53% × 87% of a 52 : 46 stage — 0.69 wide for 1 high; the small frame of the next picture is 0.71).
-// The admin preview uses the same shape, and a chosen picture whose shape differs from it gets a
-// warning — its edges are hidden (`object-fit: cover`), it is never stretched; a wide photo keeps
-// only its middle.
+// share one frame, and since TSK-108 that frame is WIDE again: the 16 : 9 card that a picture fills
+// (TSK-105 had stood them in an upright frame). The admin preview uses the same shape, and a chosen
+// picture whose shape differs from it gets a warning — its edges are hidden (`object-fit: cover`),
+// it is never stretched; on a low window the card is lower than 16 : 9 and a picture loses its lower
+// edge first.
 import { HOME_IMAGES } from './homeImages'
 
 export const HOME_IMAGE_KEYS = ['heroStudent', 'aboutLearners', 'promoTraining', 'whyClassroom'] as const
@@ -18,13 +18,13 @@ export interface HomeImageSlot {
   key: HomeImageKey
   /** The built-in picture shown when the academy has none of its own (and when its own fails to load). */
   defaultSrc: string
-  /** The frame's shape, at the size that stays sharp on a dense screen (the frame is 276 × 400 CSS pixels at its largest) — also the recommended minimum size of an upload. */
+  /** The frame's shape (the card is 1392 × 783 CSS pixels at its largest) — also the recommended minimum size of an upload. */
   width: number
   height: number
 }
 
 /** The one frame of the opening's pictures (see the header). */
-export const HERO_FRAME = { width: 720, height: 1040 } as const
+export const HERO_FRAME = { width: 1600, height: 900 } as const
 
 export const HOME_IMAGE_SLOTS: Readonly<Record<HomeImageKey, HomeImageSlot>> = {
   heroStudent: { key: 'heroStudent', defaultSrc: HOME_IMAGES.heroStudent, ...HERO_FRAME },
