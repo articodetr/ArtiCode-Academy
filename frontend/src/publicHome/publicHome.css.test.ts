@@ -1,4 +1,4 @@
-// TSK-099, TSK-100, TSK-108: the rules of the home page's stylesheet that jsdom cannot show. Vitest blanks imported stylesheets, so these
+// TSK-099, TSK-100, TSK-108, TSK-110, TSK-111: the rules of the home page's stylesheet that jsdom cannot show. Vitest blanks imported stylesheets, so these
 // tests read the stylesheet's text (the publicCatalog.css.test.ts pattern); the layout, the contrast of the words over a
 // white picture and the scrolling were checked in a real browser.
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -122,6 +122,24 @@ describe('publicHome.css', () => {
     expect(tablet).toMatch(/\.public-home__hero-card \{[^}]*aspect-ratio: auto;[^}]*max-height: none;[^}]*overflow: visible;/)
     expect(tablet).toMatch(/\.public-home__hero-pictures \{[^}]*position: relative;[^}]*aspect-ratio: 16 \/ 9;[^}]*overflow: hidden;/)
     expect(tablet).toMatch(/\.public-home__hero-words \{[^}]*background: none;/)
+  })
+
+  // TEST-420 (TSK-110): the pictures have people in their middle, so the words keep to the two lower corners.
+  it('keeps the text and the actions against the far edge, and on a low window takes the line of text out of sight only', () => {
+    const wide = css.slice(css.indexOf('@supports (grid-template-rows: subgrid) {'), css.indexOf('.public-home__hero-foot {'))
+    // One narrow block at the reading end; 440 px holds the two actions on one line in both languages.
+    expect(wide).toMatch(/\.public-home__hero-subtitle \{[^}]*justify-self: end;[^}]*width: min\(100%, 440px\);/)
+    expect(wide).toMatch(/\.public-home__hero-actions \{[^}]*justify-self: end;[^}]*width: min\(100%, 440px\);/)
+    // A low window: the card is at its lowest, so the title takes the room and the actions keep their own width.
+    const low = wide.slice(wide.indexOf('@media (min-width: 992px) and (max-height: 699px) {'))
+    expect(low.length).toBeGreaterThan(100)
+    expect(low).toMatch(/\.public-home__hero-words \{[^}]*grid-template-columns: minmax\(0, 1fr\) max-content;/)
+    expect(low).toMatch(/\.public-home__hero-actions \{[^}]*width: auto;/)
+    // The line of text is clipped, never removed: a screen reader still reads it.
+    expect(low).toMatch(/\.public-home__hero-subtitle \{[^}]*position: absolute;[^}]*clip-path: inset\(50%\);/)
+    expect(low).not.toMatch(/display: none/)
+    // A cut picture keeps the name across its upper third whole.
+    expect(css).toMatch(/\n\.public-home__hero-figure img \{[^}]*object-position: 50% 40%;/)
   })
 
   it('writes the colours of the opening as tokens of the identity, never as a colour of its own', () => {
