@@ -223,23 +223,19 @@ describe('PublicHomePage', () => {
     expect(about().queryByText(ph.about.action)).not.toBeInTheDocument()
   })
 
-  it('leads with the round signs to parts that stand on the page, and to all the programs only while they can be browsed', async () => {
+  // TSK-107: the row of round signs under the opening («إلى أين تريد؟») is gone; the header leads to the parts.
+  it('goes from the opening straight to «لماذا …؟», and every part the header names stands on the page', async () => {
     mockHomeApi(() => jsonResponse(200, makePublicList([makePublicCard()])))
-    const open = renderPage()
-    await programs().findByText('أساسيات بايثون')
-    const signs = () => within(screen.getByTestId('home-shortcuts'))
-    for (const key of ['about', 'programs', 'classes', 'news', 'start', 'certificate'] as const) {
-      expect(signs().getByText(ph.shortcuts[key]).closest('a'), key).toHaveAttribute('href', `/home#${key}`)
-      expect(document.getElementById(key), key).not.toBeNull()
-    }
-    expect(signs().getByText(ph.programs.all).closest('a')).toHaveAttribute('href', '/explore')
-    open.unmount()
-
-    mockHomeApi(() => jsonResponse(404, CATALOG_NOT_PUBLIC), { catalogPublic: false })
     renderPage()
-    await screen.findByTestId('home-programs-closed')
-    expect(signs().getByText(ph.shortcuts.programs)).toBeInTheDocument()
-    expect(signs().queryByText(ph.programs.all)).not.toBeInTheDocument()
+    await programs().findByText('أساسيات بايثون')
+    expect(screen.queryByTestId('home-shortcuts')).not.toBeInTheDocument()
+    expect(document.querySelector('.public-home__hero')!.nextElementSibling).toBe(document.getElementById('about'))
+    const parts = header()
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href') ?? '')
+      .filter((href) => href.startsWith('/home#'))
+    expect(parts).toEqual(['/home#classes', '/home#news', '/home#certificate', '/home#about'])
+    for (const href of parts) expect(document.getElementById(href.slice('/home#'.length)), href).not.toBeNull()
   })
 
   it('goes to the part of the page the address names', async () => {
@@ -253,11 +249,11 @@ describe('PublicHomePage', () => {
       renderPage()
       await programs().findByText('أساسيات بايثون')
       expect(seen).toEqual([])
-      fireEvent.click(within(screen.getByTestId('home-shortcuts')).getByText(ph.shortcuts.start))
-      await waitFor(() => expect(seen).toEqual(['start']))
-      // The same sign again: the viewer has scrolled away since.
-      fireEvent.click(within(screen.getByTestId('home-shortcuts')).getByText(ph.shortcuts.start))
-      await waitFor(() => expect(seen).toEqual(['start', 'start']))
+      fireEvent.click(header().getByText(pc.header.certificatesLink))
+      await waitFor(() => expect(seen).toEqual(['certificate']))
+      // The same link again: the viewer has scrolled away since.
+      fireEvent.click(header().getByText(pc.header.certificatesLink))
+      await waitFor(() => expect(seen).toEqual(['certificate', 'certificate']))
     } finally {
       Element.prototype.scrollIntoView = original
     }

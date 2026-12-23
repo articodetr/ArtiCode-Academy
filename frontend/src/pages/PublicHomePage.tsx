@@ -8,11 +8,12 @@
 // one exception is asked for by the project's manager (TSK-100): sample school classes and sample news, each labelled as
 // a sample, until real ones can be managed (homeSamples.ts holds their switch). `/` stays the protected dashboard.
 // The page lays out full-width bands (`bleed`) under the header of every public page. Since TSK-100 it follows the
-// owner's Tawasul site: a slider of four pictures with the academy's figures, a row of round signs leading to the parts
-// of the page, «لماذا …؟» in four numbered cards (TSK-104), the programs, the diplomas, the classes, the news, the four
-// steps, the certificate and the closing strip.
+// owner's Tawasul site: a slider of four pictures with the academy's figures, «لماذا …؟» in four numbered cards
+// (TSK-104), the programs, the diplomas, the classes, the news, the four steps, the certificate and the closing strip.
 // Since TSK-105 the opening stands its words beside two framed pictures on the page's white ground (HomeHero) — it is
 // still that slider, with the same four pictures.
+// The row of round signs that stood under the opening («إلى أين تريد؟») is gone (TSK-107, the manager's request): the
+// header's links lead to the parts of the page, and each part keeps its `id`.
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router'
@@ -32,7 +33,6 @@ import { HomeNews } from '../publicHome/HomeNews'
 import { HomePrograms } from '../publicHome/HomePrograms'
 import { HomeTestimonials } from '../publicHome/HomeRealContent'
 import { HomeSchoolClasses } from '../publicHome/HomeSchoolClasses'
-import { HomeShortcuts } from '../publicHome/HomeShortcuts'
 import { HomeSteps } from '../publicHome/HomeSteps'
 import { HomeImagesContext } from '../publicHome/homeImagesContext'
 import { HOME_SAMPLES_ON } from '../publicHome/homeSamples'
@@ -72,7 +72,6 @@ export function PublicHomePage() {
       <HomeImagesContext value={academy}>
         <div className="public-home">
           <HomeHero name={knownName} nameLoading={academy.loading} viewer={viewer} catalogOpen={catalogOpen} stats={programs.stats} registrationOpen={registrationOpen} />
-          <HomeShortcuts programsPath={programsPath} />
           <HomeAbout name={knownName} programsPath={programsPath} />
           <HomePrograms programs={programs} viewer={viewer} />
           {/* CH-0458: the published diplomas, beside the programs (nothing while there is none). */}

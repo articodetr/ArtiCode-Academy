@@ -38,16 +38,6 @@ export const publicHome: typeof arPublicHome = {
       play: 'Move automatically',
     },
   },
-  shortcuts: {
-    label: 'Parts of the page',
-    title: 'Where to?',
-    programs: 'Programs',
-    classes: 'Classes',
-    news: 'News',
-    start: 'How to start',
-    about: 'About us',
-    certificate: 'Certificates',
-  },
   programs: {
     title: 'Explore our learning programs',
     subtitle: 'From the academy’s published programs: their content, length and fees.',
