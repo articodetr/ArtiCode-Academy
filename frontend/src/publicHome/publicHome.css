@@ -2,9 +2,8 @@
    column. The colours and the typeface are the shell's tokens (publicCatalog.css). Its opening (TSK-105) stands on the
    page's white ground: the words at the reading start, two upright framed pictures at the reading end — still the slider
    of TSK-100 — and the row of round signs under it follows «أين نعمل» on the owner's Tawasul site.
-   Two shapes of TSK-099 stay: the eight-point star lattice (the frame of the certificate) and the pointed doorway of the
-   three steps. HomeNotice (the last part of «Programs») is also used by /explore and /explore/diplomas, outside
-   `.public-home`. */
+   One shape of TSK-099 stays: the eight-point star lattice (the frame of the certificate). HomeNotice (the last part of
+   «Programs») is also used by /explore and /explore/diplomas, outside `.public-home`. */
 .public-home {
   --home-radius: 24px;
   overflow-wrap: anywhere;
@@ -901,106 +900,166 @@
   margin: 0;
 }
 
-/* ---------- The three steps ---------- */
+/* ---------- The four steps: pins standing on one line (TSK-106) ---------- */
 
+/* `--pin` is how wide a pin is. Its drawing is 200 wide and its ring sits 278 down, on the line: `--pin-foot`. */
 .public-home__steps {
+  --pin: 190px;
+  --pin-foot: calc(var(--pin) * 1.39);
+  --steps-gap: 32px;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0 44px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 44px var(--steps-gap);
   margin: 0;
-  padding: 0;
+  padding: 0 calc(var(--steps-gap) / 2);
   list-style: none;
 }
 
+/* Every pin has its own tone of the identity, from the palest to its red: each step is more lit than the one before.
+   `--pin-ink` is that tone where it is read (the icon, «الخطوة 01»). Each pin waits for its turn (`--pin-wait`) once
+   the section is scrolled to. */
 .public-home__step {
-  --door: 148px;
-  position: relative;
-}
-
-/* The path on the floor, from one doorway to the next. */
-.public-home__step:not(:last-child)::after {
-  position: absolute;
-  top: calc(var(--door) * 1.18 - 4px);
-  inset-inline: calc(var(--door) + 12px) -32px;
-  height: 4px;
-  background: radial-gradient(circle, var(--pub-primary) 2px, transparent 2.4px) 0 50% / 14px 4px repeat-x;
-  content: '';
-}
-
-.public-home__door {
+  --pin-tone: var(--brand-edge);
+  --pin-ink: var(--brand-muted);
+  --pin-wait: 0ms;
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
-  gap: 2px;
-  width: var(--door);
-  height: calc(var(--door) * 1.18);
-  padding-bottom: 22px;
-  box-sizing: border-box;
-  color: var(--pub-primary-strong);
+  opacity: 0;
+  text-align: center;
+  transition: opacity 0.5s ease var(--pin-wait);
 }
 
-.public-home__door-arch {
+.public-home__step:nth-child(2) {
+  --pin-tone: var(--brand-muted);
+  --pin-wait: 150ms;
+}
+
+.public-home__step:nth-child(3) {
+  --pin-tone: var(--brand-black);
+  --pin-ink: var(--brand-black);
+  --pin-wait: 300ms;
+}
+
+.public-home__step:nth-child(4) {
+  --pin-tone: var(--brand-red);
+  --pin-ink: var(--brand-red);
+  --pin-wait: 450ms;
+}
+
+.public-home__steps--shown .public-home__step {
+  opacity: 1;
+}
+
+/* The line the pins stand on. Every step draws its own stretch, half a gap past either side, so the stretches join
+   whatever the number of pins in a row. */
+.public-home__step::before {
   position: absolute;
-  inset: 0;
+  top: calc(var(--pin-foot) - 1px);
+  inset-inline: calc(var(--steps-gap) / -2);
+  height: 2px;
+  background: var(--brand-edge);
+  content: '';
+}
+
+/* A pin rises from its ring on the line. */
+.public-home__pin {
+  position: relative;
+  width: var(--pin);
+  aspect-ratio: 200 / 292;
+  transform: scale(0.7);
+  transform-origin: 50% 95.2%;
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) var(--pin-wait);
+}
+
+.public-home__steps--shown .public-home__pin {
+  transform: none;
+}
+
+.public-home__pin-shape {
+  display: block;
   width: 100%;
   height: 100%;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.14));
 }
 
-.public-home__door-fill {
-  fill: #fff;
+.public-home__pin-body {
+  fill: var(--pin-tone);
 }
 
-.public-home__door-line {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
+.public-home__pin-halo {
+  fill: rgba(255, 255, 255, 0.3);
 }
 
-.public-home__step:nth-child(2) .public-home__door-fill {
-  fill: var(--brand-red-line);
+.public-home__pin-node {
+  fill: var(--brand-white);
+  stroke: var(--pin-tone);
+  stroke-width: 6;
 }
 
-.public-home__step:nth-child(3) .public-home__door {
-  color: #fff;
+/* The white face over the head of the pin: a circle 152 across of the 200, with the step's icon and name. */
+.public-home__pin-face {
+  position: absolute;
+  top: calc(var(--pin) * 0.12);
+  inset-inline: 12%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--pin) * 0.035);
+  aspect-ratio: 1;
+  padding: 0 calc(var(--pin) * 0.075);
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--brand-white);
+  box-shadow:
+    0 6px 14px rgba(0, 0, 0, 0.24),
+    0 1px 3px rgba(0, 0, 0, 0.12);
 }
 
-.public-home__step:nth-child(3) .public-home__door-fill {
-  fill: var(--pub-primary-strong);
-}
-
-.public-home__door-number {
-  position: relative;
-  font-size: 17px;
-  font-weight: 700;
-  line-height: 1.4;
-}
-
-.public-home__door-icon {
-  position: relative;
-  font-size: 42px;
+.public-home__pin-icon {
+  color: var(--pin-ink);
+  font-size: calc(var(--pin) * 0.2);
   line-height: 1;
-}
-
-.public-home__step-body {
-  max-width: 34ch;
-  padding-top: 22px;
 }
 
 .public-home .public-home__step-title {
   margin: 0;
   color: var(--pub-ink);
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 1.45;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.4;
+  text-wrap: balance;
 }
 
-.public-home__step-body p {
+/* «الخطوة 01» under the line. Spaced capitals in English; Arabic letters stay joined. */
+.public-home__step-label {
+  margin-top: 14px;
+  color: var(--pin-ink);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+[dir='rtl'] .public-home__step-label {
+  letter-spacing: 0;
+}
+
+.public-home__step-label bdi {
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.public-home__step-text {
+  max-width: 27ch;
   margin: 6px 0 0;
   color: var(--pub-detail);
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1.8;
+  text-wrap: pretty;
 }
 
 /* ---------- «لماذا …؟»: four numbered cards, each pointing to the next (TSK-104) ---------- */
@@ -1694,6 +1753,11 @@
   .public-home__reason-card {
     min-height: 236px;
   }
+
+  .public-home__steps {
+    --pin: 172px;
+    --steps-gap: 24px;
+  }
 }
 
 @media (max-width: 991px) {
@@ -1770,19 +1834,16 @@
   }
 
   .public-home__steps {
-    column-gap: 28px;
+    --pin: 146px;
+    --steps-gap: 20px;
   }
 
-  .public-home__step {
-    --door: 118px;
+  .public-home .public-home__step-title {
+    font-size: 14.5px;
   }
 
-  .public-home__door {
-    padding-bottom: 16px;
-  }
-
-  .public-home__door-icon {
-    font-size: 32px;
+  .public-home__step-text {
+    font-size: 14px;
   }
 
   .public-home__split {
@@ -1807,53 +1868,25 @@
     font-size: 16px;
   }
 
-  /* The doorways beside their words, the path running down between them. */
   .public-home__split {
     grid-template-columns: minmax(0, 1fr);
     gap: 44px;
   }
 
+  /* Two pins on a line, and the other two on a line under it. */
   .public-home__steps {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 44px;
-  }
-
-  .public-home__step {
-    --door: 92px;
-    display: grid;
-    grid-template-columns: var(--door) minmax(0, 1fr);
-    align-items: start;
-    gap: 20px;
-  }
-
-  .public-home__step:not(:last-child)::after {
-    top: calc(var(--door) * 1.18 + 6px);
-    bottom: -38px;
-    inset-inline: calc(var(--door) / 2 - 2px) auto;
-    width: 4px;
-    height: auto;
-    background: radial-gradient(circle, var(--pub-primary) 2px, transparent 2.4px) 50% 0 / 4px 14px repeat-y;
-  }
-
-  .public-home__door {
-    padding-bottom: 12px;
-  }
-
-  .public-home__door-number {
-    font-size: 14px;
-  }
-
-  .public-home__door-icon {
-    font-size: 26px;
-  }
-
-  .public-home__step-body {
-    max-width: none;
-    padding-top: 12px;
+    --pin: 172px;
+    --steps-gap: 24px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 40px;
   }
 
   .public-home .public-home__step-title {
-    font-size: 20px;
+    font-size: 16.5px;
+  }
+
+  .public-home__step-text {
+    font-size: 14.5px;
   }
 
   .public-home__cta {
@@ -1952,6 +1985,40 @@
 
   .public-home__class {
     min-height: 290px;
+  }
+
+  /* A pin is as wide as the phone lets two of them be. */
+  .public-home__steps {
+    --pin: clamp(108px, 36vw, 136px);
+    --steps-gap: 16px;
+    row-gap: 32px;
+  }
+
+  /* The name of a step keeps to one line inside its face down to the narrowest phone. */
+  .public-home__pin-face {
+    padding: 0 calc(var(--pin) * 0.05);
+  }
+
+  .public-home__pin-icon {
+    font-size: calc(var(--pin) * 0.18);
+  }
+
+  .public-home .public-home__step-title {
+    font-size: clamp(11.5px, calc(var(--pin) * 0.1), 13.5px);
+  }
+
+  .public-home__step-label {
+    margin-top: 10px;
+    font-size: 13.5px;
+  }
+
+  .public-home__step-label bdi {
+    font-size: 15px;
+  }
+
+  .public-home__step-text {
+    font-size: 14px;
+    line-height: 1.75;
   }
 
   /* The picture over the words on every item. */
@@ -2067,5 +2134,11 @@
 
   .public-home__reason-card:hover {
     transform: none;
+  }
+
+  /* The pins only fade in with their steps: nothing grows. */
+  .public-home__pin {
+    transform: none;
+    transition: none;
   }
 }

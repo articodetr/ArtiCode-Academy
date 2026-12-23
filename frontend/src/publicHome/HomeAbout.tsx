@@ -6,10 +6,10 @@
 // whatever fonts it has.
 import { HomeOutlined, ReadOutlined, SafetyCertificateOutlined, TeamOutlined } from '@ant-design/icons'
 import { Typography } from 'antd'
-import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { HomeSectionHead } from './HomeSectionHead'
+import { useRevealOnScroll } from './useRevealOnScroll'
 
 const REASONS: { key: 'content' | 'teachers' | 'certificates' | 'family'; icon: ReactNode }[] = [
   { key: 'content', icon: <ReadOutlined /> },
@@ -30,24 +30,8 @@ const NUMERALS: { d: string; line?: true }[] = [
 
 export function HomeAbout({ name, programsPath }: { name: string; programsPath: string | null }) {
   const { t } = useTranslation()
-  const list = useRef<HTMLOListElement | null>(null)
   // Where nothing can tell that the section came into view (an old browser), the cards simply stand there.
-  const [shown, setShown] = useState(() => typeof IntersectionObserver === 'undefined')
-
-  useEffect(() => {
-    const node = list.current
-    if (shown || !node) return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return
-        setShown(true)
-        observer.disconnect()
-      },
-      { threshold: 0.15 },
-    )
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [shown])
+  const { ref: list, shown } = useRevealOnScroll<HTMLOListElement>()
 
   return (
     <section id="about" className="public-home__section public-home__about" aria-labelledby="public-home-about">

@@ -133,4 +133,39 @@ describe('publicHome.css', () => {
       expect(sheet).not.toMatch(/background[^;]*lattice\.svg/)
     }
   })
+
+  it('stands the four pins on one line, each in its own tone of the identity, whatever the number in a row', () => {
+    // TSK-106. From the palest to the identity’s red: grey, darker grey, black, red.
+    const tones = [...css.matchAll(/--pin-tone: var\((--brand-[\w-]+)\);/g)].map((match) => match[1])
+    expect(tones).toEqual(['--brand-edge', '--brand-muted', '--brand-black', '--brand-red'])
+    expect(css).toMatch(/\.public-home__pin-body \{\s*fill: var\(--pin-tone\);/)
+    expect(css).toMatch(/\.public-home__pin-node \{[^}]*stroke: var\(--pin-tone\);/)
+    // The ring of a pin is 278 down a drawing 200 wide, and the line passes through its centre.
+    expect(css).toMatch(/\n\.public-home__steps \{[^}]*--pin-foot: calc\(var\(--pin\) \* 1\.39\);[^}]*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);/)
+    expect(css).toMatch(/\.public-home__pin \{[^}]*width: var\(--pin\);[^}]*aspect-ratio: 200 \/ 292;/)
+    expect(css).toMatch(/\.public-home__step::before \{[^}]*top: calc\(var\(--pin-foot\) - 1px\);[^}]*height: 2px;/)
+    // Every step draws its own stretch of the line, half a gap past either side: the stretches of a row join.
+    expect(css).toMatch(/\.public-home__step::before \{[^}]*inset-inline: calc\(var\(--steps-gap\) \/ -2\);/)
+    expect(css).toMatch(/\n\.public-home__steps \{[^}]*padding: 0 calc\(var\(--steps-gap\) \/ 2\);/)
+    // The white face lies over the head of the pin, and the words on it are read in the page’s ink.
+    expect(css).toMatch(/\.public-home__pin-face \{[^}]*position: absolute;[^}]*top: calc\(var\(--pin\) \* 0\.12\);[^}]*inset-inline: 12%;[^}]*border-radius: 50%;[^}]*background: var\(--brand-white\);/)
+    // Two on a line from a small tablet down; on a phone a pin is as wide as two of them can be.
+    expect(mediaBlock('(max-width: 767px)')).toMatch(/\.public-home__steps \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/)
+    const phone = css.slice(css.indexOf('@media (max-width: 575px) {'), css.indexOf('@media (prefers-reduced-motion: reduce) {'))
+    expect(phone).toMatch(/\.public-home__steps \{[^}]*--pin: clamp\(108px, 36vw, 136px\);/)
+    // «STEP 01» is spaced in English; the Arabic letters stay joined.
+    expect(css).toMatch(/\[dir='rtl'\] \.public-home__step-label \{\s*letter-spacing: 0;/)
+  })
+
+  it('keeps the pins low until their section is scrolled to, and only fades them in for reduced motion', () => {
+    expect(css).toMatch(/\n\.public-home__step \{[^}]*opacity: 0;[^}]*transition: opacity/)
+    expect(css).toMatch(/\.public-home__steps--shown \.public-home__step \{\s*opacity: 1;/)
+    // A pin grows from its ring on the line (278 of the 292 the drawing is tall).
+    expect(css).toMatch(/\n\.public-home__pin \{[^}]*transform: scale\(0\.7\);[^}]*transform-origin: 50% 95\.2%;/)
+    expect(css).toMatch(/\.public-home__steps--shown \.public-home__pin \{\s*transform: none;/)
+    // Each pin waits for the one before it.
+    expect([...css.matchAll(/--pin-wait: (\d+)ms;/g)].map((match) => Number(match[1]))).toEqual([0, 150, 300, 450])
+    const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce) {'))
+    expect(reduced).toMatch(/\.public-home__pin \{\s*transform: none;\s*transition: none;/)
+  })
 })
