@@ -708,235 +708,178 @@
   margin: 0;
 }
 
-/* ---------- The four steps: a staircase that climbs to an arrow (TSK-109) ---------- */
+/* ---------- The four steps: banners in a row, each ending in a disc inside a ring (TSK-111) ---------- */
 
-/* `--u` is how wide the face of a step is; every other measure of the drawing follows it. A step takes a column of a
-   face and its fold (`--stair-col`), and stands one `--stair-rise` above the step before. On a wide screen the head of
-   the section lies in the corner the low steps leave empty: the staircase is drawn up under it by `--stairs-tuck`. */
-.public-home__stairs {
-  --u: 184px;
-  --stair-fold: calc(var(--u) * 0.52);
-  --stair-col: calc(var(--u) * 1.52);
-  --stair-face: calc(var(--u) * 0.86);
-  --stair-rise: calc(var(--u) * 0.38);
-  --stair-head: calc(var(--u) * 0.78);
-  --stair-over: calc(var(--u) * 0.24);
-  --stair-round: calc(var(--u) * 0.26);
-  --stairs-tuck: calc(var(--u) * 0.72);
-  width: fit-content;
-  max-width: 100%;
-  margin: calc(var(--stairs-tuck) * -1) auto 0;
-}
-
-/* The head of the section keeps to the reading side, clear of the arrow that rises beside it. */
-.public-home__section--stairs .public-home__section-head {
-  position: relative;
-  z-index: 1;
-  max-width: 46%;
-}
-
-/* The drawing: the steps stand on one floor, each lifted by its rises; the room over them is the arrow's head. */
-.public-home__stair-art {
-  display: flex;
-  align-items: flex-end;
-  padding-top: var(--stair-head);
-  padding-inline-end: var(--stair-over);
-}
-
-/* Every step has its own tone of the identity, from the palest to its red. `--stair-ink` is the icon on the face,
-   `--stair-shade` what darkens (or, on black, lightens) the fold, `--stair-wait` the step's turn to rise. */
-.public-home__stair {
-  --stair-tone: var(--brand-edge);
-  --stair-ink: var(--brand-text);
-  --stair-shade: rgba(20, 20, 20, 0.2);
-  --stair-wait: 0ms;
-  position: relative;
-  flex: none;
-  width: var(--stair-col);
-  height: var(--stair-face);
-  opacity: 0;
-  transform: translateY(26px);
-  transition:
-    opacity 0.5s ease var(--stair-wait),
-    transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) var(--stair-wait);
-}
-
-.public-home__stair:nth-child(2) {
-  --stair-tone: var(--brand-faint);
-  --stair-ink: var(--brand-white);
-  --stair-wait: 150ms;
-  margin-bottom: var(--stair-rise);
-}
-
-.public-home__stair:nth-child(3) {
-  --stair-tone: var(--brand-black);
-  --stair-ink: var(--brand-white);
-  --stair-shade: rgba(255, 255, 255, 0.22);
-  --stair-wait: 300ms;
-  margin-bottom: calc(var(--stair-rise) * 2);
-}
-
-/* The arrow has no fold: its column is its body. */
-.public-home__stair:nth-child(4) {
-  --stair-tone: var(--brand-red);
-  --stair-ink: var(--brand-white);
-  --stair-wait: 450ms;
-  width: var(--u);
-  margin-bottom: calc(var(--stair-rise) * 3);
-}
-
-.public-home__stairs--shown .public-home__stair {
-  opacity: 1;
-  transform: none;
-}
-
-/* The face: the ribbon comes over its round corner at the reading side. */
-.public-home__stair-face {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: var(--u);
-  border-start-start-radius: var(--stair-round);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 60%),
-    var(--stair-tone);
-  box-shadow: 0 18px 18px -16px rgba(20, 20, 20, 0.5);
-  color: var(--stair-ink);
-  font-size: calc(var(--u) * 0.27);
-  line-height: 1;
-}
-
-/* The fold goes down behind the face as far as the foot of the next step, which starts where it ends. */
-.public-home__stair-fold {
-  position: absolute;
-  top: 0;
-  inset-inline-start: var(--u);
-  width: var(--stair-fold);
-  height: calc(var(--stair-face) - var(--stair-rise));
-  border-start-end-radius: var(--stair-round);
-  background:
-    linear-gradient(var(--stair-shade), var(--stair-shade)),
-    var(--stair-tone);
-}
-
-/* The last step is an arrow: a square body and, over it, a head wider than the body on both sides. */
-.public-home__stair--goal .public-home__stair-face {
-  border-radius: 0;
-}
-
-.public-home__stair-head {
-  position: absolute;
-  bottom: calc(100% - 1px);
-  inset-inline: calc(var(--stair-over) * -1);
-  height: var(--stair-head);
-  background: var(--stair-tone);
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
-}
-
-/* A climber stands on the edge of its step, where the face meets the fold, and looks the way the stairs climb: the
-   drawing faces the end of an English line, so the Arabic page turns it round. It comes after its step. */
-.public-home__climber {
-  position: absolute;
-  bottom: 100%;
-  inset-inline-start: calc(var(--u) * 0.56);
-  z-index: 2;
-  width: calc(var(--u) * 0.3);
-  height: auto;
-  color: var(--brand-black);
-  opacity: 0;
-  transform: translateY(-10px);
-  transition:
-    opacity 0.4s ease calc(var(--stair-wait) + 380ms),
-    transform 0.4s ease calc(var(--stair-wait) + 380ms);
-}
-
-[dir='rtl'] .public-home__climber {
-  scale: -1 1;
-}
-
-.public-home__stairs--shown .public-home__climber {
-  opacity: 1;
-  transform: none;
-}
-
-.public-home__climber-fill {
-  fill: currentColor;
-}
-
-.public-home__climber-limbs,
-.public-home__climber-pole {
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 5;
-}
-
-.public-home__climber-pole {
-  stroke-width: 3;
-}
-
-/* The words of the steps: an ordered list laid under the drawing, column for column, each item starting under the
-   foot of its own step — so the list is drawn up by the three rises the first step is lower than the last. */
+/* The measures of a banner: `--step-band` is how tall its band is, `--step-ring` the ring at its end and `--step-disc`
+   the white disc inside it; the band starts `--step-cap` before the step's upright line and is cut clear of whatever
+   lies under it by `--step-moat`; the ring stands `--step-inset` before the end of the column; `--step-indent` is where
+   the words start after the line. `--steps-ground` is the ground the section lies on: the cuts are drawn in it. */
 .public-home__steps {
-  display: flex;
-  align-items: flex-start;
-  margin: calc(var(--stair-rise) * -3) 0 0;
+  --step-band: 46px;
+  --step-ring: 84px;
+  --step-disc: 60px;
+  --step-cap: 14px;
+  --step-moat: 4px;
+  --step-inset: 34px;
+  --step-indent: 34px;
+  --steps-ground: var(--brand-paper);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  row-gap: 40px;
+  margin: 0;
   padding: 0;
+  padding-inline-start: var(--step-cap);
   list-style: none;
 }
 
+/* A step. Every step has its own tone of the identity, from the palest to its red: `--step-ink` is what is written on
+   the band, `--step-mark` the icon in the disc, `--step-wait` the step's turn to come in. `--step-reach` is where the
+   band ends, measured from the end of the column: past it, under the round start of the next step's band. Each step is
+   its own layer, so a step always lies over the end of the one before. */
 .public-home__step {
-  --step-ink: var(--brand-faint);
+  --step-tone: var(--brand-edge);
+  --step-ink: var(--brand-black);
+  --step-mark: var(--brand-black);
   --step-wait: 0ms;
-  flex: none;
-  width: var(--stair-col);
-  margin-top: calc(var(--stair-rise) * 3 + 22px);
-  padding-inline-end: 22px;
-  box-sizing: border-box;
+  --step-reach: calc(var(--step-cap) - var(--step-band) / 2);
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  padding-block: 14px 10px;
   opacity: 0;
-  transition: opacity 0.5s ease calc(var(--step-wait) + 200ms);
+  transform: translateY(20px);
+  transition:
+    opacity 0.5s ease var(--step-wait),
+    transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) var(--step-wait);
 }
 
 .public-home__step:nth-child(2) {
-  --step-ink: var(--brand-muted);
+  --step-tone: var(--brand-muted);
+  --step-ink: var(--brand-white);
   --step-wait: 150ms;
-  margin-top: calc(var(--stair-rise) * 2 + 22px);
 }
 
 .public-home__step:nth-child(3) {
-  --step-ink: var(--brand-black);
+  --step-tone: var(--brand-black);
+  --step-ink: var(--brand-white);
   --step-wait: 300ms;
-  margin-top: calc(var(--stair-rise) + 22px);
 }
 
 .public-home__step:nth-child(4) {
-  --step-ink: var(--brand-red);
+  --step-tone: var(--brand-red);
+  --step-ink: var(--brand-white);
+  --step-mark: var(--brand-red);
   --step-wait: 450ms;
-  width: calc(var(--u) + var(--stair-over));
-  margin-top: 22px;
-  padding-inline-end: 0;
 }
 
-.public-home__stairs--shown .public-home__step {
+/* The last step of a row has no next step to run to: its band stops inside its own ring. */
+.public-home__step:nth-child(4n) {
+  --step-reach: calc(var(--step-inset) + var(--step-ring) / 2);
+}
+
+.public-home__steps--shown .public-home__step {
   opacity: 1;
+  transform: none;
 }
 
-/* «01» in the tone of its step. */
-.public-home__step-number {
-  display: block;
-  width: fit-content;
+/* The upright line of a step, from over its banner to under its words. */
+.public-home__step::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--step-tone);
+}
+
+/* The banner takes the height of its ring; the band lies across its middle. */
+.public-home__step-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: var(--step-ring);
+  margin-bottom: 18px;
+}
+
+/* The band: round where it starts, a little before the line, and cut clear of the line and of the band it lies on. */
+.public-home__step-banner::before {
+  content: '';
+  position: absolute;
+  inset-block: calc((var(--step-ring) - var(--step-band)) / 2);
+  inset-inline: calc(var(--step-cap) * -1) var(--step-reach);
+  border-start-start-radius: 999px;
+  border-end-start-radius: 999px;
+  background: var(--step-tone);
+  box-shadow: 0 0 0 var(--step-moat) var(--steps-ground);
+}
+
+/* «الخطوة 01», starting where the words under the banner start. */
+.public-home__step-label {
+  position: relative;
+  padding-inline-start: var(--step-indent);
   color: var(--step-ink);
-  font-size: calc(var(--u) * 0.25);
+  font-size: 15px;
   font-weight: 800;
-  line-height: 1.15;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* The ring at the end of the band: the half the band comes from is full, the other half is only its line. */
+.public-home__step-ring {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: var(--step-inset);
+  display: grid;
+  place-items: center;
+  width: var(--step-ring);
+  border: 4px solid var(--step-tone);
+  border-radius: 50%;
+  background: var(--steps-ground);
+  box-sizing: border-box;
+}
+
+.public-home__step-ring::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 50%;
+  border-start-start-radius: 999px;
+  border-end-start-radius: 999px;
+  background: var(--step-tone);
+}
+
+/* The white disc with the step's icon stands out of the ring; it comes a moment after its step. */
+.public-home__step-disc {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--step-disc);
+  height: var(--step-disc);
+  border-radius: 50%;
+  background: var(--brand-white);
+  box-shadow:
+    0 10px 18px -6px rgba(20, 20, 20, 0.38),
+    0 2px 5px rgba(20, 20, 20, 0.14);
+  color: var(--step-mark);
+  font-size: calc(var(--step-disc) * 0.4);
+  line-height: 1;
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 0.35s ease calc(var(--step-wait) + 260ms),
+    transform 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) calc(var(--step-wait) + 260ms);
+}
+
+.public-home__steps--shown .public-home__step-disc {
+  opacity: 1;
+  transform: none;
 }
 
 .public-home .public-home__step-title {
-  margin: 4px 0 0;
+  margin: 0;
+  padding-inline: var(--step-indent) 18px;
   color: var(--pub-ink);
   font-size: 18px;
   font-weight: 800;
@@ -945,7 +888,8 @@
 }
 
 .public-home__step-text {
-  margin: 4px 0 0;
+  margin: 6px 0 0;
+  padding-inline: var(--step-indent) 18px;
   color: var(--pub-detail);
   font-size: 15px;
   line-height: 1.8;
@@ -1644,8 +1588,27 @@
     min-height: 236px;
   }
 
-  .public-home__stairs {
-    --u: 156px;
+  /* Four narrower columns: the banner grows smaller with them. */
+  .public-home__steps {
+    --step-band: 42px;
+    --step-ring: 72px;
+    --step-disc: 52px;
+    --step-inset: 28px;
+    --step-indent: 26px;
+  }
+
+  .public-home__step-label {
+    font-size: 14px;
+  }
+
+  .public-home .public-home__step-title {
+    padding-inline-end: 14px;
+    font-size: 17px;
+  }
+
+  .public-home__step-text {
+    padding-inline-end: 14px;
+    font-size: 14.5px;
   }
 }
 
@@ -1732,21 +1695,22 @@
     grid-row: auto;
   }
 
-  .public-home__stairs {
-    --u: 118px;
+  /* Two steps in a row: the banners take their full measures again, and the second of a row ends in its ring. */
+  .public-home__steps {
+    --step-band: 46px;
+    --step-ring: 84px;
+    --step-disc: 60px;
+    --step-inset: 34px;
+    --step-indent: 34px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .public-home__step {
-    padding-inline-end: 14px;
+  .public-home__step:nth-child(2n) {
+    --step-reach: calc(var(--step-inset) + var(--step-ring) / 2);
   }
 
-  .public-home .public-home__step-title {
-    font-size: 16px;
-  }
-
-  .public-home__step-text {
-    font-size: 14px;
-    line-height: 1.75;
+  .public-home__step-label {
+    font-size: 15px;
   }
 
   .public-home__split {
@@ -1774,60 +1738,6 @@
     gap: 44px;
   }
 
-  /* The staircase grows small with the phone, and its steps are read as a plain list under it: a column of the
-     drawing is too narrow for words. */
-  .public-home__stairs {
-    --u: clamp(44px, 14.6vw, 82px);
-    --stairs-tuck: 0px;
-    width: auto;
-  }
-
-  .public-home__section--stairs .public-home__section-head {
-    max-width: none;
-  }
-
-  .public-home__stair-art {
-    width: fit-content;
-    margin-inline: auto;
-  }
-
-  .public-home__stair-face {
-    font-size: calc(var(--u) * 0.36);
-  }
-
-  .public-home__steps {
-    display: grid;
-    gap: 22px;
-    margin-top: 34px;
-  }
-
-  .public-home__steps .public-home__step {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    column-gap: 16px;
-    width: auto;
-    margin-top: 0;
-    padding-inline-end: 0;
-  }
-
-  /* The four numbers take one width, so the names start on one line down the list. */
-  .public-home__step-number {
-    grid-row: 1 / span 2;
-    min-width: 1.45em;
-    font-size: 32px;
-    line-height: 1.3;
-  }
-
-  .public-home .public-home__step-title {
-    margin-top: 0;
-    font-size: 17px;
-  }
-
-  .public-home__step-text {
-    margin-top: 2px;
-    font-size: 14.5px;
-  }
-
   .public-home__cta {
     flex-direction: column;
     align-items: flex-start;
@@ -1836,6 +1746,16 @@
 }
 
 @media (max-width: 575px) {
+  /* One step in a row: every banner ends in its own ring. */
+  .public-home__steps {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 26px;
+  }
+
+  .public-home__step {
+    --step-reach: calc(var(--step-inset) + var(--step-ring) / 2);
+  }
+
   .public-home__hero {
     padding: 16px 0 28px;
   }
@@ -2010,9 +1930,9 @@
     transform: none;
   }
 
-  /* The steps and their climbers only fade in: nothing rises. */
-  .public-home__stair,
-  .public-home__climber {
+  /* The steps and their discs only fade in: nothing rises or grows. */
+  .public-home__step,
+  .public-home__step-disc {
     transform: none;
     transition-property: opacity;
   }

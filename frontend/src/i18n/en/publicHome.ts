@@ -72,6 +72,7 @@ export const publicHome: typeof arPublicHome = {
   steps: {
     title: 'How do you start?',
     subtitle: 'Four steps from choosing a program to following your lessons.',
+    label: 'STEP',
     choose: {
       title: 'Choose a program',
       text: 'Browse the programs and read each one’s overview, content and fees.',
