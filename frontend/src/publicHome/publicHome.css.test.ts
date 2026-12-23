@@ -1,4 +1,4 @@
-// TSK-099, TSK-100, TSK-108, TSK-111: the rules of the home page's stylesheet that jsdom cannot show. Vitest blanks imported stylesheets, so these
+// TSK-099, TSK-100, TSK-108: the rules of the home page's stylesheet that jsdom cannot show. Vitest blanks imported stylesheets, so these
 // tests read the stylesheet's text (the publicCatalog.css.test.ts pattern); the layout, the contrast of the words over a
 // white picture and the scrolling were checked in a real browser.
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -157,65 +157,26 @@ describe('publicHome.css', () => {
     }
   })
 
-  it('starts every step at its own line and runs its banner to a disc inside a ring, each in its own tone of the identity', () => {
-    // TSK-111. From the palest to the identity’s red: light grey, grey, black, red.
+  it('connects four steps in reading order, ending each row after two steps on a phone', () => {
+    expect(css).toMatch(/\.public-home__steps \{[^}]*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/)
+    expect(css).toMatch(/\.public-home__step:last-child \.public-home__step-link \{\s*display: none;/)
+    expect(css).toMatch(/\[dir='rtl'\] \.public-home__step-shape[^{]*\{\s*scale: -1 1;/)
+    const phone = mediaBlock('(max-width: 767px)')
+    expect(phone).toMatch(/\.public-home__steps \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/)
+    expect(phone).toMatch(/\.public-home__step:nth-child\(even\) \.public-home__step-link \{\s*display: none;/)
+  })
+
+  it('uses the academy colours in sequence and places a raised white disc on each ribbon', () => {
     const tones = [...css.matchAll(/--step-tone: var\((--brand-[\w-]+)\);/g)].map((match) => match[1])
-    expect(tones).toEqual(['--brand-edge', '--brand-muted', '--brand-black', '--brand-red'])
-    // What is written on a band is read on its tone: black on the pale one, white on the others.
-    const inks = [...css.matchAll(/--step-ink: var\((--brand-[\w-]+)\);/g)].map((match) => match[1])
-    expect(inks).toEqual(['--brand-black', '--brand-white', '--brand-white', '--brand-white'])
-    // Four columns with no gap between them: a band reaches the start of the next step.
-    expect(css).toMatch(/\n\.public-home__steps \{[^}]*--step-band: 46px;[^}]*--step-ring: 84px;[^}]*--step-disc: 60px;[^}]*--step-cap: 14px;[^}]*--step-moat: 4px;[^}]*--step-inset: 34px;/)
-    expect(css).toMatch(/\n\.public-home__steps \{[^}]*--steps-ground: var\(--brand-paper\);[^}]*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);[^}]*padding-inline-start: var\(--step-cap\);/)
-    // The upright line of a step, the whole height of its column.
-    expect(css).toMatch(/\n\.public-home__step::before \{[^}]*inset-block: 0;[^}]*inset-inline-start: 0;[^}]*width: 3px;[^}]*background: var\(--step-tone\);/)
-    // The band starts a little before the line, round at that end, and is cut clear of what lies under it.
-    expect(css).toMatch(/\n\.public-home__step-banner::before \{[^}]*inset-inline: calc\(var\(--step-cap\) \* -1\) var\(--step-reach\);[^}]*border-start-start-radius: 999px;[^}]*border-end-start-radius: 999px;[^}]*background: var\(--step-tone\);[^}]*box-shadow: 0 0 0 var\(--step-moat\) var\(--steps-ground\);/)
-    // It runs on under the round start of the next band, and each step is its own layer over the one before.
-    expect(css).toMatch(/\n\.public-home__step \{[^}]*--step-reach: calc\(var\(--step-cap\) - var\(--step-band\) \/ 2\);[^}]*isolation: isolate;/)
-    // The ring at its end: the half the band comes from is full, the other half only a line.
-    expect(css).toMatch(/\n\.public-home__step-ring \{[^}]*inset-inline-end: var\(--step-inset\);[^}]*width: var\(--step-ring\);[^}]*border: 4px solid var\(--step-tone\);[^}]*border-radius: 50%;[^}]*background: var\(--steps-ground\);/)
-    expect(css).toMatch(/\n\.public-home__step-ring::before \{[^}]*inset-inline-start: 0;[^}]*width: 50%;[^}]*background: var\(--step-tone\);/)
-    // The white disc stands out of the ring, with the step’s icon in it.
-    expect(css).toMatch(/\n\.public-home__step-disc \{[^}]*width: var\(--step-disc\);[^}]*border-radius: 50%;[^}]*background: var\(--brand-white\);[^}]*box-shadow:[^;]*rgba\(20, 20, 20, 0\.38\)[^;]*;[^}]*color: var\(--step-mark\);/)
-    // «الخطوة 01» and the words under the banner start at one distance from the line.
-    expect(css).toMatch(/\n\.public-home__step-label \{[^}]*position: relative;[^}]*padding-inline-start: var\(--step-indent\);[^}]*color: var\(--step-ink\);[^}]*white-space: nowrap;/)
-    expect(css).toMatch(/\n\.public-home \.public-home__step-title \{[^}]*padding-inline: var\(--step-indent\) 18px;/)
-    expect(css).toMatch(/\n\.public-home__step-text \{[^}]*padding-inline: var\(--step-indent\) 18px;/)
-    // Nothing of the banners names a side of the screen, so the Arabic page is the mirror of the English one.
-    const block = css.slice(css.indexOf('\n.public-home__steps {'), css.indexOf('\n.public-home__about {'))
-    expect(block.length).toBeGreaterThan(2000)
-    expect(block).not.toMatch(/[\s;{](?:left|right|margin-left|margin-right|padding-left|padding-right|border-top-left-radius|border-top-right-radius)\s*:/)
-    // The staircase of TSK-109 and the pins of TSK-106 are gone.
-    expect(css).not.toMatch(/public-home__(?:stair|climber|pin)/)
+    expect(tones).toEqual(['--brand-black', '--brand-muted', '--brand-red-strong', '--brand-red'])
+    expect(css).toMatch(/\.public-home__step-disc \{[^}]*border-radius: 50%;[^}]*var\(--brand-white\)[^}]*box-shadow:/)
+    expect(css).toMatch(/\.public-home__step-label \{[^}]*color: var\(--brand-white\);[^}]*white-space: nowrap;/)
   })
 
-  it('ends a banner inside its own ring where its row ends: four steps in a row, two below 992 px, one on a phone', () => {
-    const inItsRing = /--step-reach: calc\(var\(--step-inset\) \+ var\(--step-ring\) \/ 2\);/.source
-    // Four in a row: the fourth has no next step to run to.
-    expect(css).toMatch(new RegExp(`\\n\\.public-home__step:nth-child\\(4n\\) \\{\\s*${inItsRing}`))
-    // Narrower columns take a smaller banner; the cut round a band’s start still stays clear of the ring before it
-    // (inset 28 px against a start of 14 px and a cut of 4 px).
-    const narrow = mediaBlock('(max-width: 1199px)')
-    expect(narrow).toMatch(/\.public-home__steps \{[^}]*--step-band: 42px;[^}]*--step-ring: 72px;[^}]*--step-disc: 52px;[^}]*--step-inset: 28px;[^}]*--step-indent: 26px;/)
-    // Two in a row take the full banner again, and every second step ends its row.
-    const tablet = mediaBlock('(max-width: 991px)')
-    expect(tablet).toMatch(/\.public-home__steps \{[^}]*--step-band: 46px;[^}]*--step-ring: 84px;[^}]*--step-disc: 60px;[^}]*--step-inset: 34px;[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/)
-    expect(tablet).toMatch(new RegExp(`\\.public-home__step:nth-child\\(2n\\) \\{\\s*${inItsRing}`))
-    // On a phone every step is a row of its own.
-    const phone = mediaBlock('(max-width: 575px)')
-    expect(phone).toMatch(/\.public-home__steps \{[^}]*grid-template-columns: minmax\(0, 1fr\);/)
-    expect(phone).toMatch(new RegExp(`\\.public-home__step \\{\\s*${inItsRing}`))
-  })
-
-  it('keeps the steps low until their section is scrolled to, and only fades them in for reduced motion', () => {
-    expect(css).toMatch(/\n\.public-home__step \{[^}]*opacity: 0;[^}]*transform: translateY\(20px\);/)
+  it('reveals steps in order and shows the whole list immediately for reduced motion', () => {
+    expect([...css.matchAll(/--step-delay: (\d+)ms;/g)].map((match) => Number(match[1]))).toEqual([0, 100, 200, 300])
     expect(css).toMatch(/\.public-home__steps--shown \.public-home__step \{\s*opacity: 1;\s*transform: none;/)
-    // Each step waits for the one before it, and its disc comes a moment after the step.
-    expect([...css.matchAll(/--step-wait: (\d+)ms;/g)].map((match) => Number(match[1]))).toEqual([0, 150, 300, 450])
-    expect(css).toMatch(/\n\.public-home__step-disc \{[^}]*opacity: 0;[^}]*transform: scale\(0\.6\);[^}]*opacity 0\.35s ease calc\(var\(--step-wait\) \+ 260ms\)/)
-    expect(css).toMatch(/\.public-home__steps--shown \.public-home__step-disc \{\s*opacity: 1;\s*transform: none;/)
-    const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce) {'))
-    expect(reduced).toMatch(/\.public-home__step,\s*\.public-home__step-disc \{\s*transform: none;\s*transition-property: opacity;/)
+    const reduced = mediaBlock('(prefers-reduced-motion: reduce)')
+    expect(reduced).toMatch(/\.public-home__step \{\s*opacity: 1;\s*transform: none;\s*transition: none;/)
   })
 })

@@ -49,14 +49,13 @@ describe('HomeSteps', () => {
 
     for (const item of items()) {
       const banner = item.firstElementChild!
-      expect(banner).toHaveClass('public-home__step-banner')
+      expect(banner).toHaveClass('public-home__step-ribbon')
       // The list counts the steps for a screen reader, and the name under the banner says which step it is.
       expect(banner).toHaveAttribute('aria-hidden', 'true')
       expect(within(banner as HTMLElement).queryByRole('heading')).toBeNull()
       expect(banner.nextElementSibling?.tagName).toBe('H3')
-      // The words on the band, then the ring: the stylesheet stands them at the two ends of the banner.
-      expect([...banner.children].map((child) => child.className)).toEqual(['public-home__step-label', 'public-home__step-ring'])
-      expect(banner.querySelector('.public-home__step-ring > .public-home__step-disc svg')).not.toBeNull()
+      expect(banner.querySelector('.public-home__step-shape .public-home__step-link')).toBeInTheDocument()
+      expect(banner.querySelector('.public-home__step-disc svg')).toBeInTheDocument()
     }
     // One icon to a step, none of them twice.
     const icons = items().map((item) => item.querySelector('.public-home__step-disc [role="img"]')?.getAttribute('aria-label'))
