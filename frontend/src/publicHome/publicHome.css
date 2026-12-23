@@ -822,129 +822,155 @@
   line-height: 1.8;
 }
 
-/* ---------- «لماذا …؟»: six points on a path that rises and falls ---------- */
+/* ---------- «لماذا …؟»: four numbered cards, each pointing to the next (TSK-104) ---------- */
 
 .public-home__about {
   margin-top: 64px;
-  background: var(--brand-red-softer);
+  background: var(--brand-paper);
 }
 
-/* Three rows: the words of the even points, the signs, the words of the odd ones. */
-.public-home__points {
+/* `--reason-clear` is how much of a numeral stands clear of its card: the rest of it is behind the card. */
+.public-home__reasons {
+  --reason-number: 88px;
+  --reason-clear: 68px;
+  --reason-slide: 34%;
+  --reason-pointer: polygon(0 0, 100% 50%, 0 100%);
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  grid-template-rows: auto 172px auto;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 26px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.public-home__point {
-  display: contents;
+[dir='rtl'] .public-home__reasons {
+  --reason-slide: -34%;
+  --reason-pointer: polygon(100% 0, 0 50%, 100% 100%);
 }
 
-.public-home__point-sign {
+/* Red and black take turns, as in the round signs; the third is the deeper red. Each card waits for its turn to come
+   into view (`--reason-wait`) once the section is scrolled to. */
+.public-home__reason {
+  --reason-tone: var(--brand-red);
+  --reason-wait: 0ms;
   position: relative;
-  grid-row: 2;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  padding-inline-start: var(--reason-clear);
+  opacity: 0;
+  transform: translateY(26px);
+  transition:
+    opacity 0.55s ease var(--reason-wait),
+    transform 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) var(--reason-wait);
 }
 
-/* The white sign, and around it a thick quarter of a ring: under an odd point, over an even one. */
-.public-home__point-sign > span {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 96px;
-  height: 96px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.12);
-  color: var(--pub-primary-strong);
-  font-size: 36px;
+.public-home__reason:nth-child(2) {
+  --reason-tone: var(--brand-black);
+  --reason-wait: 150ms;
 }
 
-.public-home__point-sign > span::before {
-  position: absolute;
-  inset: -20px;
-  border: 11px solid var(--pub-primary);
-  border-radius: 50%;
-  clip-path: polygon(50% 50%, 0 100%, 100% 100%);
-  content: '';
+.public-home__reason:nth-child(3) {
+  --reason-tone: var(--brand-red-strong);
+  --reason-wait: 300ms;
 }
 
-.public-home__point:nth-child(even) .public-home__point-sign > span::before {
-  border-color: var(--brand-black);
-  clip-path: polygon(50% 50%, 0 0, 100% 0);
+.public-home__reason:nth-child(4) {
+  --reason-tone: var(--brand-charcoal);
+  --reason-wait: 450ms;
 }
 
-/* The dashed line from the end of one quarter to the start of the next. */
-.public-home__point-sign > svg {
-  position: absolute;
-  top: calc(50% - 44px);
-  height: 88px;
-  width: calc(100% - 94px);
-  inset-inline-start: calc(50% + 47px);
-  overflow: visible;
-}
-
-.public-home__point-sign > svg path {
-  fill: none;
-  stroke: var(--pub-primary);
-  stroke-width: 2.5px;
-  stroke-dasharray: 6 5;
-  vector-effect: non-scaling-stroke;
-}
-
-.public-home__point:nth-child(even) .public-home__point-sign > svg,
-[dir='rtl'] .public-home__point:nth-child(odd) .public-home__point-sign > svg {
-  transform: scaleX(-1);
-}
-
-[dir='rtl'] .public-home__point:nth-child(even) .public-home__point-sign > svg {
+.public-home__reasons--shown .public-home__reason {
+  opacity: 1;
   transform: none;
 }
 
-.public-home__point:last-child .public-home__point-sign > svg {
-  display: none;
+/* The numeral: behind its card, and out from behind it once the card stands. */
+.public-home__reason-number {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 0;
+  width: var(--reason-number);
+  color: var(--reason-tone);
+  opacity: 0;
+  transform: translate(var(--reason-slide), -50%);
+  transition:
+    opacity 0.45s ease calc(var(--reason-wait) + 220ms),
+    transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--reason-wait) + 220ms);
 }
 
-.public-home__point-words {
-  grid-row: 3;
-  align-self: start;
-  padding: 10px 10px 0;
+.public-home__reasons--shown .public-home__reason-number {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+
+.public-home__reason-number svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.public-home__reason-card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 276px;
+  padding: 28px 18px;
+  box-sizing: border-box;
+  border-radius: var(--home-radius);
+  background: var(--brand-white);
+  box-shadow:
+    0 16px 34px rgba(0, 0, 0, 0.1),
+    0 2px 6px rgba(0, 0, 0, 0.05);
   text-align: center;
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
 }
 
-.public-home__point:nth-child(even) .public-home__point-words {
-  grid-row: 1;
-  align-self: end;
-  padding: 0 10px 10px;
+.public-home__reason-card:hover {
+  box-shadow:
+    0 22px 44px rgba(0, 0, 0, 0.14),
+    0 3px 8px rgba(0, 0, 0, 0.06);
+  transform: translateY(-6px);
 }
 
-.public-home__points > :nth-child(1) > * { grid-column: 1; }
-.public-home__points > :nth-child(2) > * { grid-column: 2; }
-.public-home__points > :nth-child(3) > * { grid-column: 3; }
-.public-home__points > :nth-child(4) > * { grid-column: 4; }
-.public-home__points > :nth-child(5) > * { grid-column: 5; }
-.public-home__points > :nth-child(6) > * { grid-column: 6; }
+/* The pointer from a card to the next one. */
+.public-home__reason:not(:last-child) .public-home__reason-card::after {
+  position: absolute;
+  top: calc(50% - 14px);
+  inset-inline-start: 100%;
+  width: 15px;
+  height: 28px;
+  background: var(--reason-tone);
+  clip-path: var(--reason-pointer);
+  content: '';
+}
 
-.public-home .public-home__point-words h3.ant-typography {
-  margin: 0;
+.public-home__reason-icon {
+  margin-bottom: 16px;
   color: var(--pub-ink);
-  font-size: 17px;
-  font-weight: 700;
+  font-size: 46px;
+  line-height: 1;
+}
+
+.public-home .public-home__reason-card h3.ant-typography {
+  margin: 0;
+  color: var(--reason-tone);
+  font-size: 18px;
+  font-weight: 800;
   line-height: 1.5;
 }
 
-.public-home__point-words p {
-  margin: 4px 0 0;
+.public-home__reason-card p {
+  margin: 8px 0 0;
   color: var(--pub-detail);
-  font-size: 15px;
-  line-height: 1.7;
-  text-wrap: balance;
+  font-size: 14.5px;
+  line-height: 1.8;
+  text-wrap: pretty;
 }
 
 /* ---------- The samples: school classes and news ---------- */
@@ -1473,6 +1499,22 @@
 
 /* ---------- Smaller screens ---------- */
 
+@media (max-width: 1199px) {
+  /* Two cards beside each other: the pointer of the second would point at nothing. */
+  .public-home__reasons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 30px 34px;
+  }
+
+  .public-home__reason:nth-child(even) .public-home__reason-card::after {
+    content: none;
+  }
+
+  .public-home__reason-card {
+    min-height: 236px;
+  }
+}
+
 @media (max-width: 991px) {
   .public-home__section {
     padding: 68px 0;
@@ -1516,50 +1558,8 @@
     gap: 20px;
   }
 
-  /* The points in a list, two beside each other: the sign, then its words. */
   .public-home__about {
     margin-top: 48px;
-  }
-
-  .public-home__points {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: none;
-    gap: 26px 28px;
-  }
-
-  .public-home__points > .public-home__point {
-    display: grid;
-    grid-template-columns: 84px minmax(0, 1fr);
-    align-items: center;
-    gap: 18px;
-  }
-
-  .public-home__points > .public-home__point > * {
-    grid-row: 1;
-    grid-column: auto;
-  }
-
-  .public-home__points .public-home__point .public-home__point-words {
-    align-self: center;
-    padding: 0;
-    text-align: start;
-  }
-
-  .public-home__point-sign > svg {
-    display: none;
-  }
-
-  .public-home__point-sign > span {
-    width: 64px;
-    height: 64px;
-    font-size: 26px;
-  }
-
-  .public-home__point .public-home__point-sign > span::before,
-  .public-home__point:nth-child(even) .public-home__point-sign > span::before {
-    inset: -10px;
-    border: 6px solid var(--pub-primary);
-    clip-path: polygon(50% 50%, 0 100%, 100% 100%);
   }
 
   .public-home__classes {
@@ -1706,9 +1706,31 @@
     gap: 22px 8px;
   }
 
-  .public-home__points,
   .public-home__classes {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* One card under another: the pointer points down. */
+  .public-home__reasons,
+  [dir='rtl'] .public-home__reasons {
+    --reason-number: 76px;
+    --reason-clear: 58px;
+    --reason-pointer: polygon(0 0, 100% 0, 50% 100%);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+  }
+
+  .public-home__reason:not(:last-child) .public-home__reason-card::after {
+    top: 100%;
+    inset-inline-start: calc(50% - 14px);
+    width: 28px;
+    height: 15px;
+    content: '';
+  }
+
+  .public-home__reason-card {
+    min-height: 0;
+    padding: 24px 18px;
   }
 
   .public-home__class {
@@ -1802,6 +1824,28 @@
 
   .public-home__class:hover > img,
   .public-home__news-item:hover .public-home__news-picture img {
+    transform: none;
+  }
+
+  /* The numbered cards and their numerals only fade in: nothing moves. */
+  .public-home__reason,
+  .public-home__reason-number {
+    transition-property: opacity;
+  }
+
+  .public-home__reason {
+    transform: none;
+  }
+
+  .public-home__reason-number {
+    transform: translate(0, -50%);
+  }
+
+  .public-home__reason-card {
+    transition: none;
+  }
+
+  .public-home__reason-card:hover {
     transform: none;
   }
 }

@@ -73,12 +73,10 @@ export const publicHome: typeof arPublicHome = {
     text: 'What learners and their families find here, from the first lesson to the certificate.',
     action: 'Discover the programs',
     points: {
-      content: { title: 'Ordered content', text: 'Units and lessons in video, audio, text and files.' },
-      teachers: { title: 'Teachers who follow you', text: 'Sessions with your class and assignments returned with notes.' },
-      progress: { title: 'Progress that is kept', text: 'Carry on from your last lesson at any time.' },
-      exams: { title: 'Exams and results', text: 'Take your exam from your account and find the result there.' },
-      certificates: { title: 'A verifiable certificate', text: 'With a serial number and a code anyone can check.' },
-      family: { title: 'A family kept informed', text: 'A guardian’s account to follow their children.' },
+      content: { title: 'Ordered content', text: 'Units and lessons in video, audio and text; you carry on from your last lesson.' },
+      teachers: { title: 'Teachers who follow you', text: 'Sessions with your class, and assignments returned with your teachers’ notes.' },
+      certificates: { title: 'Exams and certificates', text: 'Your exam result in your account, and a certificate with a serial number and a code anyone can check.' },
+      family: { title: 'A family kept informed', text: 'A guardian’s account to follow their children’s lessons and results.' },
     },
   },
   steps: {
