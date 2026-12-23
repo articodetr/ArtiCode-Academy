@@ -3,15 +3,15 @@ import type { publicHome as arPublicHome } from '../ar/publicHome'
 
 export const publicHome: typeof arPublicHome = {
   meta: {
-    descriptionNamed: '{{name}} — structured learning programs in units and lessons that you follow step by step, with your progress in My courses.',
-    description: 'Structured learning programs in units and lessons that you follow step by step, with your progress in My courses.',
+    descriptionNamed: '{{name}} — structured courses in units and lessons that you follow step by step, with your progress in My courses.',
+    description: 'Structured courses in units and lessons that you follow step by step, with your progress in My courses.',
   },
   hero: {
     welcomeNamed: 'Welcome to {{name}}',
     welcome: 'Welcome',
     title: 'Transform your future through professional learning',
-    subtitle: 'Structured programs in units and lessons that you follow step by step, with your progress in My courses.',
-    browse: 'Browse programs',
+    subtitle: 'Structured courses in units and lessons that you follow step by step, with your progress in My courses.',
+    browse: 'Browse courses',
     signIn: 'Sign in',
     mySchool: 'My courses',
     dashboard: 'Dashboard',
@@ -34,26 +34,26 @@ export const publicHome: typeof arPublicHome = {
     },
   },
   programs: {
-    title: 'Explore our learning programs',
-    subtitle: 'From the academy’s published programs: their content, length and fees.',
-    noneJoinable: 'None of these programs is taking new enrollments right now; you can still read about their content, length and fees.',
-    all: 'All programs',
-    emptyTitle: 'No programs yet',
-    empty: 'No program is published yet.',
-    loadError: 'The programs could not be loaded.',
+    title: 'Explore our courses',
+    subtitle: 'From the academy’s published courses: their content, length and fees.',
+    noneJoinable: 'None of these courses is taking new enrollments right now; you can still read about their content, length and fees.',
+    all: 'All courses',
+    emptyTitle: 'No courses yet',
+    empty: 'No course is published yet.',
+    loadError: 'The courses could not be loaded.',
     retry: 'Try again',
     closedVisitor: {
-      title: 'Programs are open to account holders',
-      text: 'The academy does not show its programs to visitors. Sign in with your account to browse them.',
+      title: 'Courses are open to account holders',
+      text: 'The academy does not show its courses to visitors. Sign in with your account to browse them.',
     },
     closedLearner: {
       title: 'Browse the courses from your account',
-      text: 'The academy does not show its programs to visitors; the courses open to you are on the courses page.',
+      text: 'The academy does not show its courses to visitors; those open to you are on the courses page.',
       action: 'Courses page',
     },
     closedStaff: {
       title: 'Public browsing is off',
-      text: 'Visitors see none of the academy’s programs because browsing courses as a visitor is not enabled in the settings.',
+      text: 'Visitors see none of the academy’s courses because browsing them as a visitor is not enabled in the settings.',
       action: 'Settings',
     },
   },
@@ -61,7 +61,7 @@ export const publicHome: typeof arPublicHome = {
     titleNamed: 'Why {{name}}?',
     title: 'Empowering learners wherever they are',
     text: 'What learners and their families find here, from the first lesson to the certificate.',
-    action: 'Discover the programs',
+    action: 'Discover the courses',
     points: {
       content: { title: 'Ordered content', text: 'Units and lessons in video, audio and text; you carry on from your last lesson.' },
       teachers: { title: 'Teachers who follow you', text: 'Sessions with your class, and assignments returned with your teachers’ notes.' },
@@ -71,19 +71,19 @@ export const publicHome: typeof arPublicHome = {
   },
   steps: {
     title: 'How do you start?',
-    subtitle: 'Four steps from choosing a program to following your lessons.',
+    subtitle: 'Four steps from choosing a course to following your lessons.',
     label: 'STEP',
     choose: {
-      title: 'Choose a program',
-      text: 'Browse the programs and read each one’s overview, content and fees.',
+      title: 'Choose a course',
+      text: 'Browse the courses and read each one’s overview, content and fees.',
     },
     signIn: {
       title: 'Sign in',
-      text: 'Sign in with your account to enroll in a program and start learning.',
+      text: 'Sign in with your account to enroll in a course and start learning.',
     },
     enroll: {
       title: 'Join a class',
-      text: 'At once for a free program; after payment and the academy’s approval for a paid one.',
+      text: 'At once for a free course; after payment and the academy’s approval for a paid one.',
     },
     learn: {
       title: 'Follow your lessons',
@@ -92,12 +92,12 @@ export const publicHome: typeof arPublicHome = {
   },
   stats: {
     title: 'The academy in numbers',
-    programs: 'programs',
-    programs_one: 'program',
-    programs_two: 'programs',
-    programs_few: 'programs',
-    programs_many: 'programs',
-    programs_other: 'programs',
+    programs: 'courses',
+    programs_one: 'course',
+    programs_two: 'courses',
+    programs_few: 'courses',
+    programs_many: 'courses',
+    programs_other: 'courses',
     lessons: 'lessons',
     lessons_one: 'lesson',
     lessons_two: 'lessons',
@@ -119,7 +119,7 @@ export const publicHome: typeof arPublicHome = {
   },
   certificate: {
     title: 'Prove your achievement with a verifiable certificate',
-    text: 'When you complete your program successfully, the academy issues a certificate whose authenticity anyone can check.',
+    text: 'When you complete your course successfully, the academy issues a certificate whose authenticity anyone can check.',
     points: {
       completion: 'Issued on completing a class with a passing grade',
       serial: 'A serial number and a verification code on each',
@@ -135,6 +135,6 @@ export const publicHome: typeof arPublicHome = {
   },
   cta: {
     visitorTitle: 'Ready to upgrade your skills?',
-    visitorText: 'Choose the program that suits you, then sign in with your account to enroll.',
+    visitorText: 'Choose the course that suits you, then sign in with your account to enroll.',
   },
 }

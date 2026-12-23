@@ -3,8 +3,9 @@
 // «إنشاء حساب» and the language, and under it a white bar — with the academy's logo and name (API-205 — a neutral «الأكاديمية»
 // after a failed read, nothing while it runs; a plain book badge stands in for a
 // logo the academy has not set, never a product mark) leading to the public home
-// page (/home), the main links («الرئيسية», «البرامج», and the sections of the home page: «الفصول», «الأخبار»,
-// «الشهادات», «من نحن»; the current page's on a soft ground) and one action that follows the session — «تسجيل الدخول» for a
+// page (/home), the main links («الرئيسية», «الدورات», and the sections of the home page: «الدبلومات», «الأخبار»,
+// «الشهادات», «من نحن» — «الدورات» and «الدبلومات» since TSK-112, the manager's words for «البرامج» and «الفصول»; the
+// current page's on a soft ground) and one action that follows the session — «تسجيل الدخول» for a
 // visitor, «فصولي» for a learner, «لوحة التحكم» for staff, nothing while the
 // session is still being restored; while the server says the academy lets a visitor
 // register (`selfRegistration`), a visitor also gets a quiet «إنشاء حساب» in the
@@ -37,7 +38,7 @@ import { LanguageSwitcher } from '../components/LanguageSwitcher'
 import { useLocalized } from '../i18n/useLocalized'
 import { HOME_SAMPLES_ON } from '../publicHome/homeSamples'
 import { PublicAcademyNameContext } from './pageTitle'
-import { isLearner, programsPathFor, showsProgramsLink, viewerOf } from './publicViewer'
+import { diplomasPathFor, isLearner, programsPathFor, showsProgramsLink, viewerOf } from './publicViewer'
 import { useBrandName } from './useBrandName'
 import type { PublicViewer } from './publicViewer'
 import './publicFonts.css'
@@ -67,6 +68,9 @@ export function PublicOnly({ signedInTo, children }: { signedInTo: string; child
 /** The main links, in the header and in the phone menu. */
 function MainLinks({ viewer, programs, onNavigate }: { viewer: PublicViewer; programs: boolean; onNavigate?: () => void }) {
   const { t } = useTranslation()
+  // «الدبلومات» (TSK-112): the part of the home page, which always has something to show while the samples are on
+  // (the academy's own diplomas, else the sample ones); without the samples, the diplomas page under the courses' rule.
+  const diplomasPath = HOME_SAMPLES_ON ? '/home#diplomas' : programs ? diplomasPathFor(viewer) : null
   return (
     <>
       <NavLink to="/home" end className="public-catalog__nav-link" onClick={onNavigate}>
@@ -77,15 +81,15 @@ function MainLinks({ viewer, programs, onNavigate }: { viewer: PublicViewer; pro
           {t('publicCatalog.header.programsLink')}
         </NavLink>
       ) : null}
+      {diplomasPath ? (
+        <Link to={diplomasPath} className="public-catalog__nav-link" onClick={onNavigate}>
+          {t('publicCatalog.header.diplomasLink')}
+        </Link>
+      ) : null}
       {HOME_SAMPLES_ON ? (
-        <>
-          <Link to="/home#classes" className="public-catalog__nav-link" onClick={onNavigate}>
-            {t('publicCatalog.header.classesLink')}
-          </Link>
-          <Link to="/home#news" className="public-catalog__nav-link" onClick={onNavigate}>
-            {t('publicCatalog.header.newsLink')}
-          </Link>
-        </>
+        <Link to="/home#news" className="public-catalog__nav-link" onClick={onNavigate}>
+          {t('publicCatalog.header.newsLink')}
+        </Link>
       ) : null}
       <Link to="/home#certificate" className="public-catalog__nav-link" onClick={onNavigate}>
         {t('publicCatalog.header.certificatesLink')}
