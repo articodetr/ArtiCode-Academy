@@ -157,38 +157,64 @@ describe('publicHome.css', () => {
     }
   })
 
-  it('stands the four pins on one line, each in its own tone of the identity, whatever the number in a row', () => {
-    // TSK-106. From the palest to the identity’s red: grey, darker grey, black, red.
-    const tones = [...css.matchAll(/--pin-tone: var\((--brand-[\w-]+)\);/g)].map((match) => match[1])
-    expect(tones).toEqual(['--brand-edge', '--brand-muted', '--brand-black', '--brand-red'])
-    expect(css).toMatch(/\.public-home__pin-body \{\s*fill: var\(--pin-tone\);/)
-    expect(css).toMatch(/\.public-home__pin-node \{[^}]*stroke: var\(--pin-tone\);/)
-    // The ring of a pin is 278 down a drawing 200 wide, and the line passes through its centre.
-    expect(css).toMatch(/\n\.public-home__steps \{[^}]*--pin-foot: calc\(var\(--pin\) \* 1\.39\);[^}]*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);/)
-    expect(css).toMatch(/\.public-home__pin \{[^}]*width: var\(--pin\);[^}]*aspect-ratio: 200 \/ 292;/)
-    expect(css).toMatch(/\.public-home__step::before \{[^}]*top: calc\(var\(--pin-foot\) - 1px\);[^}]*height: 2px;/)
-    // Every step draws its own stretch of the line, half a gap past either side: the stretches of a row join.
-    expect(css).toMatch(/\.public-home__step::before \{[^}]*inset-inline: calc\(var\(--steps-gap\) \/ -2\);/)
-    expect(css).toMatch(/\n\.public-home__steps \{[^}]*padding: 0 calc\(var\(--steps-gap\) \/ 2\);/)
-    // The white face lies over the head of the pin, and the words on it are read in the page’s ink.
-    expect(css).toMatch(/\.public-home__pin-face \{[^}]*position: absolute;[^}]*top: calc\(var\(--pin\) \* 0\.12\);[^}]*inset-inline: 12%;[^}]*border-radius: 50%;[^}]*background: var\(--brand-white\);/)
-    // Two on a line from a small tablet down; on a phone a pin is as wide as two of them can be.
-    expect(mediaBlock('(max-width: 767px)')).toMatch(/\.public-home__steps \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/)
-    const phone = css.slice(css.indexOf('@media (max-width: 575px) {'), css.indexOf('@media (prefers-reduced-motion: reduce) {'))
-    expect(phone).toMatch(/\.public-home__steps \{[^}]*--pin: clamp\(108px, 36vw, 136px\);/)
-    // «STEP 01» is spaced in English; the Arabic letters stay joined.
-    expect(css).toMatch(/\[dir='rtl'\] \.public-home__step-label \{\s*letter-spacing: 0;/)
+  it('stands every step one rise above the step before, each in its own tone of the identity, up to the arrow', () => {
+    // TSK-109. From the palest to the identity’s red: light grey, grey, black, red.
+    const tones = [...css.matchAll(/--stair-tone: var\((--brand-[\w-]+)\);/g)].map((match) => match[1])
+    expect(tones).toEqual(['--brand-edge', '--brand-faint', '--brand-black', '--brand-red'])
+    // Every measure of the drawing follows the width of a face.
+    expect(css).toMatch(/\n\.public-home__stairs \{[^}]*--u: 184px;[^}]*--stair-col: calc\(var\(--u\) \* 1\.52\);[^}]*--stair-face: calc\(var\(--u\) \* 0\.86\);[^}]*--stair-rise: calc\(var\(--u\) \* 0\.38\);/)
+    // The steps stand on one floor, and each is lifted by one rise more than the step before.
+    expect(css).toMatch(/\n\.public-home__stair-art \{[^}]*display: flex;[^}]*align-items: flex-end;[^}]*padding-top: var\(--stair-head\);/)
+    const lifts = [...css.matchAll(/\n\.public-home__stair:nth-child\(\d\) \{[^}]*margin-bottom: ([^;]+);/g)].map((match) => match[1])
+    expect(lifts).toEqual(['var(--stair-rise)', 'calc(var(--stair-rise) * 2)', 'calc(var(--stair-rise) * 3)'])
+    // A face with one round corner at the reading side, and its fold behind it down to the foot of the next step.
+    expect(css).toMatch(/\n\.public-home__stair-face \{[^}]*inset-inline-start: 0;[^}]*width: var\(--u\);[^}]*border-start-start-radius: var\(--stair-round\);/)
+    expect(css).toMatch(/\n\.public-home__stair-fold \{[^}]*inset-inline-start: var\(--u\);[^}]*height: calc\(var\(--stair-face\) - var\(--stair-rise\)\);[^}]*border-start-end-radius: var\(--stair-round\);/)
+    // The fold is the step’s own tone under a shade, never a colour of its own.
+    expect(css).toMatch(/\n\.public-home__stair-fold \{[^}]*linear-gradient\(var\(--stair-shade\), var\(--stair-shade\)\),\s*var\(--stair-tone\);/)
+    // The arrow: a square body and, over it, a head wider than the body on both sides.
+    expect(css).toMatch(/\n\.public-home__stair--goal \.public-home__stair-face \{\s*border-radius: 0;/)
+    expect(css).toMatch(/\n\.public-home__stair-head \{[^}]*inset-inline: calc\(var\(--stair-over\) \* -1\);[^}]*clip-path: polygon\(50% 0, 100% 100%, 0 100%\);/)
+    // The climbers look the way the stairs climb: the Arabic page turns them round.
+    expect(css).toMatch(/\[dir='rtl'\] \.public-home__climber \{\s*scale: -1 1;/)
+    // Nothing of the staircase names a side of the screen, so the Arabic page is the mirror of the English one.
+    const block = css.slice(css.indexOf('\n.public-home__stairs {'), css.indexOf('\n.public-home__about {'))
+    expect(block.length).toBeGreaterThan(2000)
+    expect(block).not.toMatch(/[\s;{](?:left|right|margin-left|margin-right|padding-left|padding-right|border-top-left-radius|border-top-right-radius)\s*:/)
   })
 
-  it('keeps the pins low until their section is scrolled to, and only fades them in for reduced motion', () => {
+  it('lays the words of each step under its own foot, and as a plain list under a small staircase on a phone', () => {
+    // The list is drawn up by the three rises the first step is lower than the last, and each item comes down by its own.
+    expect(css).toMatch(/\n\.public-home__steps \{[^}]*display: flex;[^}]*margin: calc\(var\(--stair-rise\) \* -3\) 0 0;/)
+    const drops = [...css.matchAll(/\n\.public-home__step(?::nth-child\(\d\))? \{[^}]*margin-top: ([^;]+);/g)].map((match) => match[1])
+    expect(drops).toEqual(['calc(var(--stair-rise) * 3 + 22px)', 'calc(var(--stair-rise) * 2 + 22px)', 'calc(var(--stair-rise) + 22px)', '22px'])
+    expect(css).toMatch(/\n\.public-home__step \{[^}]*width: var\(--stair-col\);/)
+    // «01» in the tone of its step, at the reading side though its digits run left to right.
+    expect(css).toMatch(/\n\.public-home__step-number \{[^}]*width: fit-content;[^}]*color: var\(--step-ink\);/)
+    expect([...css.matchAll(/--step-ink: var\((--brand-[\w-]+)\);/g)].map((match) => match[1])).toEqual(['--brand-faint', '--brand-muted', '--brand-black', '--brand-red'])
+    // On a wide screen the head of the section lies in the corner the low steps leave empty.
+    expect(css).toMatch(/\n\.public-home__stairs \{[^}]*margin: calc\(var\(--stairs-tuck\) \* -1\) auto 0;/)
+    expect(css).toMatch(/\n\.public-home__section--stairs \.public-home__section-head \{[^}]*max-width: 46%;/)
+    // The staircase narrows with the screen…
+    expect(mediaBlock('(max-width: 1199px)')).toMatch(/\.public-home__stairs \{\s*--u: 156px;/)
+    expect(mediaBlock('(max-width: 991px)')).toMatch(/\.public-home__stairs \{\s*--u: 118px;/)
+    // …and on a phone it is a small drawing over a plain list: a column of it is too narrow for words.
+    const phone = mediaBlock('(max-width: 767px)')
+    expect(phone).toMatch(/\.public-home__stairs \{[^}]*--u: clamp\(44px, 14\.6vw, 82px\);[^}]*--stairs-tuck: 0px;[^}]*width: auto;/)
+    expect(phone).toMatch(/\.public-home__section--stairs \.public-home__section-head \{\s*max-width: none;/)
+    expect(phone).toMatch(/\.public-home__steps \{[^}]*display: grid;/)
+    expect(phone).toMatch(/\.public-home__steps \.public-home__step \{[^}]*grid-template-columns: auto minmax\(0, 1fr\);[^}]*width: auto;[^}]*margin-top: 0;/)
+  })
+
+  it('keeps the steps low until their section is scrolled to, and only fades them in for reduced motion', () => {
+    expect(css).toMatch(/\n\.public-home__stair \{[^}]*opacity: 0;[^}]*transform: translateY\(26px\);/)
+    expect(css).toMatch(/\.public-home__stairs--shown \.public-home__stair \{\s*opacity: 1;\s*transform: none;/)
     expect(css).toMatch(/\n\.public-home__step \{[^}]*opacity: 0;[^}]*transition: opacity/)
-    expect(css).toMatch(/\.public-home__steps--shown \.public-home__step \{\s*opacity: 1;/)
-    // A pin grows from its ring on the line (278 of the 292 the drawing is tall).
-    expect(css).toMatch(/\n\.public-home__pin \{[^}]*transform: scale\(0\.7\);[^}]*transform-origin: 50% 95\.2%;/)
-    expect(css).toMatch(/\.public-home__steps--shown \.public-home__pin \{\s*transform: none;/)
-    // Each pin waits for the one before it.
-    expect([...css.matchAll(/--pin-wait: (\d+)ms;/g)].map((match) => Number(match[1]))).toEqual([0, 150, 300, 450])
+    expect(css).toMatch(/\.public-home__stairs--shown \.public-home__step \{\s*opacity: 1;/)
+    // Each step waits for the one before it, and a climber comes after its own step.
+    expect([...css.matchAll(/--stair-wait: (\d+)ms;/g)].map((match) => Number(match[1]))).toEqual([0, 150, 300, 450])
+    expect(css).toMatch(/\n\.public-home__climber \{[^}]*opacity: 0;[^}]*opacity 0\.4s ease calc\(var\(--stair-wait\) \+ 380ms\)/)
     const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce) {'))
-    expect(reduced).toMatch(/\.public-home__pin \{\s*transform: none;\s*transition: none;/)
+    expect(reduced).toMatch(/\.public-home__stair,\s*\.public-home__climber \{\s*transform: none;\s*transition-property: opacity;/)
   })
 })

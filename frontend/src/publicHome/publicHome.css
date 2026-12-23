@@ -708,162 +708,244 @@
   margin: 0;
 }
 
-/* ---------- The four steps: pins standing on one line (TSK-106) ---------- */
+/* ---------- The four steps: a staircase that climbs to an arrow (TSK-109) ---------- */
 
-/* `--pin` is how wide a pin is. Its drawing is 200 wide and its ring sits 278 down, on the line: `--pin-foot`. */
-.public-home__steps {
-  --pin: 190px;
-  --pin-foot: calc(var(--pin) * 1.39);
-  --steps-gap: 32px;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 44px var(--steps-gap);
-  margin: 0;
-  padding: 0 calc(var(--steps-gap) / 2);
-  list-style: none;
+/* `--u` is how wide the face of a step is; every other measure of the drawing follows it. A step takes a column of a
+   face and its fold (`--stair-col`), and stands one `--stair-rise` above the step before. On a wide screen the head of
+   the section lies in the corner the low steps leave empty: the staircase is drawn up under it by `--stairs-tuck`. */
+.public-home__stairs {
+  --u: 184px;
+  --stair-fold: calc(var(--u) * 0.52);
+  --stair-col: calc(var(--u) * 1.52);
+  --stair-face: calc(var(--u) * 0.86);
+  --stair-rise: calc(var(--u) * 0.38);
+  --stair-head: calc(var(--u) * 0.78);
+  --stair-over: calc(var(--u) * 0.24);
+  --stair-round: calc(var(--u) * 0.26);
+  --stairs-tuck: calc(var(--u) * 0.72);
+  width: fit-content;
+  max-width: 100%;
+  margin: calc(var(--stairs-tuck) * -1) auto 0;
 }
 
-/* Every pin has its own tone of the identity, from the palest to its red: each step is more lit than the one before.
-   `--pin-ink` is that tone where it is read (the icon, «الخطوة 01»). Each pin waits for its turn (`--pin-wait`) once
-   the section is scrolled to. */
-.public-home__step {
-  --pin-tone: var(--brand-edge);
-  --pin-ink: var(--brand-muted);
-  --pin-wait: 0ms;
+/* The head of the section keeps to the reading side, clear of the arrow that rises beside it. */
+.public-home__section--stairs .public-home__section-head {
   position: relative;
+  z-index: 1;
+  max-width: 46%;
+}
+
+/* The drawing: the steps stand on one floor, each lifted by its rises; the room over them is the arrow's head. */
+.public-home__stair-art {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  opacity: 0;
-  text-align: center;
-  transition: opacity 0.5s ease var(--pin-wait);
+  align-items: flex-end;
+  padding-top: var(--stair-head);
+  padding-inline-end: var(--stair-over);
 }
 
-.public-home__step:nth-child(2) {
-  --pin-tone: var(--brand-muted);
-  --pin-wait: 150ms;
-}
-
-.public-home__step:nth-child(3) {
-  --pin-tone: var(--brand-black);
-  --pin-ink: var(--brand-black);
-  --pin-wait: 300ms;
-}
-
-.public-home__step:nth-child(4) {
-  --pin-tone: var(--brand-red);
-  --pin-ink: var(--brand-red);
-  --pin-wait: 450ms;
-}
-
-.public-home__steps--shown .public-home__step {
-  opacity: 1;
-}
-
-/* The line the pins stand on. Every step draws its own stretch, half a gap past either side, so the stretches join
-   whatever the number of pins in a row. */
-.public-home__step::before {
-  position: absolute;
-  top: calc(var(--pin-foot) - 1px);
-  inset-inline: calc(var(--steps-gap) / -2);
-  height: 2px;
-  background: var(--brand-edge);
-  content: '';
-}
-
-/* A pin rises from its ring on the line. */
-.public-home__pin {
+/* Every step has its own tone of the identity, from the palest to its red. `--stair-ink` is the icon on the face,
+   `--stair-shade` what darkens (or, on black, lightens) the fold, `--stair-wait` the step's turn to rise. */
+.public-home__stair {
+  --stair-tone: var(--brand-edge);
+  --stair-ink: var(--brand-text);
+  --stair-shade: rgba(20, 20, 20, 0.2);
+  --stair-wait: 0ms;
   position: relative;
-  width: var(--pin);
-  aspect-ratio: 200 / 292;
-  transform: scale(0.7);
-  transform-origin: 50% 95.2%;
-  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) var(--pin-wait);
+  flex: none;
+  width: var(--stair-col);
+  height: var(--stair-face);
+  opacity: 0;
+  transform: translateY(26px);
+  transition:
+    opacity 0.5s ease var(--stair-wait),
+    transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) var(--stair-wait);
 }
 
-.public-home__steps--shown .public-home__pin {
+.public-home__stair:nth-child(2) {
+  --stair-tone: var(--brand-faint);
+  --stair-ink: var(--brand-white);
+  --stair-wait: 150ms;
+  margin-bottom: var(--stair-rise);
+}
+
+.public-home__stair:nth-child(3) {
+  --stair-tone: var(--brand-black);
+  --stair-ink: var(--brand-white);
+  --stair-shade: rgba(255, 255, 255, 0.22);
+  --stair-wait: 300ms;
+  margin-bottom: calc(var(--stair-rise) * 2);
+}
+
+/* The arrow has no fold: its column is its body. */
+.public-home__stair:nth-child(4) {
+  --stair-tone: var(--brand-red);
+  --stair-ink: var(--brand-white);
+  --stair-wait: 450ms;
+  width: var(--u);
+  margin-bottom: calc(var(--stair-rise) * 3);
+}
+
+.public-home__stairs--shown .public-home__stair {
+  opacity: 1;
   transform: none;
 }
 
-.public-home__pin-shape {
-  display: block;
-  width: 100%;
-  height: 100%;
-  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.14));
-}
-
-.public-home__pin-body {
-  fill: var(--pin-tone);
-}
-
-.public-home__pin-halo {
-  fill: rgba(255, 255, 255, 0.3);
-}
-
-.public-home__pin-node {
-  fill: var(--brand-white);
-  stroke: var(--pin-tone);
-  stroke-width: 6;
-}
-
-/* The white face over the head of the pin: a circle 152 across of the 200, with the step's icon and name. */
-.public-home__pin-face {
+/* The face: the ribbon comes over its round corner at the reading side. */
+.public-home__stair-face {
   position: absolute;
-  top: calc(var(--pin) * 0.12);
-  inset-inline: 12%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: calc(var(--pin) * 0.035);
-  aspect-ratio: 1;
-  padding: 0 calc(var(--pin) * 0.075);
-  box-sizing: border-box;
-  border-radius: 50%;
-  background: var(--brand-white);
-  box-shadow:
-    0 6px 14px rgba(0, 0, 0, 0.24),
-    0 1px 3px rgba(0, 0, 0, 0.12);
-}
-
-.public-home__pin-icon {
-  color: var(--pin-ink);
-  font-size: calc(var(--pin) * 0.2);
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: var(--u);
+  border-start-start-radius: var(--stair-round);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 60%),
+    var(--stair-tone);
+  box-shadow: 0 18px 18px -16px rgba(20, 20, 20, 0.5);
+  color: var(--stair-ink);
+  font-size: calc(var(--u) * 0.27);
   line-height: 1;
 }
 
-.public-home .public-home__step-title {
-  margin: 0;
-  color: var(--pub-ink);
-  font-size: 17px;
+/* The fold goes down behind the face as far as the foot of the next step, which starts where it ends. */
+.public-home__stair-fold {
+  position: absolute;
+  top: 0;
+  inset-inline-start: var(--u);
+  width: var(--stair-fold);
+  height: calc(var(--stair-face) - var(--stair-rise));
+  border-start-end-radius: var(--stair-round);
+  background:
+    linear-gradient(var(--stair-shade), var(--stair-shade)),
+    var(--stair-tone);
+}
+
+/* The last step is an arrow: a square body and, over it, a head wider than the body on both sides. */
+.public-home__stair--goal .public-home__stair-face {
+  border-radius: 0;
+}
+
+.public-home__stair-head {
+  position: absolute;
+  bottom: calc(100% - 1px);
+  inset-inline: calc(var(--stair-over) * -1);
+  height: var(--stair-head);
+  background: var(--stair-tone);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+/* A climber stands on the edge of its step, where the face meets the fold, and looks the way the stairs climb: the
+   drawing faces the end of an English line, so the Arabic page turns it round. It comes after its step. */
+.public-home__climber {
+  position: absolute;
+  bottom: 100%;
+  inset-inline-start: calc(var(--u) * 0.56);
+  z-index: 2;
+  width: calc(var(--u) * 0.3);
+  height: auto;
+  color: var(--brand-black);
+  opacity: 0;
+  transform: translateY(-10px);
+  transition:
+    opacity 0.4s ease calc(var(--stair-wait) + 380ms),
+    transform 0.4s ease calc(var(--stair-wait) + 380ms);
+}
+
+[dir='rtl'] .public-home__climber {
+  scale: -1 1;
+}
+
+.public-home__stairs--shown .public-home__climber {
+  opacity: 1;
+  transform: none;
+}
+
+.public-home__climber-fill {
+  fill: currentColor;
+}
+
+.public-home__climber-limbs,
+.public-home__climber-pole {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 5;
+}
+
+.public-home__climber-pole {
+  stroke-width: 3;
+}
+
+/* The words of the steps: an ordered list laid under the drawing, column for column, each item starting under the
+   foot of its own step — so the list is drawn up by the three rises the first step is lower than the last. */
+.public-home__steps {
+  display: flex;
+  align-items: flex-start;
+  margin: calc(var(--stair-rise) * -3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.public-home__step {
+  --step-ink: var(--brand-faint);
+  --step-wait: 0ms;
+  flex: none;
+  width: var(--stair-col);
+  margin-top: calc(var(--stair-rise) * 3 + 22px);
+  padding-inline-end: 22px;
+  box-sizing: border-box;
+  opacity: 0;
+  transition: opacity 0.5s ease calc(var(--step-wait) + 200ms);
+}
+
+.public-home__step:nth-child(2) {
+  --step-ink: var(--brand-muted);
+  --step-wait: 150ms;
+  margin-top: calc(var(--stair-rise) * 2 + 22px);
+}
+
+.public-home__step:nth-child(3) {
+  --step-ink: var(--brand-black);
+  --step-wait: 300ms;
+  margin-top: calc(var(--stair-rise) + 22px);
+}
+
+.public-home__step:nth-child(4) {
+  --step-ink: var(--brand-red);
+  --step-wait: 450ms;
+  width: calc(var(--u) + var(--stair-over));
+  margin-top: 22px;
+  padding-inline-end: 0;
+}
+
+.public-home__stairs--shown .public-home__step {
+  opacity: 1;
+}
+
+/* «01» in the tone of its step. */
+.public-home__step-number {
+  display: block;
+  width: fit-content;
+  color: var(--step-ink);
+  font-size: calc(var(--u) * 0.25);
   font-weight: 800;
-  line-height: 1.4;
+  line-height: 1.15;
+}
+
+.public-home .public-home__step-title {
+  margin: 4px 0 0;
+  color: var(--pub-ink);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.5;
   text-wrap: balance;
 }
 
-/* «الخطوة 01» under the line. Spaced capitals in English; Arabic letters stay joined. */
-.public-home__step-label {
-  margin-top: 14px;
-  color: var(--pin-ink);
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1.5;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-[dir='rtl'] .public-home__step-label {
-  letter-spacing: 0;
-}
-
-.public-home__step-label bdi {
-  font-size: 17px;
-  font-weight: 800;
-}
-
 .public-home__step-text {
-  max-width: 27ch;
-  margin: 6px 0 0;
+  margin: 4px 0 0;
   color: var(--pub-detail);
   font-size: 15px;
   line-height: 1.8;
@@ -1562,9 +1644,8 @@
     min-height: 236px;
   }
 
-  .public-home__steps {
-    --pin: 172px;
-    --steps-gap: 24px;
+  .public-home__stairs {
+    --u: 156px;
   }
 }
 
@@ -1651,17 +1732,21 @@
     grid-row: auto;
   }
 
-  .public-home__steps {
-    --pin: 146px;
-    --steps-gap: 20px;
+  .public-home__stairs {
+    --u: 118px;
+  }
+
+  .public-home__step {
+    padding-inline-end: 14px;
   }
 
   .public-home .public-home__step-title {
-    font-size: 14.5px;
+    font-size: 16px;
   }
 
   .public-home__step-text {
     font-size: 14px;
+    line-height: 1.75;
   }
 
   .public-home__split {
@@ -1689,19 +1774,57 @@
     gap: 44px;
   }
 
-  /* Two pins on a line, and the other two on a line under it. */
+  /* The staircase grows small with the phone, and its steps are read as a plain list under it: a column of the
+     drawing is too narrow for words. */
+  .public-home__stairs {
+    --u: clamp(44px, 14.6vw, 82px);
+    --stairs-tuck: 0px;
+    width: auto;
+  }
+
+  .public-home__section--stairs .public-home__section-head {
+    max-width: none;
+  }
+
+  .public-home__stair-art {
+    width: fit-content;
+    margin-inline: auto;
+  }
+
+  .public-home__stair-face {
+    font-size: calc(var(--u) * 0.36);
+  }
+
   .public-home__steps {
-    --pin: 172px;
-    --steps-gap: 24px;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 40px;
+    display: grid;
+    gap: 22px;
+    margin-top: 34px;
+  }
+
+  .public-home__steps .public-home__step {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 16px;
+    width: auto;
+    margin-top: 0;
+    padding-inline-end: 0;
+  }
+
+  /* The four numbers take one width, so the names start on one line down the list. */
+  .public-home__step-number {
+    grid-row: 1 / span 2;
+    min-width: 1.45em;
+    font-size: 32px;
+    line-height: 1.3;
   }
 
   .public-home .public-home__step-title {
-    font-size: 16.5px;
+    margin-top: 0;
+    font-size: 17px;
   }
 
   .public-home__step-text {
+    margin-top: 2px;
     font-size: 14.5px;
   }
 
@@ -1783,40 +1906,6 @@
 
   .public-home__class {
     min-height: 290px;
-  }
-
-  /* A pin is as wide as the phone lets two of them be. */
-  .public-home__steps {
-    --pin: clamp(108px, 36vw, 136px);
-    --steps-gap: 16px;
-    row-gap: 32px;
-  }
-
-  /* The name of a step keeps to one line inside its face down to the narrowest phone. */
-  .public-home__pin-face {
-    padding: 0 calc(var(--pin) * 0.05);
-  }
-
-  .public-home__pin-icon {
-    font-size: calc(var(--pin) * 0.18);
-  }
-
-  .public-home .public-home__step-title {
-    font-size: clamp(11.5px, calc(var(--pin) * 0.1), 13.5px);
-  }
-
-  .public-home__step-label {
-    margin-top: 10px;
-    font-size: 13.5px;
-  }
-
-  .public-home__step-label bdi {
-    font-size: 15px;
-  }
-
-  .public-home__step-text {
-    font-size: 14px;
-    line-height: 1.75;
   }
 
   /* The picture over the words on every item. */
@@ -1921,9 +2010,10 @@
     transform: none;
   }
 
-  /* The pins only fade in with their steps: nothing grows. */
-  .public-home__pin {
+  /* The steps and their climbers only fade in: nothing rises. */
+  .public-home__stair,
+  .public-home__climber {
     transform: none;
-    transition: none;
+    transition-property: opacity;
   }
 }
