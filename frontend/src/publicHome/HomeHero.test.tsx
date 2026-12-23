@@ -1,7 +1,8 @@
 // TEST-411 (TSK-100) — the slider of the home page's opening: moving through it (arrows, dots, keys, a swipe), moving on
 // by itself and what holds it, the pictures fetched one ahead, and what a screen reader meets.
-// TEST-415 (TSK-105) — its look since the words stand beside two framed pictures: the stressed words of a title, the
-// small frame that shows the picture coming next, the two notes and the second action drawn as a round sign.
+// TEST-418 (TSK-108) — its look since ONE wide card holds the picture and the words: what stands in the card and what
+// under it, every title a plain sentence beside its line of text, one copy of each picture in the wide frame, and the
+// second action still a link drawn as a round sign.
 import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../i18n'
@@ -24,10 +25,8 @@ const arrive = (index: number) => fireEvent.load(figures()[index]!.querySelector
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms))
 const status = () => hero().querySelector('[role="status"]')!.textContent
-const peeks = () => [...document.querySelectorAll<HTMLElement>('.public-home__hero-peek')]
-const placeOf = (peek: HTMLElement) => peek.querySelector('img')!.dataset.homeImage
-const peekShown = () => peeks().filter((peek) => peek.classList.contains('public-home__hero-peek--shown')).map(placeOf)
-const arrivePeek = (place: string) => fireEvent.load(peeks().find((peek) => placeOf(peek) === place)!.querySelector('img')!)
+const card = () => document.querySelector<HTMLElement>('.public-home__hero-card')!
+const foot = () => document.querySelector<HTMLElement>('.public-home__hero-foot')!
 
 const render = () => renderWithProviders(<HomeHero name="أكاديمية النور" nameLoading={false} viewer="visitor" catalogOpen stats={null} />)
 
@@ -169,49 +168,59 @@ describe('HomeHero', () => {
     expect(slides().some((slide) => slide.contains(screen.getByText(words.browse)))).toBe(false)
   })
 
-  it('stresses a few words of every title, and each heading still reads as its whole sentence', () => {
-    render()
-    const accents = [...document.querySelectorAll('.public-home__hero-accent')]
-    expect(accents.map((accent) => accent.textContent)).toEqual([words.titleAccent, words.slides.content.accent, words.slides.class.accent, words.slides.followUp.accent])
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(words.title)
-    // The line drawn under them is an ornament.
-    for (const accent of accents) expect(accent.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
-    press(controls.next)
-    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(words.slides.content.title)
+  it('holds the pictures and the words in one card, and the figures and the controls under it', () => {
+    renderWithProviders(<HomeHero name="أكاديمية النور" nameLoading={false} viewer="visitor" catalogOpen stats={{ programs: 7, lessons: 14, hours: 0, openClasses: 2, partial: false }} />)
+    // The pictures come first in the card, the words lie over them; the viewer's actions stand with the words.
+    expect([...card().children].map((part) => part.className)).toEqual(['public-home__hero-pictures', 'public-home__hero-words'])
+    expect(card().querySelectorAll('.public-home__hero-pictures .public-home__hero-figure')).toHaveLength(4)
+    expect(card().querySelectorAll('.public-home__hero-words [data-slide]')).toHaveLength(4)
+    expect(card().querySelector('.public-home__hero-words')).toContainElement(screen.getByText(words.browse))
+    // Under the card: the academy's figures (a zero one is left out), then moving through the slides.
+    expect(card().nextElementSibling).toBe(foot())
+    const figuresShown = [...foot().querySelectorAll<HTMLElement>('[data-testid="home-stats"] [data-figure]')]
+    expect(figuresShown.map((figure) => [figure.dataset.figure, figure.querySelector('dd')!.textContent])).toEqual([
+      ['programs', '7'],
+      ['lessons', '14'],
+      ['openClasses', '2'],
+    ])
+    expect(foot()).toContainElement(screen.getByRole('button', { name: controls.next }))
+    expect(card()).not.toContainElement(screen.getByRole('button', { name: controls.next }))
   })
 
-  it('names stressed words that stand in their title, in both languages', () => {
-    for (const text of [ar.publicHome.hero, en.publicHome.hero]) {
-      expect(text.title).toContain(text.titleAccent)
-      for (const slide of Object.values(text.slides)) expect(slide.title).toContain(slide.accent)
-    }
+  it('writes every title as one plain sentence, under its pill and beside its line of text', () => {
+    render()
+    const texts = [
+      [words.title, words.subtitle],
+      [words.slides.content.title, words.slides.content.text],
+      [words.slides.class.title, words.slides.class.text],
+      [words.slides.followUp.title, words.slides.followUp.text],
+    ]
+    slides().forEach((slide, index) => {
+      // Two parts: the pill with the title, and the line of text — the sheet stands them at the two sides of the card.
+      expect([...slide.children].map((part) => part.className)).toEqual(['public-home__hero-head', 'public-home__hero-subtitle'])
+      const head = slide.firstElementChild!
+      expect(head.querySelector('.public-home__hero-eyebrow')).toBeInTheDocument()
+      const title = head.querySelector('.public-home__hero-title')!
+      expect(title.textContent).toBe(texts[index]![0])
+      // No word of a title is drawn apart from the others.
+      expect(title.children).toHaveLength(0)
+      expect(slide.lastElementChild!.textContent).toBe(texts[index]![1])
+    })
+    expect(slides()[0]!.querySelector('.public-home__hero-eyebrow')).toHaveTextContent('مرحبًا بك في أكاديمية النور')
   })
 
-  it('shows the picture of the slide that comes next in the small frame once it is here, and asks for no picture by itself', () => {
+  it('shows each picture once, as decoration, in the wide frame', () => {
     render()
-    // A copy only of the pictures the slider has asked for already, and none shows before it has arrived.
-    expect(peeks().map(placeOf)).toEqual(['heroStudent'])
     arrive(0)
-    expect(peeks().map(placeOf)).toEqual(['heroStudent', 'aboutLearners'])
-    expect(peekShown()).toEqual([])
-    arrivePeek('aboutLearners')
-    expect(peekShown()).toEqual(['aboutLearners'])
-    for (const peek of peeks()) expect(peek.querySelector('img')).toHaveAttribute('alt', '')
-
-    // On the second slide the large frame takes that picture, and the small one turns to the third.
     arrive(1)
-    press(controls.next)
-    expect(pictureShown()).toBe(1)
-    expect(peekShown()).toEqual([])
-    arrivePeek('whyClassroom')
-    expect(peekShown()).toEqual(['whyClassroom'])
-  })
-
-  it('says its two notes in words beside the pictures', () => {
-    render()
-    const notes = [...document.querySelectorAll('.public-home__hero-notes li')]
-    expect(notes.map((note) => note.textContent)).toEqual([words.notes.teachers, words.notes.certificate])
-    for (const note of notes) expect(note.querySelector('.anticon')).toHaveAttribute('aria-hidden', 'true')
+    const pictures = [...hero().querySelectorAll('img')]
+    // One copy of each place: no second frame asks for a picture again.
+    expect(pictures.map((picture) => picture.dataset.homeImage)).toEqual(['heroStudent', 'aboutLearners', 'whyClassroom', 'promoTraining'])
+    for (const picture of pictures) {
+      expect(picture).toHaveAttribute('alt', '')
+      expect([picture.getAttribute('width'), picture.getAttribute('height')]).toEqual(['1600', '900'])
+    }
+    expect(pictures.every((picture) => card().contains(picture))).toBe(true)
   })
 
   it('draws the way to an account as a round sign beside its words — still a link, and only while registration is open', () => {
