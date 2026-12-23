@@ -120,7 +120,7 @@ export interface CatalogSource {
   checkedOn: string
 }
 
-export type CatalogSubjectKey = 'quran' | 'islamic' | 'national'
+export type CatalogSubjectKey = 'quran' | 'islamic' | 'national' | 'arabic' | 'social'
 
 export interface CatalogEntry {
   key: string

@@ -433,7 +433,7 @@ export class CatalogGradeDto {
 }
 
 export class CatalogSubjectDto {
-  @ApiProperty({ enum: ['quran', 'islamic', 'national'] })
+  @ApiProperty({ enum: ['quran', 'islamic', 'national', 'arabic', 'social'] })
   key: CatalogSubjectKey;
 
   @ApiProperty({ description: 'The name the source gives the subject' })

@@ -144,4 +144,15 @@ describe('matching an entry with the academy’s grades and subjects (TEST-381)'
     const national = catalogBook('meoh-g05-national')!;
     expect(matchSubjects(subjects, national)).toEqual([{ key: 'national', match: null }]);
   });
+
+  it('CH-0462: pre-selects «اللغة العربية» for an Arabic book, and never «التربية الوطنية» for a Social Studies book', () => {
+    const subjects = [
+      { id: 'a', names: ['اللغه العربيه', 'Arabic Language'] },
+      { id: 'n', names: ['التربية الوطنية'] },
+    ];
+    expect(matchSubjects(subjects, catalogBook('meoh-g01-arabic-p1')!).map((entry) => [entry.key, entry.match?.id ?? null])).toEqual([['arabic', 'a']]);
+    // The source calls the grade-3 book «الاجتماعيات»: without a subject of that name the office picks one itself.
+    expect(matchSubjects(subjects, catalogBook('meoh-g03-social')!)).toEqual([{ key: 'social', match: null }]);
+    expect(matchSubjects([...subjects, { id: 's', names: ['الاجتماعيات'] }], catalogBook('meoh-g04-social')!).map((entry) => entry.match?.id ?? null)).toEqual(['s']);
+  });
 });

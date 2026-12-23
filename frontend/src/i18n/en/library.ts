@@ -87,7 +87,8 @@ export const library: typeof arLibrary = {
     empty: 'No subject is taught in an active section yet.',
   },
   catalog: {
-    intro: 'Aden-curriculum books of Holy Quran, Islamic Education and National Education from the approved source. A book is imported as a draft linked to its file at the source; you review and publish it.',
+    intro:
+      'Aden-curriculum books from the approved source: Holy Quran, Islamic Education and National Education, with Arabic Language for the first four grades and Social Studies for grades 3 and 4 (the source has no National Education book before grade 5). A book is imported as a draft linked to its file at the source; you review and publish it.',
     source: 'Source: {{name}} — last checked {{date}}',
     rights: 'Rights of use: {{note}}',
     grade: 'Grade',
