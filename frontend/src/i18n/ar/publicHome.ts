@@ -12,16 +12,23 @@ export const publicHome = {
     welcomeNamed: 'مرحبًا بك في {{name}}',
     welcome: 'مرحبًا بك',
     title: 'طوّر مستقبلك عبر التعلّم الاحترافي',
+    // The last words of a title, as they stand in it: the opening draws them in the identity's red (TSK-105).
+    titleAccent: 'التعلّم الاحترافي',
     subtitle: 'برامج تعليمية منظّمة في وحدات ودروس، تتابعها خطوة بخطوة وترى تقدّمك فيها في «دوراتي».',
     browse: 'استعرض البرامج',
     signIn: 'تسجيل الدخول',
     mySchool: 'دوراتي',
     dashboard: 'لوحة التحكم',
+    // The two notes that float over the pictures (TSK-105): what «لماذا …؟» and the certificate say further down.
+    notes: {
+      teachers: 'معلّمون يتابعونك',
+      certificate: 'شهادات قابلة للتحقق',
+    },
     // The slides after the welcome (TSK-100); the homepage images settings name them in the same words.
     slides: {
-      content: { eyebrow: 'محتوى الدورات', title: 'دروس مرتّبة بوسائط متعددة', text: 'وحدات ودروس بترتيب واضح: فيديو وصوت ونصوص وملفات، وتقدّمك فيها محفوظ في «دوراتي».' },
-      class: { eyebrow: 'التعلّم مع معلّم', title: 'فصل ومعلّمون يتابعونك', text: 'حصص مع فصلك، وواجبات يصحّحها معلّموك بملاحظات على عملك، واختبارات تجد نتائجها في حسابك.' },
-      followUp: { eyebrow: 'لأولياء الأمور', title: 'متابعة من البيت', text: 'إشعارات بالدروس والواجبات والنتائج، وحساب لولي الأمر يتابع منه دروس أبنائه ونتائجهم.' },
+      content: { eyebrow: 'محتوى الدورات', title: 'دروس مرتّبة بوسائط متعددة', accent: 'بوسائط متعددة', text: 'وحدات ودروس بترتيب واضح: فيديو وصوت ونصوص وملفات، وتقدّمك فيها محفوظ في «دوراتي».' },
+      class: { eyebrow: 'التعلّم مع معلّم', title: 'فصل ومعلّمون يتابعونك', accent: 'يتابعونك', text: 'حصص مع فصلك، وواجبات يصحّحها معلّموك بملاحظات على عملك، واختبارات تجد نتائجها في حسابك.' },
+      followUp: { eyebrow: 'لأولياء الأمور', title: 'متابعة من البيت', accent: 'من البيت', text: 'إشعارات بالدروس والواجبات والنتائج، وحساب لولي الأمر يتابع منه دروس أبنائه ونتائجهم.' },
     },
     slider: {
       label: 'افتتاحية الصفحة',

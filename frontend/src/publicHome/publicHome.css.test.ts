@@ -1,4 +1,4 @@
-// TSK-099, TSK-100: the rules of the home page's stylesheet that jsdom cannot show. Vitest blanks imported stylesheets, so these
+// TSK-099, TSK-100, TSK-105: the rules of the home page's stylesheet that jsdom cannot show. Vitest blanks imported stylesheets, so these
 // tests read the stylesheet's text (the publicCatalog.css.test.ts pattern); the layout, the contrast of the words over a
 // white picture and the scrolling were checked in a real browser.
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -84,6 +84,27 @@ describe('publicHome.css', () => {
     expect(reduced).toMatch(/\.public-home__reason \{\s*transform: none;/)
     expect(reduced).toMatch(/\.public-home__reason-number \{\s*transform: translate\(0, -50%\);/)
     expect(reduced).toMatch(/\.public-home__reason-card:hover \{\s*transform: none;/)
+  })
+
+  // TEST-415 (TSK-105): the opening is words beside two framed pictures.
+  it('places the two frames of the opening by the reading direction, and cuts each picture to its rounded frame', () => {
+    const frame = (name: string) => css.match(new RegExp(`\\.public-home__hero-frame--${name} \\{([^}]*)\\}`))?.[1] ?? ''
+    expect(frame('main')).toMatch(/inset-inline-start:/)
+    expect(frame('next')).toMatch(/inset-inline-end:/)
+    // No physical side anywhere in the stage: the Arabic page is the mirror of the English one by itself.
+    for (const name of ['main', 'next']) expect(frame(name)).not.toMatch(/(^|\s)(left|right):/)
+    expect(css).toMatch(/\.public-home__hero-frame \{[^}]*border-radius: 999px;/)
+    expect(css).toMatch(/\.public-home__hero-clip \{[^}]*overflow: hidden;[^}]*border-radius: inherit;/)
+    // A picture fills its frame without being stretched, whatever its shape.
+    expect(css).toMatch(/\.public-home__hero-figure img,\s*\.public-home__hero-peek img \{[^}]*object-fit: cover;/)
+    // The picture that leaves stays whole under the one that comes in: no white flash between two slides.
+    expect(css).toMatch(/\.public-home__hero-figure--shown,\s*\.public-home__hero-peek--shown \{[^}]*z-index: 1;[^}]*opacity: 1;/)
+  })
+
+  it('writes the colours of the opening as tokens of the identity, never as a colour of its own', () => {
+    const opening = css.slice(css.indexOf('.public-home__hero {'), css.indexOf('.public-home__sr-only {'))
+    expect(opening.length).toBeGreaterThan(2000)
+    expect(opening).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i)
   })
 
   it('never spaces the joined letters of the Arabic title', () => {

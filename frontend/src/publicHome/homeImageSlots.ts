@@ -2,10 +2,12 @@
 // (Settings → Homepage Images). The keys are the server's keys
 // (`settings.homepageImages.<key>`) and the keys of HOME_IMAGES, which stays the
 // built-in default of each place. `width`/`height` are the frame each picture
-// is shown in on /home (publicHome.css) on a desktop — since TSK-100 each is a slide of the opening, so all four
-// share one frame: the admin preview uses the same
-// frame, and a chosen picture whose shape differs from it gets a warning — its edges
-// are hidden (`object-fit: cover`), it is never stretched.
+// is shown in on /home (publicHome.css) — since TSK-100 each is a slide of the opening, so all four
+// share one frame, and since TSK-105 that frame is UPRIGHT: the tall rounded frame beside the words
+// (53% × 87% of a 52 : 46 stage — 0.69 wide for 1 high; the small frame of the next picture is 0.71).
+// The admin preview uses the same shape, and a chosen picture whose shape differs from it gets a
+// warning — its edges are hidden (`object-fit: cover`), it is never stretched; a wide photo keeps
+// only its middle.
 import { HOME_IMAGES } from './homeImages'
 
 export const HOME_IMAGE_KEYS = ['heroStudent', 'aboutLearners', 'promoTraining', 'whyClassroom'] as const
@@ -16,16 +18,19 @@ export interface HomeImageSlot {
   key: HomeImageKey
   /** The built-in picture shown when the academy has none of its own (and when its own fails to load). */
   defaultSrc: string
-  /** The frame on /home, in CSS pixels at its largest — also the recommended minimum size of an upload. */
+  /** The frame's shape, at the size that stays sharp on a dense screen (the frame is 276 × 400 CSS pixels at its largest) — also the recommended minimum size of an upload. */
   width: number
   height: number
 }
 
+/** The one frame of the opening's pictures (see the header). */
+export const HERO_FRAME = { width: 720, height: 1040 } as const
+
 export const HOME_IMAGE_SLOTS: Readonly<Record<HomeImageKey, HomeImageSlot>> = {
-  heroStudent: { key: 'heroStudent', defaultSrc: HOME_IMAGES.heroStudent, width: 1600, height: 900 },
-  aboutLearners: { key: 'aboutLearners', defaultSrc: HOME_IMAGES.aboutLearners, width: 1600, height: 900 },
-  promoTraining: { key: 'promoTraining', defaultSrc: HOME_IMAGES.promoTraining, width: 1600, height: 900 },
-  whyClassroom: { key: 'whyClassroom', defaultSrc: HOME_IMAGES.whyClassroom, width: 1600, height: 900 },
+  heroStudent: { key: 'heroStudent', defaultSrc: HOME_IMAGES.heroStudent, ...HERO_FRAME },
+  aboutLearners: { key: 'aboutLearners', defaultSrc: HOME_IMAGES.aboutLearners, ...HERO_FRAME },
+  promoTraining: { key: 'promoTraining', defaultSrc: HOME_IMAGES.promoTraining, ...HERO_FRAME },
+  whyClassroom: { key: 'whyClassroom', defaultSrc: HOME_IMAGES.whyClassroom, ...HERO_FRAME },
 }
 
 export function isHomeImageKey(value: unknown): value is HomeImageKey {
