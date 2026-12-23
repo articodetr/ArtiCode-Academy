@@ -6,8 +6,8 @@
 // share one frame, and since TSK-108 that frame is WIDE again: the 16 : 9 card that a picture fills
 // (TSK-105 had stood them in an upright frame). The admin preview uses the same shape, and a chosen
 // picture whose shape differs from it gets a warning — its edges are hidden (`object-fit: cover`),
-// it is never stretched; on a low window the card is lower than 16 : 9 and a picture loses its lower
-// edge first.
+// it is never stretched; on a low window the card is lower than 16 : 9 and a picture loses more of its
+// lower edge than of its upper one (`object-position: 50% 40%`, TSK-110).
 import { HOME_IMAGES } from './homeImages'
 
 export const HOME_IMAGE_KEYS = ['heroStudent', 'aboutLearners', 'promoTraining', 'whyClassroom'] as const

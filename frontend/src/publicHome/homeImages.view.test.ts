@@ -29,6 +29,15 @@ describe('homeImages.view', () => {
     }
   })
 
+  // TEST-420 (TSK-110): the built-in pictures are one set of four, one for each slide, in the order they were given.
+  it('gives each slide of the opening its own built-in picture', () => {
+    expect(HOME_IMAGES.heroStudent).toMatch(/hero-graduates/)
+    expect(HOME_IMAGES.aboutLearners).toMatch(/hero-robotics/)
+    expect(HOME_IMAGES.whyClassroom).toMatch(/hero-guidance/)
+    expect(HOME_IMAGES.promoTraining).toMatch(/hero-discussion/)
+    expect(new Set(Object.values(HOME_IMAGES)).size).toBe(4)
+  })
+
   it('shows the default of every place without the academy’s own pictures', () => {
     for (const key of HOME_IMAGE_KEYS) {
       // No reading at all (a band outside /home), an older server, an explicit null, a null place.
