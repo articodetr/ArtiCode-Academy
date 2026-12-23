@@ -206,7 +206,7 @@ describe('PublicHomePage', () => {
     expect(figure('openClasses')).toBeNull()
   })
 
-  it('answers «لماذا الأكاديمية؟» in six points, with the way to the programs only while they can be browsed', async () => {
+  it('answers «لماذا الأكاديمية؟» in four numbered cards, with the way to the programs only while they can be browsed', async () => {
     mockHomeApi(() => jsonResponse(200, makePublicList([makePublicCard()])))
     const open = renderPage()
     await programs().findByText('أساسيات بايثون')

@@ -55,6 +55,37 @@ describe('publicHome.css', () => {
     for (const selector of ['.public-home__hero-figure', '.public-home__slide']) expect(reduced).toMatch(new RegExp(`\\${selector}[,\\s][^}]*transition: none;`))
   })
 
+  it('puts each numeral behind its card and points every card at the next one, whichever way the page reads', () => {
+    // TSK-104. The colours are the identity's: red and black take turns.
+    const tones = [...css.matchAll(/--reason-tone: var\((--brand-[\w-]+)\);/g)].map((match) => match[1])
+    expect(tones).toEqual(['--brand-red', '--brand-black', '--brand-red-strong', '--brand-charcoal'])
+    expect(css).toMatch(/\.public-home__reason \{[^}]*padding-inline-start: var\(--reason-clear\);/)
+    expect(css).toMatch(/\.public-home__reason-number \{[^}]*position: absolute;[^}]*inset-inline-start: 0;/)
+    expect(css).toMatch(/\.public-home__reason-card \{[^}]*z-index: 1;[^}]*background: var\(--brand-white\);/)
+    // The pointer stands after the card, towards the next one: to the right in English, to the left in Arabic.
+    expect(css).toMatch(/\.public-home__reason:not\(:last-child\) \.public-home__reason-card::after \{[^}]*inset-inline-start: 100%;[^}]*clip-path: var\(--reason-pointer\);/)
+    expect(css).toMatch(/\n\.public-home__reasons \{[^}]*--reason-pointer: polygon\(0 0, 100% 50%, 0 100%\);/)
+    expect(css).toMatch(/\n\[dir='rtl'\] \.public-home__reasons \{[^}]*--reason-pointer: polygon\(100% 0, 0 50%, 100% 100%\);/)
+    // Two beside each other: the second of a row points at nothing. One under another: every pointer points down.
+    expect(mediaBlock('(max-width: 1199px)')).toMatch(/\.public-home__reason:nth-child\(even\) \.public-home__reason-card::after \{\s*content: none;/)
+    const phone = css.slice(css.indexOf('@media (max-width: 575px) {'), css.indexOf('@media (prefers-reduced-motion: reduce) {'))
+    expect(phone).toMatch(/\.public-home__reasons,\s*\[dir='rtl'\] \.public-home__reasons \{[^}]*--reason-pointer: polygon\(0 0, 100% 0, 50% 100%\);[^}]*grid-template-columns: minmax\(0, 1fr\);/)
+    expect(phone).toMatch(/\.public-home__reason:not\(:last-child\) \.public-home__reason-card::after \{[^}]*top: 100%;[^}]*content: '';/)
+  })
+
+  it('keeps the numbered cards out of sight until their section is scrolled to, and only fades them in for reduced motion', () => {
+    expect(css).toMatch(/\n\.public-home__reason \{[^}]*opacity: 0;[^}]*transform: translateY\(26px\);/)
+    expect(css).toMatch(/\.public-home__reasons--shown \.public-home__reason \{\s*opacity: 1;\s*transform: none;/)
+    expect(css).toMatch(/\.public-home__reasons--shown \.public-home__reason-number \{\s*opacity: 1;\s*transform: translate\(0, -50%\);/)
+    // Each card waits for the one before it.
+    expect([...css.matchAll(/--reason-wait: (\d+)ms;/g)].map((match) => Number(match[1]))).toEqual([0, 150, 300, 450])
+    const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce) {'))
+    expect(reduced).toMatch(/\.public-home__reason,\s*\.public-home__reason-number \{\s*transition-property: opacity;/)
+    expect(reduced).toMatch(/\.public-home__reason \{\s*transform: none;/)
+    expect(reduced).toMatch(/\.public-home__reason-number \{\s*transform: translate\(0, -50%\);/)
+    expect(reduced).toMatch(/\.public-home__reason-card:hover \{\s*transform: none;/)
+  })
+
   it('never spaces the joined letters of the Arabic title', () => {
     expect(css).toMatch(/\[dir='rtl'\] \.public-home \.public-home__hero-title \{[^}]*letter-spacing: 0;/)
   })
