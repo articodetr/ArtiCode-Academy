@@ -14,6 +14,12 @@
   scroll-margin-top: var(--pub-header);
 }
 
+/* The diplomas' place (TSK-112): the academy's own diplomas continue the courses with no space over their heading, so
+   the landing leaves some (the sample diplomas are a band of their own, with its space). */
+.public-home #diplomas:has(> .public-home__section--after) {
+  scroll-margin-top: calc(var(--pub-header) + 28px);
+}
+
 .public-home__container {
   width: 100%;
   max-width: var(--pub-content);

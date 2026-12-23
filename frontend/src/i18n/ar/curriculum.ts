@@ -267,26 +267,27 @@ export const publicCatalog = {
     // After a failed read of API-205: a neutral name — never the product's (the public pages are the academy's site).
     academyFallback: 'الأكاديمية',
     homeLink: 'الرئيسية',
-    programsLink: 'البرامج',
-    classesLink: 'الفصول',
+    programsLink: 'الدورات',
+    diplomasLink: 'الدبلومات',
     newsLink: 'الأخبار',
     certificatesLink: 'الشهادات',
     verifyLink: 'التحقق من شهادة',
     aboutLink: 'من نحن',
     openMenu: 'فتح القائمة',
-    searchLink: 'البحث عن برنامج',
+    searchLink: 'البحث عن دورة',
     mySchool: 'دوراتي',
     dashboard: 'لوحة التحكم',
   },
   footer: {
     navLabel: 'روابط الأكاديمية',
-    tagline: 'برامج تعليمية منظّمة في وحدات ودروس، تتابعها خطوة بخطوة.',
+    tagline: 'دورات تعليمية منظّمة في وحدات ودروس، تتابعها خطوة بخطوة.',
     quickLinks: 'روابط سريعة',
     services: 'خدمات',
     verifyCertificate: 'التحقق من شهادة',
     copyright: '© {{year}} {{name}}',
   },
-  // PORTAL-04 PR-2: /explore speaks of «البرامج» like the header and /home.
+  // PORTAL-04 PR-2: /explore speaks of «البرامج». Since TSK-112 the header and /home say «الدورات»; this page keeps
+  // its words until the project’s manager asks for it too.
   list: {
     title: 'استكشف البرامج التعليمية',
     // The tab: «البرامج — {academy}».

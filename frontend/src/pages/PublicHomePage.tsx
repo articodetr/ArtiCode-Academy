@@ -5,11 +5,13 @@
 // the name, the logo and whether the catalog is public; API-236 the programs and
 // the figures; API-405 the published diplomas (CH-0458). The section that fails fails alone. No figure, testimonial,
 // teacher name, partner or contact detail the server does not send is stated (the testimonials wait for real ones). The
-// one exception is asked for by the project's manager (TSK-100): sample school classes and sample news, each labelled as
-// a sample, until real ones can be managed (homeSamples.ts holds their switch). `/` stays the protected dashboard.
+// one exception is asked for by the project's manager (TSK-100): samples, each labelled as a sample, until real ones
+// can be managed (homeSamples.ts holds their switch) — sample news, and since TSK-112 sample diplomas in the place of the
+// academy's own while it has published none (they replaced the sample school classes: the manager's «الفصول» →
+// «الدبلومات», with «البرامج» → «الدورات» in the page's words). `/` stays the protected dashboard.
 // The page lays out full-width bands (`bleed`) under the header of every public page. Since TSK-100 it follows the
 // owner's Tawasul site: a slider of four pictures with the academy's figures, «لماذا …؟» in four numbered cards
-// (TSK-104), the programs, the diplomas, the classes, the news, the four steps, the certificate and the closing strip.
+// (TSK-104), the courses, the diplomas, the news, the four steps, the certificate and the closing strip.
 // Since TSK-108 the opening is one wide picture card with the words over its lower part (HomeHero; TSK-105 had stood
 // the words beside two upright frames) — it is still that slider, with the same four places for a picture.
 // The row of round signs that stood under the opening («إلى أين تريد؟») is gone (TSK-107, the manager's request): the
@@ -32,7 +34,6 @@ import { HomeHero } from '../publicHome/HomeHero'
 import { HomeNews } from '../publicHome/HomeNews'
 import { HomePrograms } from '../publicHome/HomePrograms'
 import { HomeTestimonials } from '../publicHome/HomeRealContent'
-import { HomeSchoolClasses } from '../publicHome/HomeSchoolClasses'
 import { HomeSteps } from '../publicHome/HomeSteps'
 import { HomeImagesContext } from '../publicHome/homeImagesContext'
 import { HOME_SAMPLES_ON } from '../publicHome/homeSamples'
@@ -74,14 +75,9 @@ export function PublicHomePage() {
           <HomeHero name={knownName} nameLoading={academy.loading} viewer={viewer} catalogOpen={catalogOpen} stats={programs.stats} registrationOpen={registrationOpen} />
           <HomeAbout name={knownName} programsPath={programsPath} />
           <HomePrograms programs={programs} viewer={viewer} />
-          {/* CH-0458: the published diplomas, beside the programs (nothing while there is none). */}
+          {/* CH-0458, TSK-112: the published diplomas, beside the courses — or the sample ones while there is none. */}
           <HomeDiplomas viewer={viewer} />
-          {HOME_SAMPLES_ON ? (
-            <>
-              <HomeSchoolClasses />
-              <HomeNews />
-            </>
-          ) : null}
+          {HOME_SAMPLES_ON ? <HomeNews /> : null}
           <HomeSteps registrationOpen={registrationOpen} />
           <HomeCertificate />
           <HomeTestimonials items={[]} />

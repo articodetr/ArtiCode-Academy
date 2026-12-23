@@ -132,7 +132,7 @@ function PublicCatalogList({ registrationOpen }: { registrationOpen: boolean }) 
           <Breadcrumb
             className="public-explore__breadcrumb"
             aria-label={t('publicCatalog.list.breadcrumbLabel')}
-            items={[{ title: <Link to="/home">{t('publicCatalog.header.homeLink')}</Link> }, { title: <span aria-current="page">{t('publicCatalog.header.programsLink')}</span> }]}
+            items={[{ title: <Link to="/home">{t('publicCatalog.header.homeLink')}</Link> }, { title: <span aria-current="page">{t('publicCatalog.list.tabTitle')}</span> }]}
           />
           <Typography.Title level={1} id="public-explore-title" className="public-explore__title">
             {t('publicCatalog.list.title')}

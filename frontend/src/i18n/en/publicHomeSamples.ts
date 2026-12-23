@@ -1,38 +1,52 @@
-// TSK-100: the sample classes and news of the public home page (publicHome/homeSamples.ts) — labelled as samples wherever
-// they show. Written so that no sentence claims a fact about the academy: what the platform does is true, the rest is an
-// example.
+// TSK-100: the samples of the public home page (publicHome/homeSamples.ts) — labelled as samples wherever they show.
+// Written so that no sentence claims a fact about the academy: what the platform does is true, the rest is an example.
+// TSK-112: sample diplomas stand where the sample school classes stood — English of ../ar/publicHomeSamples.ts.
 export const publicHomeSamples = {
   badge: 'Sample',
   close: 'Close',
-  classes: {
-    title: 'School classes',
-    subtitle: 'Each grade has its subjects, teachers and timetable; students follow their lessons and exams in My School.',
-    details: 'Class details',
-    note: 'This class is a sample that shows how the page looks; it is not a class the academy runs.',
-    stage: 'Stage',
-    days: 'School days',
-    time: 'Time',
-    seats: 'Students in a section',
+  diplomas: {
+    title: 'Diplomas',
+    subtitle: 'Each diploma is a path of several courses taught in batches, with one price and a diploma certificate at its end.',
+    details: 'Diploma details',
+    note: 'This diploma is a sample that shows how the page looks; it is not a diploma the academy offers.',
+    field: 'Field',
+    duration: 'Length',
+    courseCount: 'Courses',
+    // English reads `_one`/`_other`; the other keys are there for the shared type only.
+    courseCountValue: 'No courses',
+    courseCountValue_one: '{{count}} course',
+    courseCountValue_two: '{{count}} courses',
+    courseCountValue_few: '{{count}} courses',
+    courseCountValue_many: '{{count}} courses',
+    courseCountValue_other: '{{count}} courses',
+    seats: 'Students in a batch',
     seatsValue: 'Up to {{count}}',
-    subjects: 'Subjects',
+    courses: 'Courses of the diploma',
     items: {
-      first: { title: 'Grade 1', stage: 'Primary', summary: 'Reading, writing and arithmetic, with Quran recitation and the short surahs by heart.', days: 'Sunday to Thursday', time: '8:00 – 11:30' },
-      fourth: { title: 'Grade 4', stage: 'Primary', summary: 'Fluent reading and arithmetic, and a first step into English and science.', days: 'Sunday to Thursday', time: '8:00 – 12:30' },
-      seventh: { title: 'Grade 7', stage: 'Middle', summary: 'Science by experiment and observation, algebra, and first computer skills.', days: 'Sunday to Thursday', time: '8:00 – 13:00' },
-      tenth: { title: 'Grade 10', stage: 'Secondary', summary: 'Physics, chemistry and biology as subjects of their own, with practice in research and writing.', days: 'Sunday to Thursday', time: '8:00 – 13:30' },
+      arabic: { title: 'Diploma in Arabic', field: 'Languages', summary: 'Grammar, morphology and rhetoric, with practice in sound writing and speaking.', duration: 'Six months' },
+      teaching: { title: 'Diploma in Teaching', field: 'Education', summary: 'Teaching methods, classroom management and test design, with practical training.', duration: 'Eight months' },
+      sciences: { title: 'Diploma in Applied Sciences', field: 'Science', summary: 'Biology, chemistry and physics by experiment, and the skills of working in a laboratory.', duration: 'Nine months' },
+      islamic: { title: 'Diploma in Islamic Studies', field: 'Islamic sciences', summary: 'The Quran and its sciences, hadith, fiqh and the Prophet’s biography.', duration: 'One school year' },
     },
-    subjectNames: {
-      quran: 'Quran',
-      islamic: 'Islamic studies',
-      arabic: 'Arabic',
-      math: 'Mathematics',
-      science: 'Science',
-      english: 'English',
-      social: 'Social studies',
-      computing: 'Computing',
-      physics: 'Physics',
-      chemistry: 'Chemistry',
+    courseNames: {
+      grammar: 'Grammar',
+      morphology: 'Morphology',
+      rhetoric: 'Rhetoric',
+      writing: 'Writing and composition',
+      methods: 'Teaching methods',
+      classroom: 'Classroom management',
+      assessment: 'Measurement and assessment',
+      edtech: 'Educational technology',
+      practicum: 'Practical training',
       biology: 'Biology',
+      chemistry: 'Chemistry',
+      physics: 'Physics',
+      lab: 'Laboratory skills',
+      quran: 'The Quran and its sciences',
+      tajweed: 'Tajweed',
+      hadith: 'Hadith',
+      fiqh: 'Fiqh',
+      seerah: 'The Prophet’s biography',
     },
   },
   news: {
@@ -44,8 +58,8 @@ export const publicHomeSamples = {
       registration: {
         category: 'Announcement',
         title: 'Registration opens for the new term’s courses',
-        summary: 'Students choose a course on the programs page and join the class that suits their time from their own account.',
-        body: 'The programs page shows every published course with its content, length, fees and open classes. Once an account is created, the student picks the class that suits their time: free courses start at once, paid ones after payment and the academy’s approval. The course then appears in My courses with its lessons, assignments and exams.',
+        summary: 'Students choose a course on the courses page and join the class that suits their time from their own account.',
+        body: 'The courses page shows every published course with its content, length, fees and open classes. Once an account is created, the student picks the class that suits their time: free courses start at once, paid ones after payment and the academy’s approval. The course then appears in My courses with its lessons, assignments and exams.',
       },
       parents: {
         category: 'Event',

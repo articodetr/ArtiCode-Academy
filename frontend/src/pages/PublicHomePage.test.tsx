@@ -17,6 +17,7 @@ import type { HomeImageKey } from '../publicHome/homeImageSlots'
 import { makePublicAcademy } from '../test/academy'
 import { jsonResponse, mockFetch } from '../test/http'
 import { CATALOG_NOT_PUBLIC, PUBLIC_COURSE_IDS, makePublicCard, makePublicList } from '../test/publicCatalog'
+import { makePublicDiploma } from '../test/publicDiplomas'
 import { makeAuth, makeUser, renderWithProviders } from '../test/render'
 import { PublicHomePage } from './PublicHomePage'
 
@@ -98,7 +99,7 @@ describe('PublicHomePage', () => {
     expect(header().getByText('أكاديمية النور')).toBeInTheDocument()
     expect(header().getByText(pc.header.homeLink).closest('a')).toHaveAttribute('href', '/home')
     expect(header().getByText(pc.header.programsLink).closest('a')).toHaveAttribute('href', '/explore')
-    expect(header().getByText(pc.header.classesLink).closest('a')).toHaveAttribute('href', '/home#classes')
+    expect(header().getByText(pc.header.diplomasLink).closest('a')).toHaveAttribute('href', '/home#diplomas')
     expect(header().getByText(pc.header.newsLink).closest('a')).toHaveAttribute('href', '/home#news')
     expect(header().getByText(pc.header.certificatesLink).closest('a')).toHaveAttribute('href', '/home#certificate')
     expect(header().getByText(pc.header.aboutLink).closest('a')).toHaveAttribute('href', '/home#about')
@@ -194,7 +195,9 @@ describe('PublicHomePage', () => {
     expect(screen.queryByTestId('home-stats')).not.toBeInTheDocument()
     expect(screen.queryByTestId('home-testimonials')).not.toBeInTheDocument()
     // The samples asked for by the project's manager (TSK-100); everything else on the page is the server's or a fact.
-    for (const id of ['home-classes', 'home-news']) expect(within(screen.getByTestId(id)).getByText(ar.publicHomeSamples.badge), id).toBeInTheDocument()
+    // Since TSK-112 the sample diplomas stand where the sample school classes stood (the diplomas read answers nothing here).
+    await screen.findByTestId('home-sample-diplomas')
+    for (const id of ['home-sample-diplomas', 'home-news']) expect(within(screen.getByTestId(id)).getByText(ar.publicHomeSamples.badge), id).toBeInTheDocument()
     expect(screen.getAllByText(ar.publicHomeSamples.badge)).toHaveLength(2)
   })
 
@@ -234,7 +237,12 @@ describe('PublicHomePage', () => {
       .getAllByRole('link')
       .map((link) => link.getAttribute('href') ?? '')
       .filter((href) => href.startsWith('/home#'))
-    expect(parts).toEqual(['/home#classes', '/home#news', '/home#certificate', '/home#about'])
+    expect(parts).toEqual(['/home#diplomas', '/home#news', '/home#certificate', '/home#about'])
+    // TSK-112: the header names the courses and the diplomas — «البرامج» and «الفصول» are gone from it.
+    expect(header().getByText('الدورات')).toBeInTheDocument()
+    expect(header().getByText('الدبلومات')).toBeInTheDocument()
+    expect(header().queryByText('البرامج')).not.toBeInTheDocument()
+    expect(header().queryByText('الفصول')).not.toBeInTheDocument()
     for (const href of parts) expect(document.getElementById(href.slice('/home#'.length)), href).not.toBeNull()
   })
 
@@ -259,6 +267,35 @@ describe('PublicHomePage', () => {
     }
   })
 
+  // TEST-422 (TSK-112): «الدبلومات» replaced «الفصول» in the header; its part of the page holds the academy's own
+  // diplomas once it has published any, and then no sample diploma is left.
+  it('leads «الدبلومات» to the academy’s own diplomas, which take the place of the sample ones', async () => {
+    const seen: string[] = []
+    const original = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = function (this: Element) {
+      seen.push(this.id)
+    }
+    try {
+      mockFetch((url) => {
+        if (url === ACADEMY_PUBLIC_PATH) return jsonResponse(200, makePublicAcademy({ name: NAME, catalogPublic: true }))
+        if (url === PUBLIC_DIPLOMAS_PATH) return jsonResponse(200, { items: [makePublicDiploma()] })
+        return jsonResponse(200, makePublicList([makePublicCard()]))
+      })
+      renderPage()
+      const own = await screen.findByTestId('home-diplomas')
+      expect(within(own).getByText('دبلوم البرمجة')).toBeInTheDocument()
+      expect(document.getElementById('diplomas')).toContainElement(own)
+      expect(screen.queryByTestId('home-sample-diplomas')).not.toBeInTheDocument()
+      // The news is the one sample left.
+      expect(screen.getAllByText(ar.publicHomeSamples.badge)).toHaveLength(1)
+
+      fireEvent.click(header().getByText(pc.header.diplomasLink))
+      await waitFor(() => expect(seen).toEqual(['diplomas']))
+    } finally {
+      Element.prototype.scrollIntoView = original
+    }
+  })
+
   it('opens the phone menu with the main links', async () => {
     mockHomeApi(() => jsonResponse(200, makePublicList([makePublicCard()])))
     renderPage()
@@ -267,7 +304,7 @@ describe('PublicHomePage', () => {
     fireEvent.click(header().getByRole('button', { name: new RegExp(pc.header.openMenu) }))
     const menu = await screen.findByRole('dialog')
     expect(within(menu).getByText(pc.header.programsLink).closest('a')).toHaveAttribute('href', '/explore')
-    expect(within(menu).getByText(pc.header.classesLink).closest('a')).toHaveAttribute('href', '/home#classes')
+    expect(within(menu).getByText(pc.header.diplomasLink).closest('a')).toHaveAttribute('href', '/home#diplomas')
     expect(within(menu).getByText(pc.header.newsLink).closest('a')).toHaveAttribute('href', '/home#news')
     expect(within(menu).getByText(pc.header.certificatesLink).closest('a')).toHaveAttribute('href', '/home#certificate')
     expect(within(menu).getByText(pc.header.verifyLink).closest('a')).toHaveAttribute('href', '/verify')
