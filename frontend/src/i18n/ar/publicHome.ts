@@ -77,6 +77,8 @@ export const publicHome = {
   steps: {
     title: 'كيف تبدأ الدراسة؟',
     subtitle: 'أربع خطوات من اختيار البرنامج إلى متابعة دروسك.',
+    // The word on a step's banner, before its number («الخطوة 01»).
+    label: 'الخطوة',
     choose: {
       title: 'اختر برنامجك',
       text: 'تصفّح البرامج واقرأ نبذة كل برنامج ومحتواه ورسومه.',
